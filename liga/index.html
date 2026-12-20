@@ -922,7 +922,17 @@ function load(first) {
     BOARD.forEach(function (m) { m.owner = own[norm(m.name)] || null; });
     if (HOST && V.hostKey !== HOST && !V.isHost) { localStorage.removeItem('hostKey:' + SLUG); HOST = null; }
     if (V.hostKey) HOST = V.hostKey;
-    if (V.me && (!qDirty || q === null)) q = V.me.queue.slice();
+    if (V.me && (!qDirty || q === null)) {
+      var nq = V.me.queue.slice();
+      if (q && !qDirty) {
+        var gone = q.filter(function (x) { return !nq.some(function (y) { return norm(y) === norm(x); }); });
+        if (gone.length) {
+          QGONE = gone.map(function (x) { var m = findMon(x); return { name: x, why: m ? (m.owner ? (V.me && m.owner === V.me.coach ? 'você pegou' : 'pego por ' + m.owner) : reason(m) || 'não serve mais') : 'saiu do board' }; });
+          toast('Sua fila mudou: ' + QGONE.map(function (g) { return g.name + ' (' + g.why + ')'; }).join(', ') + '.', 6000);
+        }
+      }
+      q = nq;
+    }
 
     render();
   }, function (e) { $('main').innerHTML = '<div class="card">Erro: ' + h(e.message) + ' <a href="./">voltar</a></div>'; });
@@ -962,6 +972,8 @@ function maxSpend() {
   var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, V.cfg.min - (r.length + 1));
   return Math.max(0, rem - missing * cheapest(null));
 }
+// Só entra na fila o que ainda pode ser seu: "guarde N pts" muda com o draft, o resto não volta.
+function canQueue(m) { var w = reason(m); return !w || /^guarde/.test(w); }
 function budgetLine() { if (!V.me) return ''; var mx = maxSpend(); return 'Você tem ' + V.me.remaining + ' pts · dá pra pegar até ' + mx + ' pts agora'; }
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
@@ -1094,7 +1106,7 @@ function cmdSuggest() {
   $('cmdList').innerHTML = list.map(function (m) {
     var why = reason(m);
     return '<div class="mon">' + img(m) + '<div class="sp"><div class="nm">' + h(m.name) + '</div><div class="mut">' + m.pts + ' pts' + (why ? ' · ' + h(why) : '') + '</div></div>' +
-      (turn && !why ? '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>' : (q && q.some(function (x) { return norm(x) === norm(m.name); }) ? '<span class="pill green">✓ na fila</span>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>')) + '</div>';
+      (turn && !why ? '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>' : (q && q.some(function (x) { return norm(x) === norm(m.name); }) ? '<span class="pill green">✓ na fila</span>' : canQueue(m) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '')) + '</div>';
   }).join('');
 }
 function cmdGo() {
@@ -1153,7 +1165,7 @@ function boardHtml() {
       var why = reason(m), btn = '', mine = V.me && m.owner === V.me.coach;
       if (V.me && !m.owner && !m.banned) {
         if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>';
-        btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na fila</span>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>';
+        btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na fila</span>' : canQueue(m) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '';
       }
       var turnNow = myTurn() && !m.owner && !m.banned;
       out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
@@ -1166,6 +1178,7 @@ function boardHtml() {
 }
 function vFila() {
   var out = '<div class="card"><b>Minha fila</b><p class="mut">Em ordem de preferência. Quando for sua vez, o site pega o primeiro que estiver livre e for válido para você. Se nenhum servir, ele espera você escolher. Se já for sua vez quando você salvar, o pick acontece na hora.</p>';
+  if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
   if (!q.length) out += '<p class="mut">Vazia. Adicione Pokémon pelo Board (+ fila).</p>';
   q.forEach(function (name, i) {
     var m = findMon(name) || { name: name };
@@ -1179,9 +1192,12 @@ function vFila() {
   return out;
 }
 // A fila salva sozinha. Só na sua vez ela espera o botão, porque salvar na sua vez já faz o pick.
-var QNEW = null, QSAVED = false;
+var QNEW = null, QSAVED = false, QGONE = [];
 function addQ(n) {
   if (q.some(function (x) { return norm(x) === norm(n); })) { toast(n + ' já está na sua fila.'); return; }
+  var bm = findMon(n); if (!bm) { toast(n + ' não está no board.'); return; }
+  if (!canQueue(bm)) { toast(bm.name + ' não pode entrar na fila: ' + reason(bm) + '.'); return; }
+  n = bm.name;
   q.push(n); qDirty = true; QNEW = n;
   if (myTurn()) { toast(n + ' entrou na fila. Na sua vez, salvar a fila já faz o pick.'); render(); bumpTab('fila'); return; }
   saveQ(n);
