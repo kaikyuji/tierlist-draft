@@ -295,7 +295,7 @@ function call(body, ok) {
 }
 function setSession(sess, user) {
   SESSION = sess; USERNAME = user || null;
-  try { localStorage.removeItem('avatar'); localStorage.removeItem('siteAdmin'); } catch (e) {}
+  try { localStorage.removeItem('avatar'); localStorage.removeItem('siteAdmin'); localStorage.removeItem('siteOwner'); } catch (e) {}
   if (sess) { localStorage.setItem('session', sess); localStorage.setItem('username', user); } else { localStorage.removeItem('session'); localStorage.removeItem('username'); }
   userBar();
 }
@@ -493,7 +493,7 @@ function profilePage(user) {
   $('main').innerHTML = '<div class="card">Carregando…</div>';
   Promise.all([rpc('dl_profile', { p_username: user || null, p_session: SESSION || null }), loadDexList().catch(function () {})]).then(function (r) {
     PROF = r[0]; PEDIT = false;
-    if (PROF.isMe) { setSiteAdmin(PROF.siteAdmin); setMyAvatar(PROF.profile && PROF.profile.avatar); setNav('me'); }
+    if (PROF.isMe) { setSiteOwner(PROF.siteOwner); setSiteAdmin(PROF.siteAdmin); setMyAvatar(PROF.profile && PROF.profile.avatar); setNav('me'); }
     drawProfile();
   }, function (e) { $('main').innerHTML = '<div class="card">' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
@@ -503,7 +503,7 @@ function drawProfile() {
   pageHead(P.isMe ? 'Seu perfil' : 'Perfil de treinador', '@' + P.username, (mes ? 'No site desde ' + h(mes) : '') + (P.leagues.length ? ' · ' + P.leagues.length + (P.leagues.length === 1 ? ' liga' : ' ligas') : ''));
   if (PEDIT) { $('main').innerHTML = profileForm(); return; }
   var out = '<div class="card"><div class="avhead">' + (P.isMe ? '<span onclick="openAvatarPicker()" title="Trocar ícone">' + avatarHtml(pr.avatar, P.username, 'xl') + '</span>' : avatarHtml(pr.avatar, P.username, 'xl')) +
-    '<div class="sp"><div class="big" style="margin:0;overflow-wrap:anywhere">' + h(P.username) + '</div>' + (P.siteAdmin ? '<span class="pill red">admin do site</span> ' : '') + (pr.avatar ? '<div class="mut">' + h(pr.avatar.mon) + '</div>' : '') +
+    '<div class="sp"><div class="big" style="margin:0;overflow-wrap:anywhere">' + h(P.username) + '</div>' + (P.siteOwner ? '<span class="pill red">dono do site</span> ' : P.siteAdmin ? '<span class="pill yel">admin do site</span> ' : '') + (pr.avatar ? '<div class="mut">' + h(pr.avatar.mon) + '</div>' : '') +
     (P.isMe ? '<div class="row wrap" style="margin-top:10px"><button class="g" onclick="openAvatarPicker()">' + (pr.avatar ? 'Trocar ícone' : 'Escolher ícone') + '</button></div>' : '') + '</div></div></div>';
   out += '<div class="card"><div class="row"><b class="sp">Contas do Showdown</b>' + (P.isMe ? '<button class="g" onclick="editProfile()">Editar perfil</button>' : '') + '</div>';
   out += pr.showdown && pr.showdown.length ? '<div style="margin-top:10px">' + pr.showdown.map(function (n) { return sdLink(n); }).join('') + '</div><p class="mut" style="margin:8px 0 0">Toque para abrir o perfil no Pokémon Showdown.</p>'
@@ -618,43 +618,50 @@ function saveAvatar() {
 
 // =============== permissões (admins do site) ===============
 function setSiteAdmin(on) { try { localStorage.setItem('siteAdmin', on ? '1' : '0'); } catch (e) {} if ($('ub')) userBar(); }
+function setSiteOwner(on) { try { localStorage.setItem('siteOwner', on ? '1' : '0'); } catch (e) {} }
 var PERMQ = '', PERMT = null;
 function permsPage() {
   document.body.classList.remove('wide');
   $('tabs').innerHTML = ''; setNav('perm');
   if (!SESSION) { authScreen('Entre com uma conta de admin do site.'); return; }
-  pageHead('Admin do site', 'Permissões', 'Admins do site são admin de todas as ligas: mexem no board, nos picks, na ordem e nas configurações de qualquer uma. O admin de uma liga só continua valendo para aquela liga.');
+  pageHead('Admin do site', 'Permissões', 'Dono: muda o papel de qualquer pessoa. Admin: é admin de todas as ligas (board, picks, ordem, configurações), mas não mexe em papéis. O admin de uma liga só vale para aquela liga.');
   $('main').innerHTML = '<div class="card"><input id="pq" style="width:100%" placeholder="Buscar usuário…" autocomplete="off" autocapitalize="none" value="' + h(PERMQ) + '" oninput="PERMQ=this.value;clearTimeout(PERMT);PERMT=setTimeout(loadPerms,250)"></div><div class="card" id="pl"><span class="mut">Carregando…</span></div>';
   loadPerms();
 }
 function loadPerms() {
   rpc('dl_admin_users', { p_session: SESSION, p_q: PERMQ }).then(function (list) {
     setSiteAdmin(true);
-    var na = list.filter(function (u) { return u.admin; }).length;
-    $('pl').innerHTML = '<b>Usuários (' + list.length + ')</b>' + (list.length ? list.map(function (u) {
-      var me = norm(u.username) === norm(USERNAME);
+    var meRow = list.filter(function (u) { return norm(u.username) === norm(USERNAME); })[0];
+    var iOwn = localStorage.getItem('siteOwner') === '1' || !!(meRow && meRow.owner);
+    var no = list.filter(function (u) { return u.owner; }).length;
+    var lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
+    var head = '<b>Usuários (' + list.length + ')</b><p class="mut" style="margin:4px 0 6px">' + (iOwn ? 'Você é dono: pode mudar o papel de qualquer um. O site precisa ter pelo menos um dono.' : 'Você é admin: edita todas as ligas e gera link de nova senha para quem não tem papel. Só o dono muda papéis.') + '</p>';
+    $('pl').innerHTML = head + (list.length ? list.map(function (u) {
+      var me = norm(u.username) === norm(USERNAME), act = '';
+      if (iOwn) act = '<select onchange="setRole(\'' + js(u.username) + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
+        return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
+      if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + js(u.username) + '\')">Nova senha</button>';
       return '<div class="mon">' + avatarHtml(u.avatar, u.username, 'md') + '<div class="sp"><a class="nm" style="color:var(--ink)" href="?u=' + encodeURIComponent(u.username) + '">@' + h(u.username) + '</a>' + (me ? ' <span class="mut">(você)</span>' : '') +
         '<div class="mut">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div></div>' +
-        (u.admin ? '<span class="pill red">admin do site</span>' : '') + '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + js(u.username) + '\')">Nova senha</button>' +
-        (u.admin ? '<button class="g" ' + (na <= 1 ? 'disabled title="O site precisa de pelo menos um admin"' : '') + ' onclick="setPerm(\'' + js(u.username) + '\',false)">Tirar admin</button>'
-          : '<button class="g" onclick="setPerm(\'' + js(u.username) + '\',true)">Tornar admin</button>') + '</div>';
+        (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + act + '</div>';
     }).join('') : '<p class="mut">Ninguém encontrado.</p>');
   }, function (e) {
     if (/admins do site/.test(e.message)) setSiteAdmin(false);
     $('main').innerHTML = '<div class="card"><b>Sem acesso</b><p class="mut">' + h(e.message) + '</p><a href="./">Voltar para as ligas</a></div>';
   });
 }
-function setPerm(user, on) {
-  var self = norm(user) === norm(USERNAME);
-  if (!confirm(on ? 'Tornar @' + user + ' admin do site? A pessoa vai poder mexer em todas as ligas.' : (self ? 'Tirar o seu próprio acesso de admin do site?' : 'Tirar o admin do site de @' + user + '?'))) return;
+function setRole(user, role, sel) {
+  var self = norm(user) === norm(USERNAME), txt = { none: 'tirar o papel de', admin: 'tornar admin', owner: 'tornar dono' }[role];
+  var msg = role === 'none' ? 'Tirar o papel de @' + user + '?' : (role === 'owner' ? 'Tornar @' + user + ' dono do site? Dono muda o papel de qualquer pessoa, inclusive o seu.' : 'Deixar @' + user + ' como admin do site? Admin edita todas as ligas.');
+  if (self && role !== 'owner') msg = 'Você vai deixar de ser dono' + (role === 'none' ? ' e admin' : '') + ' do site. Continuar?';
+  if (!confirm(msg)) { loadPerms(); return; }
   if (busy) return; busy = true;
-  rpc('dl_set_site_admin', { p_session: SESSION, p_username: user, p_on: on }).then(function (r) {
-    busy = false; toast(on ? '@' + r.username + ' agora é admin do site.' : '@' + r.username + ' não é mais admin do site.');
-    if (self && !on) { setSiteAdmin(false); location.href = base(); return; }
+  rpc('dl_set_site_role', { p_session: SESSION, p_username: user, p_role: role }).then(function (r) {
+    busy = false; toast('@' + r.username + ': ' + ({ none: 'sem papel', admin: 'admin', owner: 'dono' })[r.role] + '.');
+    if (self) { setSiteOwner(role === 'owner'); setSiteAdmin(role !== 'none'); if (role === 'none') { location.href = base(); return; } }
     loadPerms();
-  }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
+  }, function (e) { busy = false; toast('❌ ' + e.message, 6000); loadPerms(); });
 }
-
 // =============== nova senha por link (uso único) ===============
 function resetLink(user) {
   if (!confirm('Gerar um link de nova senha para @' + user + '? Vale por 1 hora e só uma vez. Quem abrir o link escolhe a senha nova, então mande só para a própria pessoa.')) return;
@@ -1016,7 +1023,7 @@ function copySummary() {
 }
 
 userBar(); syncThemeColor();
-if (SESSION && PAGE !== 'perfil') rpc('dl_profile', { p_session: SESSION }).then(function (r) { setSiteAdmin(r.siteAdmin); setMyAvatar(r.profile && r.profile.avatar); }, function () {});
+if (SESSION && PAGE !== 'perfil') rpc('dl_profile', { p_session: SESSION }).then(function (r) { setSiteOwner(r.siteOwner); setSiteAdmin(r.siteAdmin); setMyAvatar(r.profile && r.profile.avatar); }, function () {});
 if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', syncThemeColor); }
 if (RESET) resetPage();
 else if (FMT) formatPage(FMT);
