@@ -110,9 +110,9 @@ function drawBuilder() {
     '<span class="sp"></span><button id="rgBtn" class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;syncSel()">' + rgLabel() + '</button></div>' +
     '<p class="mut" style="margin:8px 0 0">Toque nos Pokémon para selecionar.<span class="onhover"> Para uma faixa: Shift+clique, ou "Selecionar faixa" e clique no primeiro e no último.</span><span class="ontouch"> Para uma faixa: toque em "Selecionar faixa", depois no primeiro e no último.</span></p>' +
     '<div class="row wrap bfilt" style="margin-top:10px"><input id="bq" class="sp" placeholder="Buscar…" value="' + h(B.f.q) + '" oninput="B.f.q=this.value;drawBList()">' +
-    sel('type', [['', 'Todos os tipos']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
-    sel('gen', [['', 'Todas as gerações']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
-    sel('st', [['', 'Qualquer situação'], ['priced', 'Com preço'], ['none', 'Sem preço'], ['ban', 'Banidos'], ['off', 'Fora do board']]) +
+    sel('type', [['', 'Tipo (todos)']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
+    sel('gen', [['', 'Geração (todas)']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
+    sel('st', [['', 'Situação (todas)'], ['priced', 'Com preço'], ['none', 'Sem preço'], ['ban', 'Banidos'], ['off', 'Fora do board']]) +
     '<input type="number" placeholder="BST mín." style="width:110px" value="' + h(B.f.bst) + '" oninput="B.f.bst=this.value;drawBList()"></div>' +
     '<label class="row mut" style="margin-top:10px;gap:8px;cursor:pointer"><input type="checkbox"' + (B.showItem ? ' checked' : '') + ' onchange="B.showItem=this.checked;drawBuilder()"><span>Mostrar formas de item (Arceus e Silvally por tipo, drives do Genesect)</span></label></div>';
   out += '<div id="bList"></div><div id="bBar"></div>';
@@ -151,8 +151,8 @@ function drawBList(inner) {
       var lim = B.limit[gr.id] || 120, list = gr.list;
       if (!list.length && gr.pts == null) return;
       out += '<div class="card tier" data-k="tier-' + gr.id + '"><div class="row wrap thd"><b class="sp">' + h(gr.title) + ' <span class="mut">' + list.length + '</span></b>' +
-        (list.length ? '<button class="g" onclick="selGroup(\'' + gr.id + '\')">Selecionar estes</button>' : '') +
-        (gr.pts != null ? '<button class="b mvbtn" onclick="applyPts(' + gr.pts + ')">Mover para cá</button>' : '') + '</div><div class="chips">';
+        (list.length ? '<button class="g" onclick="selGroup(\'' + gr.id + '\')">Selecionar<span class="lf"> estes</span></button>' : '') +
+        (gr.pts != null ? '<button class="b mvbtn" onclick="applyPts(' + gr.pts + ')">Mover<span class="lf"> para cá</span><span class="sh"> p/ cá</span></button>' : '') + '</div><div class="chips">';
       list.slice(0, lim).forEach(function (m) { VIS.push(m.i); out += chip(m); });
       if (!list.length) out += '<span class="mut">Vazio. Selecione Pokémon e toque em "Mover para cá".</span>';
       out += '</div>' + (list.length > lim ? '<button class="g" onclick="B.limit[\'' + gr.id + '\']=' + (lim + 300) + ';drawBList()">Mostrar mais ' + Math.min(300, list.length - lim) + ' de ' + (list.length - lim) + '</button>' : '') + '</div>';
