@@ -175,6 +175,9 @@
   .bcard.taken { opacity:.5; } .bcard.taken .nm { text-decoration:line-through; color:var(--accent); }
   .bcard.ban .nm { color:var(--muted); }
   .bcard.mine { border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green); }
+  .bcard.can { border:1.5px solid var(--accent); box-shadow:3px 3px 0 var(--accent); }
+  .bcard.blk { opacity:.5; } .bcard.blk .why { color:var(--accent); font-weight:700; }
+  .budget { font:700 13px/1.3 var(--mono); }
   /* times: roster em grade com as vagas que faltam */
   .tgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px; }
   .tgrid .card { margin:0; display:flex; flex-direction:column; }
@@ -948,11 +951,18 @@ function reason(m) {
   var r = myRoster(), rem = V.me.remaining;
   if (r.length >= V.cfg.max) return 'roster cheio';
   if (m.dex) for (var i = 0; i < r.length; i++) { var b = findMon(r[i].mon); if (b && b.dex === m.dex) return 'mesma dex que ' + r[i].mon; }
-  if (m.pts > rem) return 'sem pontos';
+  if (m.pts > rem) return 'faltam ' + (m.pts - rem) + ' pts';
   var missing = Math.max(0, V.cfg.min - (r.length + 1)), need = missing * cheapest(m);
-  if (rem - m.pts < need) return 'precisa guardar ' + need + ' pts';
+  if (rem - m.pts < need) return 'guarde ' + need + ' pts p/ fechar o time';
   return '';
 }
+// Até quantos pontos dá para gastar neste pick sem travar o resto do time.
+function maxSpend() {
+  if (!V.me) return 0;
+  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, V.cfg.min - (r.length + 1));
+  return Math.max(0, rem - missing * cheapest(null));
+}
+function budgetLine() { if (!V.me) return ''; var mx = maxSpend(); return 'Você tem ' + V.me.remaining + ' pts · dá pra pegar até ' + mx + ' pts agora'; }
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
 function render() {
@@ -990,7 +1000,7 @@ setInterval(tickCd, 1000);
 function topBanner() {
   if (!V || V.status === 'setup') return '';
   if (V.status === 'paused') return '<div class="sbn paused"><div class="sp"><b>⏸️ Draft pausado</b><div>Ninguém pica até um admin retomar.' + (V.current ? ' A vez continua com ' + h(V.current) + '.' : '') + '</div></div>' + (V.isHost ? '<button class="b" onclick="host(\'resume\')">▶️ Retomar</button>' : '') + '</div>';
-  if (myTurn() && tab !== 'draft') return '<div class="sbn mine"><div class="sp"><b>🔥 É a sua vez!</b><div class="cd"></div></div><button class="g" onclick="go(\'draft\')">Pickar agora</button></div>';
+  if (myTurn() && tab !== 'draft') return '<div class="sbn mine"><div class="sp"><b>🔥 É a sua vez!</b><div>' + h(budgetLine()) + ' <span class="cd"></span></div></div><button class="g" onclick="go(\'draft\')">Pickar agora</button></div>';
   return '';
 }
 // Número do pick igual ao da grade do Histórico (posição no snake); atrasado não tem número.
@@ -1041,7 +1051,7 @@ function vDraft() {
   if (V.current) {
     if (V.me && !mine) V.upcoming.forEach(function (u, i) { if (ahead < 0 && u.coach === V.me.coach) ahead = i; });
     out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="sp"><div class="big">' + (mine ? '🔥 Sua vez!' : 'Vez de ' + h(V.current)) + '</div>' +
-      (V.status === 'running' ? '<div class="mut">' + (mine ? 'Escolha seu Pokémon abaixo. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
+      (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. Escolha abaixo ou no Board. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
   }
   out += '</div>';
   if (V.me && V.status !== 'finished') {
@@ -1116,9 +1126,11 @@ function pickLine(p) {
   return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">' + pickTag(p) + (p.round ? ' · R' + p.round : '') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') + '</div></div>' +
     (V.isHost && tab === 'hist' ? '<button class="g" onclick="editPick(' + p.n + ')">✏️</button><button class="g" onclick="movePick(' + p.n + ')">🔀</button><button class="g" onclick="removePick(' + p.n + ')">🗑️</button>' : '') + '</div>';
 }
+var FILT_SET = false;
 function vBoard() {
-  var out = '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
-  out += '<select onchange="filt=this.value;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Que eu posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
+  if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
+  var out = (myTurn() ? '<div class="card pickme"><div class="budget">💰 ' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
+  out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
   return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
 function drawBoard() { $('boardList').innerHTML = boardHtml(); }
@@ -1143,7 +1155,8 @@ function boardHtml() {
         if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>';
         btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na fila</span>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>';
       }
-      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
+      var turnNow = myTurn() && !m.owner && !m.banned;
+      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
         (m.owner ? '<div class="why">' + (mine ? 'seu' : 'de ' + h(m.owner)) + '</div>' : why && !m.banned ? '<div class="why">' + h(why) + '</div>' : '') +
         (btn ? '<div class="bact">' + btn + '</div>' : '') + '</div>';
     });
