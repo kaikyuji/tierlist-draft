@@ -218,6 +218,7 @@
   .hc .hp { font:400 9.5px/1.2 var(--mono); color:var(--muted); }
   .hc .no { position:absolute; top:3px; left:5px; font:700 9px/1 var(--mono); color:var(--faint); }
   .hc.empty { background:repeating-linear-gradient(135deg, transparent 0 6px, var(--row) 6px 7px); }
+  .hc.owe { background:var(--gold-bg); box-shadow:inset 0 0 0 1.5px var(--gold); justify-content:center; font:700 10px/1.2 var(--mono); color:var(--gold); text-transform:uppercase; }
   .hc.now { background:var(--red-bg); box-shadow:inset 0 0 0 2px var(--accent); justify-content:center; font:700 10px/1.2 var(--mono); color:var(--accent); text-transform:uppercase; }
   .hc.lt { box-shadow:inset 3px 0 0 var(--gold); }
   .hc.pk { cursor:pointer; } .hc.pk:hover { background:var(--field); }
@@ -1051,7 +1052,7 @@ function load(first) {
         }
       }
       QS = nrs;
-      if (!QR || (V.me.nextRound && Number(QR) < V.me.nextRound)) QR = String(V.me.nextRound || 1);
+      if (!QR || (V.me.nextRound && Number(QR) < V.me.nextRound && !isOwedRound(QR))) QR = String((V.me.owedRounds || [])[0] || V.me.nextRound || 1);
       setQR(QR);
     }
 
@@ -1175,7 +1176,10 @@ function pickNo(p) {
   if (i < 0) return p.turn != null ? p.turn + 1 : null;
   return (p.round - 1) * n + (p.round % 2 ? i : n - 1 - i) + 1;
 }
-function pickTag(p) { var k = pickNo(p); return k ? '#' + k : 'atrasado'; }
+function pickTag(p) { var k = pickNo(p); return k ? '#' + k + (p.makeup ? ' (atrasado)' : '') : 'atrasado'; }
+function owedN(c) { return (V.owed || (V.skipped || []).map(function (x) { return { coach: x }; })).filter(function (o) { return o.coach === c; }).length; }
+function atrasLabel(n) { return n === 1 ? '1 pick atrasado' : n + ' picks atrasados'; }
+function owedRoundsOf(c) { var a = []; (V.owed || []).forEach(function (o) { if (o.coach === c && o.round && a.indexOf(o.round) < 0) a.push(o.round); }); return a.sort(function (x, y) { return x - y; }); }
 function pickByN(n) { return V.picks.filter(function (x) { return x.n === n; })[0]; }
 function vSetup() {
   var out = '<div class="card"><div class="mut">' + h(V.format || '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon · snake</div><div class="big">Esperando os coaches</div>' +
@@ -1232,11 +1236,11 @@ function vDraft() {
     out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
     if (myClosed()) out += '<span class="pill green">time fechado</span>';
     else if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
-    else if (V.me.canMakeup) out += '<span class="pill yel">pick atrasado</span>';
+    else if (V.me.canMakeup) out += '<span class="pill yel">' + atrasLabel(V.me.owed || owedN(V.me.coach) || 1) + '</span>';
     out += '</div>';
     if (myClosed()) out += '<p class="mut">Time completo. Veja os outros em <a href="#" onclick="go(\'times\');return false">Times</a>.</p>';
     else if (myRoster().length >= V.cfg.min && V.status === 'running') out += '<div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Pode seguir pickando até ' + V.cfg.max + ' ou encerrar seu time agora.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div>';
-    else if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
+    else if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? ((V.me.owed || 1) > 1 ? 'Você perdeu ' + V.me.owed + ' vezes e pode compensar agora, um pick de cada vez.' : 'Você perdeu a vez e pode compensar agora.') + (owedRoundsOf(V.me.coach).length ? ' Ou deixe na fila da rodada perdida (R' + owedRoundsOf(V.me.coach).join(', R') + ') que o site compensa sozinho.' : '') : '') + '</p>';
     else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
     out += '<div style="margin-top:6px">' + myRoster().map(function (p) { return '<span class="chip">' + img(findMon(p.mon)) + h(p.mon) + ' <span class="mut">' + p.pts + '</span></span>'; }).join('') + '</div></div>';
   } else {
@@ -1247,7 +1251,7 @@ function vDraft() {
     var line = function (u, i) { var me = V.me && u.coach === V.me.coach; return (i ? i + '. ' : '👉 ') + (me ? '<b>' + h(u.coach) + ' (você)</b>' : h(u.coach)) + ' (R' + u.round + ')'; };
     var a = V.upcoming.slice(0, 5).map(line).join('<br>');
     if (V.upcoming.length > 5) a += '<details><summary>mais ' + (V.upcoming.length - 5) + '</summary>' + V.upcoming.slice(5).map(function (u, i) { return line(u, i + 5); }).join('<br>') + '</details>';
-    return a; })() + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
+    return a; })() + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + (function () { var u = []; V.skipped.forEach(function (c) { if (u.indexOf(c) < 0) u.push(c); }); return u.map(function (c) { var k = owedN(c); return h(c) + (k > 1 ? ' (' + k + ')' : ''); }).join(', '); })() + '</p>' : '') + '</div>';
   var last = V.picks.slice(-8).reverse();
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
   out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? '' : '') + '</div>';
@@ -1345,6 +1349,7 @@ function vFila() {
   var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Na sua vez da rodada N, o site picka o 1º livre e válido da lista da R N. Se nenhum servir, ele espera você.</p><details class="mut" style="margin:-4px 0 10px"><summary>Como funciona</summary>Uma lista por rodada, em ordem de preferência. O mesmo Pokémon pode estar em várias rodadas; quando alguém o pega, ele sai de todas. Use ⇄ R para copiar ou mover entre rodadas.</details>';
   out += roundTabs();
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
+  if (isOwedRound(QR)) out += '<p style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)">⏰ Você perdeu a vez da R' + QR + '. O site compensa sozinho com o 1º válido desta lista, a qualquer momento, sem esperar a sua vez.</p>';
   if (!q.length) out += '<p class="mut">A fila da R' + QR + ' está vazia. Adicione pelo Board (+ fila) com a R' + QR + ' escolhida. Sem nada aqui, o site não picka sozinho nessa rodada.</p>';
   else out += '<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="g" onclick="clearQ()">🗑️ Remover todos da R' + QR + '</button></div>';
   q.forEach(function (name, i) {
@@ -1353,7 +1358,7 @@ function vFila() {
     out += '<div class="mon qrow' + (m.owner ? ' taken' : '') + (QNEW && norm(QNEW) === norm(name) ? ' qnew' : '') + '"><b>' + (i + 1) + '</b>' + img(m) + '<div class="sp"><div class="nm">' + h(name) + '</div><div class="mut">' + (m.pts != null ? m.pts + ' pts' : '') + (why ? ' · ' + h(why) : ' · ok') + '</div></div>' +
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" title="Copiar ou mover para outra rodada" onclick="copyQ(' + i + ')">⇄ R</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
-  if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
+  if (onTurnNow() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
   else out += '<div class="row wrap qstat" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
   if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= V.cfg.min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
   return out;
@@ -1363,10 +1368,11 @@ var QNEW = null, QSAVED = false, QGONE = [], QS = {}, QR = null;
 function qAll() { var a = []; Object.keys(QS).forEach(function (k) { (QS[k] || []).forEach(function (x) { if (!a.some(function (y) { return norm(y) === norm(x); })) a.push(x); }); }); return a; }
 function setQR(r) { QR = String(r); if (!QS[QR]) QS[QR] = []; q = QS[QR]; }
 // Rodadas em que o coach ainda picka: da próxima até o máximo.
-function myRounds() { var a = []; if (!V.me) return a; var from = V.me.nextRound || 0, mx = V.cfg.max; if (!from) return a; for (var r = from; r <= mx; r++) a.push(r); return a; }
+function myRounds() { var a = []; if (!V.me) return a; (V.me.owedRounds || []).slice().sort(function (x, y) { return x - y; }).forEach(function (r) { if (a.indexOf(r) < 0) a.push(r); }); var from = V.me.nextRound || 0, mx = V.cfg.max; if (from) for (var r = from; r <= mx; r++) if (a.indexOf(r) < 0) a.push(r); return a; }
+function isOwedRound(r) { return !!(V.me && (V.me.owedRounds || []).indexOf(Number(r)) >= 0); }
 function roundPicker(label) {
   var rs = myRounds(); if (!rs.length) return '';
-  return '<div class="rpick"><span class="mut">' + h(label) + '</span><div class="rstrip">' + rs.map(function (r) { var n = (QS[r] || []).length; return '<button class="' + (String(r) === QR ? 'on' : '') + '" title="Rodada ' + r + (n ? ': ' + n + ' na fila' : ': fila vazia') + '" onclick="setQR(' + r + ');render()">R' + r + (n ? ' (' + n + ')' : '') + '</button>'; }).join('') + '</div></div>';
+  return '<div class="rpick"><span class="mut">' + h(label) + '</span><div class="rstrip">' + rs.map(function (r) { var n = (QS[r] || []).length; return '<button class="' + (String(r) === QR ? 'on' : '') + '" title="Rodada ' + r + (n ? ': ' + n + ' na fila' : ': fila vazia') + '" onclick="setQR(' + r + ');render()">R' + r + (isOwedRound(r) ? ' ⏰' : '') + (n ? ' (' + n + ')' : '') + '</button>'; }).join('') + '</div></div>';
 }
 function roundTabs() { var p = roundPicker('Rodada' + (V.me.nextRound ? ' (sua próxima: R' + V.me.nextRound + ')' : '') + ':'); return p ? '<div style="margin:0 0 10px">' + p + '</div>' : ''; }
 function queueSummary() {
@@ -1400,7 +1406,8 @@ function rmQ(i) { q.splice(i, 1); qDirty = true; QNEW = null; autoSaveQ(); }
 function clearQ() {
   ask({ title: 'Esvaziar a fila da R' + QR + '?', msg: 'Os ' + q.length + ' Pokémon saem da fila desta rodada. As outras rodadas e o draft não mudam.', ok: 'Remover todos', danger: true }, function () { q.length = 0; qDirty = true; QNEW = null; QGONE = []; if (myTurn()) { saveQ(); return; } autoSaveQ(); });
 }
-function autoSaveQ() { if (myTurn()) { render(); return; } QSAVED = false; render(); clearTimeout(autoSaveQ.t); autoSaveQ.t = setTimeout(function () { saveQ(); }, 500); }
+function onTurnNow() { return !!(V.me && V.status === 'running' && V.current === V.me.coach); }
+function autoSaveQ() { if (onTurnNow()) { render(); return; } QSAVED = false; render(); clearTimeout(autoSaveQ.t); autoSaveQ.t = setTimeout(function () { saveQ(); }, 500); }
 function saveQ(added) {
   var rounds = {}; Object.keys(QS).forEach(function (k) { if ((QS[k] || []).length) rounds[k] = QS[k].slice(); });
   var pos = q.length, rr = QR;
@@ -1418,7 +1425,7 @@ function vTimes() {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
     var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
     out += '<div class="card' + (c.name === V.current ? ' now' : '') + (c.done ? ' tdone' : '') + '" title="' + (c.done ? h('Time fechado: ' + closedWhy(c)) : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
-      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut tsub"><span>' + c.count + '/' + V.cfg.max + '</span>' + (c.done ? '<span class="pill fin">✓ Fechado</span>' : '') + (ac ? '<span>·</span><a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut tsub"><span>' + c.count + '/' + V.cfg.max + '</span>' + (c.done ? '<span class="pill fin">✓ Fechado</span>' : owedN(c.name) ? '<span class="pill yel" style="margin:0;padding:2px 6px">' + atrasLabel(owedN(c.name)) + '</span>' : '') + (ac ? '<span>·</span><a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
       (V.isHost || (V.me && V.me.coach === c.name) ? '<button class="g" style="padding:4px 7px" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button>' : '') +
       '<span class="pill" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos">' + c.remaining + ' pts sobrando</span></div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
@@ -1472,7 +1479,8 @@ function vHist() {
         var b = findMon(p.mon) || {}, sel = V.isHost && HSEL === p.n;
         g += '<div class="hc pk' + (p.how === 'host' ? ' lt' : '') + '" title="' + h(pickTag(p) + ' · ' + p.mon + ' · ' + p.pts + ' pts · ' + c) + '"' + (V.isHost ? ' onclick="HSEL=HSEL===' + p.n + '?null:' + p.n + ';render()"' : '') + '><span class="no">' + slot + '</span>' + img(b) + '<span class="hn">' + h(p.mon) + '</span><span class="hp">' + p.pts + ' pts</span>' +
           (sel ? '<div class="ha"><button class="g" title="Trocar o Pokémon" onclick="event.stopPropagation();editPick(' + p.n + ')">✏️</button><button class="g" title="Passar para outro coach" onclick="event.stopPropagation();movePick(' + p.n + ')">🔀</button><button class="g" title="Remover o pick" onclick="event.stopPropagation();removePick(' + p.n + ')">🗑️</button></div>' : '') + '</div>';
-      } else if (V.status !== 'finished' && r === V.round && c === V.current) g += '<div class="hc now"><span class="no">' + slot + '</span>na vez</div>';
+      } else if ((V.owed || []).some(function (o) { return o.coach === c && o.round === r; })) g += '<div class="hc owe" title="' + h(c) + ' perdeu esta vez e ainda pode compensar"><span class="no">' + slot + '</span>atrasado</div>';
+      else if (V.status !== 'finished' && r === V.round && c === V.current) g += '<div class="hc now"><span class="no">' + slot + '</span>na vez</div>';
       else g += '<div class="hc empty"><span class="no">' + slot + '</span></div>';
     });
   }

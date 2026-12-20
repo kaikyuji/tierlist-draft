@@ -40,7 +40,24 @@ function Draft(cfg, board, state) {
   this.byKey = {};
   for (var i = 0; i < board.length; i++) this.byKey[board[i].key] = board[i];
   this.s = state || newState();
+  // Picks atrasados: cada vez pulada vira um pick devido { coach, round, turn }. Formato antigo (só o nome) vira um devido sem rodada.
+  this.s.skipped = (this.s.skipped || []).map(function (x) { return typeof x === 'string' ? { coach: x, round: null, turn: null } : x; });
 }
+
+Draft.prototype.owedOf = function (c) {
+  return this.s.skipped.filter(function (o) { return o.coach === c; }).sort(function (a, b) {
+    return (a.turn == null ? 1e9 : a.turn) - (b.turn == null ? 1e9 : b.turn);
+  });
+};
+Draft.prototype.owedCount = function (c) { return this.owedOf(c).length; };
+Draft.prototype.addOwed = function (c, round, turn) { this.s.skipped.push({ coach: c, round: round == null ? null : round, turn: turn == null ? null : turn }); };
+Draft.prototype.takeOwed = function (c, which) {
+  var o = which || this.owedOf(c)[0];
+  if (!o) return null;
+  this.s.skipped = this.s.skipped.filter(function (x) { return x !== o; });
+  return o;
+};
+Draft.prototype.clearOwed = function (c) { this.s.skipped = this.s.skipped.filter(function (o) { return o.coach !== c; }); };
 
 Draft.prototype.n = function () { return this.s.order.length; };
 Draft.prototype.totalTurns = function () { return this.n() * this.cfg.max; };
@@ -94,7 +111,7 @@ Draft.prototype.validate = function (coach, name, opts) {
   if (s.order.indexOf(coach) < 0) return coach + ' não é coach deste draft.';
   if (!opts.host) {
     if (opts.makeup) {
-      if (s.skipped.indexOf(coach) < 0) return 'Você não tem pick atrasado.';
+      if (!this.owedCount(coach)) return 'Você não tem pick atrasado.';
     } else if (this.current() !== coach) {
       return 'Não é sua vez. Agora é a vez de ' + this.current() + '.';
     }
@@ -131,10 +148,12 @@ Draft.prototype.pick = function (coach, name, opts) {
   if (err) throw new Error(err);
   var mon = this.find(name);
   var onTurn = this.current() === coach && !opts.makeup;
+  var owed = onTurn ? null : this.takeOwed(coach, opts.owed);
   var entry = {
     n: this.s.picks.length + 1,
-    round: onTurn ? this.roundOf(this.s.turn) : null,
+    round: onTurn ? this.roundOf(this.s.turn) : (owed ? owed.round : null),
     turn: onTurn ? this.s.turn : null,
+    owedTurn: owed ? owed.turn : null,
     coach: coach,
     mon: mon.name,
     pts: mon.pts,
@@ -143,8 +162,8 @@ Draft.prototype.pick = function (coach, name, opts) {
     makeup: !onTurn,
     at: opts.now || Date.now(),
   };
+  if (!owed) delete entry.owedTurn;
   this.s.picks.push(entry);
-  if (!onTurn) this.s.skipped = this.s.skipped.filter(function (c) { return c !== coach; });
   if (onTurn) this.advance(opts.now);
   return entry;
 };
@@ -166,7 +185,7 @@ Draft.prototype.advance = function (now) {
 Draft.prototype.skipCurrent = function (now) {
   var c = this.current();
   if (!c) throw new Error('Não há pick em andamento.');
-  if (this.s.skipped.indexOf(c) < 0) this.s.skipped.push(c);
+  this.addOwed(c, this.roundOf(this.s.turn), this.s.turn);
   this.advance(now);
   return c;
 };
@@ -175,7 +194,7 @@ Draft.prototype.finishEarly = function (coach, now) {
   var size = this.roster(coach).length;
   if (size < this.cfg.min) throw new Error('É preciso ter pelo menos ' + this.cfg.min + ' Pokémon para encerrar (tem ' + size + ').');
   if (this.s.finished.indexOf(coach) < 0) this.s.finished.push(coach);
-  this.s.skipped = this.s.skipped.filter(function (c) { return c !== coach; });
+  this.clearOwed(coach);
   if (this.current() === coach) this.advance(now);
 };
 
@@ -183,7 +202,7 @@ Draft.prototype.undo = function (now) {
   var last = this.s.picks.pop();
   if (!last) throw new Error('Nenhum pick para desfazer.');
   if (last.makeup) {
-    if (this.s.skipped.indexOf(last.coach) < 0) this.s.skipped.push(last.coach);
+    if (!this.isDone(last.coach)) this.addOwed(last.coach, last.round, last.owedTurn);
   } else {
     this.s.turn = last.turn;
     if (this.s.status === 'finished') this.s.status = 'running';
@@ -232,6 +251,25 @@ Draft.prototype.runQueues = function (queues, now) {
     if (!chosen) break;
     made.push(this.pick(c, chosen, { how: 'fila', now: now }));
     queues[c] = dropFromQueue(queues[c], chosen);
+  }
+  // Picks atrasados: quem deve um pick e tem fila na rodada que perdeu compensa sozinho (não mexe na vez).
+  if (this.s.status === 'running') {
+    var self = this, again = true;
+    while (again && guard++ < 1000) {
+      again = false;
+      var owers = [];
+      this.s.skipped.forEach(function (o) { if (owers.indexOf(o.coach) < 0) owers.push(o.coach); });
+      for (var k = 0; k < owers.length; k++) {
+        var oc = owers[k], o = this.owedOf(oc)[0];
+        if (!o || o.round == null || this.isDone(oc)) continue;
+        var oq = queueFor(queues[oc], o.round), pickName = null;
+        for (var j = 0; j < oq.length; j++) if (!this.validate(oc, oq[j], { makeup: true })) { pickName = oq[j]; break; }
+        if (!pickName) continue;
+        made.push(this.pick(oc, pickName, { how: 'fila', makeup: true, owed: o, now: now }));
+        queues[oc] = dropFromQueue(queues[oc], pickName);
+        again = true;
+      }
+    }
   }
   return made;
 };

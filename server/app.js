@@ -184,13 +184,13 @@ export function viewOf(L, me, isHost, queue, now, opts) {
     slug: L.slug, name: L.name, format: L.format, formatId: L.format_id || null, v: L.version,
     cfg: { cap: L.cfg.cap, min: L.cfg.min, max: L.cfg.max, timerMin: L.cfg.timerMin },
     status: s.status, current: d.current(), round: s.order.length ? d.roundOf(s.turn) : 0,
-    deadline: s.deadline, now, skipped: s.skipped,
+    deadline: s.deadline, now, skipped: s.skipped.map((o) => o.coach), owed: s.skipped.map((o) => ({ coach: o.coach, round: o.round })),
     coaches: s.order.map((c) => ({ name: c, remaining: d.remaining(c), count: d.roster(c).length, done: d.isDone(c) })),
     upcoming: upcoming(d, 12),
     picks: s.picks.map((p) => ({ n: p.n, round: p.round, coach: p.coach, mon: p.mon, pts: p.pts, how: p.how, makeup: p.makeup, at: p.at })),
     ranks: [...new Set(L.board.map((b) => b.rank))],
     board: opts && opts.noBoard ? null : L.board.map((b) => ({ name: b.name, pts: b.pts, banned: b.banned, rank: b.rank, dex: b.dex, owner: taken[b.key] || null, sprite: b.sprite })),
-    me: me ? { coach: me, queue: [], rounds: (queue && queue.rounds) || {}, nextRound: d.nextRoundOf(me), remaining: d.remaining(me), canMakeup: s.skipped.includes(me) } : null,
+    me: me ? { coach: me, queue: [], rounds: (queue && queue.rounds) || {}, nextRound: d.nextRoundOf(me), remaining: d.remaining(me), canMakeup: d.owedCount(me) > 0, owed: d.owedCount(me), owedRounds: [...new Set(d.owedOf(me).map((o) => o.round).filter((r) => r != null))] } : null,
     isHost: !!isHost,
   };
 }
@@ -252,7 +252,7 @@ async function hostOk(db, L, body) {
 const MAX_FAILS = 5, LOCK_MS = 10 * 60000;
 function renameInState(s, from, to) {
   s.order = s.order.map((c) => (c === from ? to : c));
-  s.skipped = s.skipped.map((c) => (c === from ? to : c));
+  s.skipped = (s.skipped || []).map((c) => (typeof c === 'string' ? (c === from ? to : c) : (c && c.coach === from ? { ...c, coach: to } : c)));
   s.finished = s.finished.map((c) => (c === from ? to : c));
   s.picks.forEach((p) => { if (p.coach === from) p.coach = to; });
 }
@@ -542,7 +542,7 @@ export async function handle(db, body, ctx = {}) {
       if (!L) throw new HttpError(404, 'Liga não encontrada.');
       const coach = await coachOf(db, L, body);
       return mutate(db, body.slug, (d) => {
-        const makeup = d.current() !== coach && d.s.skipped.includes(coach);
+        const makeup = d.current() !== coach && d.owedCount(coach) > 0;
         const e = d.pick(coach, String(body.mon || ''), { how: 'site', makeup, now });
         return '✅ ' + e.mon + ' é seu!';
       }, now);
@@ -704,7 +704,8 @@ export async function handle(db, body, ctx = {}) {
               const mon = d.find(args.mon);
               if (!mon) throw bad(args.mon + ' não está no board.');
               if (d.ownerOf(mon.key)) throw bad(mon.name + ' já foi draftado.');
-              d.s.picks.push({ n: d.s.picks.length + 1, round: onTurn ? d.roundOf(d.s.turn) : null, turn: onTurn ? d.s.turn : null, coach, mon: mon.name, pts: mon.pts, dex: mon.dex, how: 'host', makeup: !onTurn, at: now });
+              const ow = onTurn ? null : d.takeOwed(coach);
+              d.s.picks.push({ n: d.s.picks.length + 1, round: onTurn ? d.roundOf(d.s.turn) : (ow ? ow.round : null), turn: onTurn ? d.s.turn : null, coach, mon: mon.name, pts: mon.pts, dex: mon.dex, how: 'host', makeup: !onTurn, at: now });
               if (onTurn) d.advance(now);
             } else {
               d.pick(coach, args.mon, { how: 'host', host: true, makeup: !onTurn, now });
@@ -718,7 +719,8 @@ export async function handle(db, body, ctx = {}) {
             if (i === d.s.picks.length - 1 && !d.s.picks[i].makeup) { const last = d.undo(now); return '↩️ Desfeito: ' + last.mon + ' de ' + last.coach + '.'; }
             const [p] = d.s.picks.splice(i, 1);
             d.s.picks.forEach((x, j) => { x.n = j + 1; });
-            if (!d.s.skipped.includes(p.coach)) d.s.skipped.push(p.coach);
+            d._taken = null;
+            d.addOwed(p.coach, p.round, p.turn != null ? p.turn : (p.owedTurn != null ? p.owedTurn : null));
             d.s.finished = d.s.finished.filter((c) => c !== p.coach);
             if (d.s.status === 'finished') { d.s.status = 'running'; d.resetTimer(now); }
             return '🗑️ ' + p.mon + ' removido de ' + p.coach + '. Ele ganhou um pick atrasado para repor.';
@@ -762,7 +764,8 @@ export async function handle(db, body, ctx = {}) {
             if (t < 0) throw bad('Não achei a vez de ' + coach + ' nesta rodada.');
             d.s.turn = t;
             if (d.s.status === 'finished') d.s.status = 'running';
-            d.s.skipped = d.s.skipped.filter((c) => c !== coach);
+            const same = d.owedOf(coach).find((o) => o.turn === t);
+            if (same) d.takeOwed(coach, same);
             if (d.s.status === 'running') d.resetTimer(now);
             return '👉 Agora é a vez de ' + coach + ' (rodada ' + d.roundOf(t) + ').';
           }
