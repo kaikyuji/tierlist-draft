@@ -77,7 +77,7 @@ function bStats() {
 function drawBuilder() {
   document.body.classList.add('wide');
   var o = B.opts, st = bStats(), c = st.c;
-  var out = '<div class="card"><div class="row wrap"><div class="sp"><h2 style="margin:0">' + h(o.title) + '</h2>' + (o.subtitle ? '<div class="mut">' + o.subtitle + '</div>' : '') + '</div>' +
+  var out = '<div class="card"><div class="row wrap bhead"><div class="sp"><h2 style="margin:0">' + h(o.title) + '</h2>' + (o.subtitle ? '<div class="mut">' + o.subtitle + '</div>' : '') + '</div>' +
     (o.canEdit === false ? '' : '<button class="b" onclick="saveBuilder()">💾 Salvar</button>') + '<button class="g" onclick="closeBuilder()">Voltar</button></div>';
   if (o.askName) out += '<label class="f">Nome do formato</label><input id="bName" style="width:100%" value="' + h(B.name) + '" oninput="B.name=this.value;B.dirty=true" placeholder="Ex.: NatDex Champions da galera">';
   out += '</div>';

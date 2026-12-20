@@ -240,6 +240,10 @@ async function needUser(db, session) {
   if (!u) throw new HttpError(401, 'Entre na sua conta.');
   return u;
 }
+const isStaff = (u) => !!(u && (u.site_admin || u.site_owner));
+const canEditFormat = (u, F) => !!(u && F && (F.owner_id === u.id || isStaff(u)));
+const PURGE_MS = 7 * 86400000;
+const purgeAt = (F) => (F.deleted_at ? new Date(Date.parse(F.deleted_at) + PURGE_MS).toISOString() : null);
 async function hostOk(db, L, body) {
   if (body.hostKey && body.hostKey === L.host_key) return true;
   const u = await userOf(db, body.session);
@@ -293,7 +297,7 @@ export async function handle(db, body, ctx = {}) {
       let formatId = null;
       if (body.formatId) {
         const F = await db.getFormat(String(body.formatId));
-        if (!F) throw bad('Formato não encontrado.');
+        if (!F || F.deleted_at) throw bad('Formato não encontrado (pode ter sido apagado).');
         items = formatToItems(F);
         formatId = F.id;
         if (!items.length) throw bad('Esse formato ainda não tem Pokémon com preço.');
@@ -410,14 +414,19 @@ export async function handle(db, body, ctx = {}) {
 
     case 'formats': {
       const u = await userOf(db, body.session);
-      return { formats: await db.listFormats(), me: u ? u.username : null };
+      const all = await db.listFormats();
+      const pub = (f) => ({ id: f.id, name: f.name, owner: f.owner, priced: f.priced, banned: f.banned, updated_at: f.updated_at });
+      const trash = u ? all.filter((f) => f.deleted_at && (f.owner_id === u.id || isStaff(u))).map((f) => ({ ...pub(f), deleted_at: f.deleted_at, purge_at: purgeAt(f) })) : [];
+      return { formats: all.filter((f) => !f.deleted_at).map(pub), trash, me: u ? u.username : null, staff: isStaff(u) };
     }
 
     case 'format': {
       const F = await db.getFormat(String(body.id || ''));
       if (!F) throw new HttpError(404, 'Formato não encontrado.');
       const u = await userOf(db, body.session);
-      return { id: F.id, name: F.name, owner: F.owner, items: F.items, ladder: F.ladder, canEdit: !!(u && F.owner_id === u.id), updated_at: F.updated_at };
+      const can = canEditFormat(u, F);
+      if (F.deleted_at && !can) throw new HttpError(404, 'Esse formato foi apagado.');
+      return { id: F.id, name: F.name, owner: F.owner, items: F.items, ladder: F.ladder, canEdit: can && !F.deleted_at, canManage: can, isOwner: !!(u && F.owner_id === u.id), deleted_at: F.deleted_at || null, purge_at: purgeAt(F), updated_at: F.updated_at };
     }
 
     case 'saveFormat': {
@@ -429,7 +438,8 @@ export async function handle(db, body, ctx = {}) {
       if (body.id) {
         const F = await db.getFormat(String(body.id));
         if (!F) throw new HttpError(404, 'Formato não encontrado.');
-        if (F.owner_id !== u.id) throw new HttpError(403, 'Só o dono pode editar este formato. Duplique para ter o seu.');
+        if (!canEditFormat(u, F)) throw new HttpError(403, 'Só o dono do formato ou um admin do site pode editar. Duplique para ter o seu.');
+        if (F.deleted_at) throw bad('Esse formato está na lixeira. Restaure antes de editar.');
         await db.updateFormat(F.id, { name, items, ladder, updated_at: new Date().toISOString() });
         return { id: F.id, message: 'Formato salvo.' };
       }
@@ -441,9 +451,39 @@ export async function handle(db, body, ctx = {}) {
       const u = await needUser(db, body.session);
       const F = await db.getFormat(String(body.id || ''));
       if (!F) throw new HttpError(404, 'Formato não encontrado.');
-      if (F.owner_id !== u.id) throw new HttpError(403, 'Só o dono pode apagar este formato.');
-      await db.deleteFormat(F.id);
-      return { message: 'Formato apagado.' };
+      if (!canEditFormat(u, F)) throw new HttpError(403, 'Só o dono do formato ou um admin do site pode apagar.');
+      if (!F.deleted_at) await db.updateFormat(F.id, { deleted_at: new Date().toISOString() });
+      return { message: 'Formato na lixeira. Ele some de vez em 7 dias, e dá pra restaurar até lá.' };
+    }
+
+    case 'restoreFormat': {
+      const u = await needUser(db, body.session);
+      const F = await db.getFormat(String(body.id || ''));
+      if (!F) throw new HttpError(404, 'Formato não encontrado (já pode ter sido apagado de vez).');
+      if (!canEditFormat(u, F)) throw new HttpError(403, 'Só o dono do formato ou um admin do site pode restaurar.');
+      await db.updateFormat(F.id, { deleted_at: null });
+      return { message: 'Formato restaurado.' };
+    }
+
+    case 'renameFormat': {
+      const u = await needUser(db, body.session);
+      const F = await db.getFormat(String(body.id || ''));
+      if (!F) throw new HttpError(404, 'Formato não encontrado.');
+      if (!canEditFormat(u, F)) throw new HttpError(403, 'Só o dono do formato ou um admin do site pode renomear.');
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!name) throw bad('Dê um nome ao formato.');
+      await db.updateFormat(F.id, { name, updated_at: new Date().toISOString() });
+      return { message: 'Formato renomeado.', name };
+    }
+
+    case 'renameLeague': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga pode renomear.');
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!name) throw bad('Dê um nome à liga.');
+      await db.renameLeague(L.id, name);
+      return { message: 'Liga renomeada. O link continua o mesmo.', name };
     }
 
     case 'join': {

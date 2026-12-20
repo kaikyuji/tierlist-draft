@@ -133,11 +133,14 @@ const db = {
     check(await sb.from('queues').delete().eq('league_id', leagueId).eq('coach', coach));
   },
   async listFormats() {
-    const rows = check(await sb.from('formats').select('id, name, owner_id, items, updated_at').order('updated_at', { ascending: false }).limit(200)) as any[];
+    const rows = check(await sb.from('formats').select('id, name, owner_id, items, updated_at, deleted_at').order('updated_at', { ascending: false }).limit(300)) as any[];
     const ids = [...new Set(rows.map((r) => r.owner_id).filter(Boolean))];
     const names: Record<string, string> = {};
     if (ids.length) (check(await sb.from('users').select('id, username').in('id', ids)) as any[]).forEach((u) => { names[u.id] = u.username; });
-    return rows.map((r) => ({ id: r.id, name: r.name, owner: r.owner_id ? names[r.owner_id] || null : null, priced: (r.items || []).filter((x: any) => x[2] === 0 && x[1] != null).length, banned: (r.items || []).filter((x: any) => x[2] === 1).length, updated_at: r.updated_at }));
+    return rows.map((r) => ({ id: r.id, name: r.name, owner: r.owner_id ? names[r.owner_id] || null : null, priced: (r.items || []).filter((x: any) => x[2] === 0 && x[1] != null).length, banned: (r.items || []).filter((x: any) => x[2] === 1).length, updated_at: r.updated_at, owner_id: r.owner_id, deleted_at: r.deleted_at }));
+  },
+  async renameLeague(id: string, name: string) {
+    check(await sb.from('leagues').update({ name }).eq('id', id));
   },
   async getFormat(id: string) {
     if (!/^[0-9a-f-]{36}$/.test(id)) return null;

@@ -152,6 +152,8 @@
   .avpick { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
   .prow .pnm { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .prow .pnm .pill { margin:0; } .prow .pact { display:flex; gap:8px; align-items:center; }
   @media (max-width:640px) { .prow { flex-wrap:wrap; } .prow .pact { flex:1 1 100%; } .prow .pact > * { flex:1 1 0; min-width:0; } }
+  @media (max-width:640px) { .bhead > .sp { flex:1 1 100%; } }
+  .tedit { font-size:14px; padding:4px 7px; margin-left:8px; vertical-align:middle; }
   .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
   .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); grid-auto-rows:auto; gap:6px; padding:2px; }
   .avgrid button { position:relative; display:block; height:auto; min-height:0; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
@@ -379,7 +381,7 @@
 <div id="fx"></div>
 <div id="dlg" class="dlgw" onmousedown="if(event.target===this)dlgClose(false)"></div>
 
-<script src="builder.js?v=20261220b"></script>
+<script src="builder.js?v=20261220c"></script>
 <script>
 var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api2';
 var P = new URLSearchParams(location.search);
@@ -549,6 +551,9 @@ function formatsPage() {
       return '<a class="lg mon" href="?f=' + encodeURIComponent(f.id) + '"><div class="sp"><div class="nm">' + h(f.name) + '</div><div class="mut">' + (f.owner ? 'por @' + h(f.owner) : 'formato da casa') + ' · ' + (f.priced || 0) + ' com preço · ' + (f.banned || 0) + ' banidos</div></div>' + (f.owner && f.owner === USERNAME ? '<span class="pill green">seu</span>' : '') + '</a>';
     }).join('') : 'Nenhum formato ainda.';
     $('fl').className = '';
+    if (r.trash && r.trash.length) $('main').insertAdjacentHTML('beforeend', '<div class="card"><b>🗑️ Lixeira</b><p class="mut" style="margin:4px 0 6px">Formatos apagados somem de vez 7 dias depois. Até lá dá pra restaurar.</p>' + r.trash.map(function (f) {
+      return '<div class="mon"><div class="sp"><a class="nm" href="?f=' + encodeURIComponent(f.id) + '">' + h(f.name) + '</a><div class="mut">' + (f.owner ? 'por @' + h(f.owner) + ' · ' : '') + 'some em ' + new Date(f.purge_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '</div></div><button class="g" onclick="restoreFormat(\'' + js(f.id) + '\')">↩️ Restaurar</button></div>';
+    }).join('') + '</div>');
   }, function (e) { $('fl').textContent = e.message; });
 }
 
@@ -568,7 +573,9 @@ function formatPage(id) {
     var useBtn = '<button class="g" onclick="newLeague(\'' + js(F.id) + '\')">🏆 Criar liga com este formato</button>';
     FORMAT_CUR = F;
     openBuilder({ title: F.name, name: F.name, askName: F.canEdit, items: F.items, ladder: F.ladder, defaultFlag: 0, canEdit: F.canEdit,
-      subtitle: (F.owner ? 'por @' + h(F.owner) : 'formato da casa') + (F.canEdit ? '' : ' · só o dono edita. Duplique para ter o seu.') + '<div class="row wrap" style="margin-top:8px">' + useBtn + dupBtn + (F.canEdit ? '<button class="g" onclick="delFormat()">🗑️ Apagar</button>' : '') + '</div>',
+      subtitle: (F.deleted_at ? '<p class="warn" style="margin:0 0 8px">🗑️ Na lixeira. Some de vez em ' + new Date(F.purge_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '. <button class="g" onclick="restoreFormat(\'' + js(F.id) + '\')">↩️ Restaurar</button></p>' : '') +
+        (F.owner ? 'por @' + h(F.owner) : 'formato da casa') + ' · edita: ' + (F.owner ? '@' + h(F.owner) + ' e ' : '') + 'admins do site' + (F.canManage || F.deleted_at ? '' : '. Duplique para ter o seu.') +
+        (F.deleted_at ? '' : '<div class="row wrap" style="margin-top:8px">' + useBtn + dupBtn + (F.canEdit ? '<button class="g" onclick="renameFormat()">✏️ Renomear</button><button class="g" onclick="delFormat()">🗑️ Apagar</button>' : '') + '</div>'),
       onSave: saveFormat(F.id) });
   }, function (e) { $('main').innerHTML = '<div class="card">' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
@@ -591,8 +598,20 @@ function dupFormat() {
   drawBuilder();
 }
 function delFormat() {
-  ask({ title: 'Apagar o formato?', msg: '"' + FORMAT_CUR.name + '" some para sempre. Ligas já criadas com ele não mudam.', ok: 'Apagar', danger: true }, function () {
-    call({ action: 'deleteFormat', id: FORMAT_CUR.id }, function () { location.href = base(); });
+  ask({ title: 'Apagar o formato?', msg: '"' + FORMAT_CUR.name + '" vai para a lixeira e some de vez em 7 dias. Até lá dá pra restaurar em Formatos. Ligas já criadas com ele não mudam.', ok: 'Mandar para a lixeira', danger: true }, function () {
+    call({ action: 'deleteFormat', id: FORMAT_CUR.id }, function (r) { toast(r.message, 5000); setTimeout(function () { location.href = base() + '?p=formatos'; }, 900); });
+  });
+}
+function restoreFormat(id) {
+  call({ action: 'restoreFormat', id: id }, function (r) { toast(r.message); setTimeout(function () { openFormat(id); }, 500); });
+}
+function renameFormat() {
+  ask({ title: 'Renomear formato', msg: 'Ligas já criadas guardam o nome que tinham.', input: { value: FORMAT_CUR.name, max: 60, label: 'Nome do formato' }, ok: 'Renomear' }, function (r) {
+    var t = String(r.value || '').trim();
+    if (!t || t === FORMAT_CUR.name) return;
+    call({ action: 'renameFormat', id: FORMAT_CUR.id, name: t }, function (x) {
+      FORMAT_CUR.name = x.name; B.name = x.name; B.opts.title = x.name; if ($('bName')) $('bName').value = x.name; toast(x.message); drawBuilder(); document.title = x.name + ' · Draft League';
+    });
   });
 }
 
@@ -1037,6 +1056,13 @@ function load(first) {
 }
 function refresh() { if (V) V.v = null; load(); loadAccounts(); }
 // Renomear time: o próprio coach ou admin. Os picks e a fila vão junto com o time.
+function renameLeague() {
+  ask({ title: 'Renomear liga', msg: 'O link e os convites continuam os mesmos.', input: { value: V.name, max: 60, label: 'Nome da liga' }, ok: 'Renomear' }, function (r) {
+    var t = String(r.value || '').trim();
+    if (!t || t === V.name) return;
+    call({ action: 'renameLeague', slug: SLUG, hostKey: HOST || undefined, name: t }, function (x) { fx('stamp', { text: '✏️ Renomeada', color: 'var(--green)' }); toast(x.message); refresh(); });
+  });
+}
 function renameTeam(name) {
   ask({ title: 'Renomear time', msg: 'Os picks, a fila e o histórico continuam no time.', input: { value: name, max: 40, label: 'Novo nome' }, ok: 'Renomear' }, function (r) {
   var t = r.value;
@@ -1102,6 +1128,7 @@ function render() {
   document.body.classList.add('wide');
   var stt = { setup: 'esperando coaches', running: 'draft rolando', paused: 'pausado', finished: 'terminou' }[V.status] || V.status;
   pageHead('Liga' + (V.format ? ' · ' + V.format : '') + ' · ' + stt, V.name); setNav('ligas');
+  if (V.isHost) $('title').insertAdjacentHTML('beforeend', '<button class="g tedit" title="Renomear a liga" onclick="renameLeague()">✏️</button>');
   var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft'], ['board', 'Board']];
   if (V.me) { var qn = qAll().length; tabs.push(['fila', 'Minha fila' + (qn ? ' (' + qn + ')' : '')]); }
   tabs.push(['times', 'Times'], ['hist', 'Histórico']);
@@ -1465,6 +1492,7 @@ function vHost() {
       '<label class="mut"><input type="checkbox" id="fi"> ignorar regras</label><button class="b" onclick="forcePick()">Registrar</button></div>' +
       '<div class="row wrap" style="margin-top:8px"><button class="g" onclick="var c=$(\'fc\').value;ask({title:\'Encerrar o roster de \'+c+\'?\',msg:\'Esse coach não pickará mais.\',ok:\'Encerrar\',danger:true},function(){host(\'finishCoach\',{coach:c})})">Encerrar roster deste coach</button></div></div>';
   }
+  out += '<div class="card"><div class="row"><b class="sp">Nome da liga</b></div><div class="row wrap" style="margin-top:8px"><span class="sp nm">' + h(V.name) + '</span><button class="g" onclick="renameLeague()">✏️ Renomear</button></div><p class="mut" style="margin:6px 0 0">O link e os convites continuam os mesmos.</p></div>';
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
     'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
     '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
