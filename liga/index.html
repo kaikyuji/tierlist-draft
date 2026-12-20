@@ -1005,7 +1005,16 @@ function maxSpend() {
 }
 // Só entra na fila o que ainda pode ser seu: "guarde N pts" muda com o draft, o resto não volta.
 function canQueue(m) { var w = reason(m); return !w || /^guarde/.test(w); }
-function budgetLine() { if (!V.me) return ''; var mx = maxSpend(); return 'Você tem ' + V.me.remaining + ' pts · dá pra pegar até ' + mx + ' pts agora'; }
+// Orçamento do pick: quanto dá pra gastar agora sem travar o time, limitado ao Pokémon livre mais caro.
+function budgetLine() {
+  if (!V.me) return '';
+  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, V.cfg.min - (r.length + 1)), keep = missing * cheapest(null);
+  var mx = Math.max(0, rem - keep), top = 0;
+  BOARD.forEach(function (m) { if (!m.banned && !m.owner && m.pts > top) top = m.pts; });
+  var slots = Math.max(1, V.cfg.min - r.length), avg = Math.floor(rem / slots);
+  if (mx >= top) return '💰 ' + rem + ' pts · dá pra pegar qualquer Pokémon livre' + (V.cfg.min - r.length > 1 ? ' · ~' + avg + ' pts por vaga até ' + V.cfg.min : '');
+  return '💰 ' + rem + ' pts · até ' + mx + ' pts neste pick' + (keep ? ' (guarde ' + keep + ' pts p/ fechar o time)' : '');
+}
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
 function render() {
@@ -1094,7 +1103,7 @@ function vDraft() {
   if (V.current) {
     if (V.me && !mine) V.upcoming.forEach(function (u, i) { if (ahead < 0 && u.coach === V.me.coach) ahead = i; });
     out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="sp"><div class="big">' + (mine ? '🔥 Sua vez!' : 'Vez de ' + h(V.current)) + '</div>' +
-      (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. Escolha abaixo ou no Board. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
+      (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
   }
   out += '</div>';
   if (V.me && V.status !== 'finished') {
@@ -1172,7 +1181,7 @@ function pickLine(p) {
 var FILT_SET = false;
 function vBoard() {
   if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
-  var out = (myTurn() ? '<div class="card pickme"><div class="budget">💰 ' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
+  var out = (myTurn() ? '<div class="card pickme"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
   return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
