@@ -5,46 +5,104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Draft League</title>
 <style>
-  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --txt:#e8eaf0; --mut:#9aa3b2; --acc:#e53935; --ok:#43a047; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif; }
-  header { position:sticky; top:0; z-index:5; background:#12151b; border-bottom:1px solid var(--line); padding:10px 12px 0; }
-  h1 { font-size:16px; margin:0 0 8px; } h1 a { color:var(--txt); text-decoration:none; }
-  h2 { font-size:15px; margin:0 0 8px; }
-  nav { display:flex; gap:4px; overflow-x:auto; }
-  nav button { flex:0 0 auto; background:none; border:0; color:var(--mut); padding:8px 12px; font-size:14px; border-bottom:2px solid transparent; }
-  nav button.on { color:var(--txt); border-color:var(--acc); }
-  main { padding:12px; max-width:900px; margin:0 auto; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  :root {
+    --txt:#f4f6fb; --mut:rgba(235,240,255,.62); --line:rgba(255,255,255,.12); --line2:rgba(255,255,255,.22);
+    --glass:rgba(255,255,255,.075); --glass2:rgba(255,255,255,.13); --glass3:rgba(255,255,255,.2);
+    --acc:#ff4d6d; --acc2:#ff8a5b; --ok:#3ddc97; --vio:#8b7bff; --cy:#4fd1ff;
+    --r:20px; --blur:saturate(180%) blur(22px);
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:#0b0b1a; }
+  body { margin:0; min-height:100vh; color:var(--txt); font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif; -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(60vmax 60vmax at 10% -10%, rgba(139,123,255,.55), transparent 60%),
+      radial-gradient(50vmax 50vmax at 100% 10%, rgba(255,77,109,.42), transparent 60%),
+      radial-gradient(55vmax 55vmax at 50% 110%, rgba(79,209,255,.38), transparent 60%),
+      linear-gradient(160deg,#120f2b 0%,#0b0b1a 55%,#071a24 100%);
+    background-attachment:fixed; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  header, main, #toast { position:relative; z-index:1; }
+  .glass, header, .card, #toast, nav {
+    background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+    -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur);
+    border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04), 0 10px 40px rgba(0,0,0,.35);
+  }
+  header { position:sticky; top:0; z-index:5; border-width:0 0 1px; border-radius:0 0 22px 22px; padding:calc(10px + env(safe-area-inset-top)) 14px 10px; }
+  .hwrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:18px; margin:0; letter-spacing:-.2px; font-weight:750; } h1 a { color:var(--txt); text-decoration:none; }
+  h1 a::before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:1px; background:radial-gradient(circle at 35% 35%,#fff,var(--acc) 45%,#8b1030); box-shadow:0 0 12px var(--acc); }
+  h2 { font-size:16px; margin:0 0 8px; letter-spacing:-.2px; }
+  nav { display:flex; gap:4px; overflow-x:auto; margin-top:10px; padding:4px; border-radius:999px; scrollbar-width:none; box-shadow:inset 0 1px 2px rgba(0,0,0,.25); background:rgba(0,0,0,.18); }
+  nav:empty { display:none; }
+  nav::-webkit-scrollbar { display:none; }
+  nav button { flex:0 0 auto; background:transparent; border:1px solid transparent; color:var(--mut); padding:7px 14px; font:inherit; font-weight:600; border-radius:999px; cursor:pointer; transition:background .2s var(--ease), color .2s, transform .15s var(--ease); }
+  nav button:hover { color:var(--txt); background:rgba(255,255,255,.08); }
+  nav button:active { transform:scale(.96); }
+  nav button.on { color:#fff; background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.1)); border-color:var(--line2); box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.25); }
+  main { padding:14px; max-width:900px; margin:0 auto; padding-bottom:calc(30px + env(safe-area-inset-bottom)); }
+  .card { border-radius:var(--r); padding:14px; margin-bottom:12px; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
   .row { display:flex; align-items:center; gap:8px; } .wrap { flex-wrap:wrap; }
   .sp { flex:1; min-width:0; }
   .mut { color:var(--mut); font-size:12px; }
-  .big { font-size:20px; font-weight:700; }
-  .pill { display:inline-block; padding:2px 8px; border-radius:99px; background:#262b36; font-size:12px; margin:2px 0; }
-  .pill.red { background:#4a1c1c; color:#ff8a80; } .pill.green { background:#1b3a1e; color:#a5d6a7; } .pill.yel { background:#3d3415; color:#ffe082; }
-  button.b { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; }
-  button.g { background:#262b36; color:var(--txt); border:0; border-radius:8px; padding:6px 10px; font-size:13px; }
-  button:disabled { opacity:.4; }
-  input, select, textarea { background:#0f1115; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:16px; }
+  .big { font-size:24px; font-weight:800; letter-spacing:-.4px; margin-top:2px; }
+  .pill { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:99px; background:rgba(255,255,255,.1); border:1px solid var(--line); font-size:12px; margin:2px 0; }
+  .pill.red { background:rgba(255,77,109,.2); border-color:rgba(255,77,109,.45); color:#ffc2cd; }
+  .pill.green { background:rgba(61,220,151,.16); border-color:rgba(61,220,151,.4); color:#b6f5d8; }
+  .pill.yel { background:rgba(255,200,87,.16); border-color:rgba(255,200,87,.4); color:#ffe6a8; }
+  .big-pill { font-size:15px; padding:6px 14px; font-weight:700; }
+  button, summary, select, label, .lg, a { cursor:pointer; }
+  button { font:inherit; transition:transform .15s var(--ease), background .2s, box-shadow .2s, filter .2s, border-color .2s; }
+  button:active:not(:disabled) { transform:scale(.96); }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--cy); outline-offset:2px; }
+  button.b { color:#fff; border:1px solid rgba(255,255,255,.28); border-radius:999px; padding:9px 16px; font-weight:700;
+    background:linear-gradient(135deg,var(--acc),var(--acc2)); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 6px 20px rgba(255,77,109,.35); }
+  button.b:hover:not(:disabled) { filter:brightness(1.08) saturate(1.1); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 8px 26px rgba(255,77,109,.5); transform:translateY(-1px); }
+  button.g { color:var(--txt); border:1px solid var(--line); border-radius:999px; padding:7px 13px; font-size:13px; font-weight:600;
+    background:rgba(255,255,255,.08); box-shadow:inset 0 1px 0 rgba(255,255,255,.15); }
+  button.g:hover:not(:disabled) { background:rgba(255,255,255,.16); border-color:var(--line2); transform:translateY(-1px); }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  input, select, textarea { background:rgba(0,0,0,.25); color:var(--txt); border:1px solid var(--line); border-radius:14px; padding:9px 12px; font:inherit; font-size:16px; transition:border-color .2s, background .2s, box-shadow .2s; }
+  input:hover, select:hover, textarea:hover { border-color:var(--line2); }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:rgba(79,209,255,.7); background:rgba(0,0,0,.35); box-shadow:0 0 0 4px rgba(79,209,255,.15); }
+  input::placeholder, textarea::placeholder { color:rgba(235,240,255,.38); }
+  select option { background:#1a1838; color:var(--txt); }
+  input[type=checkbox] { width:18px; height:18px; accent-color:var(--acc); vertical-align:-4px; padding:0; }
   textarea { width:100%; min-height:140px; font-size:14px; }
-  label.f { display:block; margin:8px 0 4px; color:var(--mut); font-size:12px; }
-  .mon { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
-  .mon:last-child { border-bottom:0; }
-  .mon img { width:40px; height:40px; image-rendering:pixelated; flex:0 0 40px; }
-  .mon .nm { font-weight:600; }
-  .mon.taken .nm { text-decoration:line-through; color:var(--mut); }
-  .rank { margin:16px 0 6px; font-weight:700; color:#ff8a80; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
-  .now { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
-  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#222; border:1px solid var(--line); padding:10px 14px; border-radius:10px; display:none; max-width:92%; z-index:10; }
-  a { color:#ff8a80; }
-  .lg { display:block; color:var(--txt); text-decoration:none; }
+  label.f { display:block; margin:10px 0 4px; color:var(--mut); font-size:12px; }
+  summary { padding:2px 0; transition:color .2s; } summary:hover { color:var(--txt); }
+  .mon { display:flex; align-items:center; gap:10px; padding:7px 8px; margin:0 -8px; border-radius:14px; transition:background .18s; }
+  .mon + .mon { border-top:1px solid rgba(255,255,255,.06); }
+  .mon:hover { background:rgba(255,255,255,.07); }
+  .spr { flex:0 0 44px; width:44px; height:44px; border-radius:13px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.04)); border:1px solid var(--line); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+  .spr img { width:40px; height:40px; image-rendering:pixelated; border-radius:10px; transition:transform .2s var(--ease); }
+  .spr img.sd { width:44px; height:44px; border-radius:0; }
+  .mon:hover .spr img { transform:scale(1.08); }
+  .mon .nm { font-weight:650; }
+  .mon.taken { opacity:.55; } .mon.taken .nm { text-decoration:line-through; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 3px; margin:3px 2px; border-radius:99px; background:rgba(255,255,255,.08); border:1px solid var(--line); font-size:12px; }
+  .chip .spr { flex-basis:26px; width:26px; height:26px; border-radius:99px; } .chip .spr img { width:24px; height:24px; border-radius:99px; }
+  .rank { margin:18px 4px 8px; font-weight:800; font-size:13px; letter-spacing:.6px; text-transform:uppercase; background:linear-gradient(90deg,#ffd1dc,#c9c2ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+  .grid .card { margin:0; }
+  .now { border-color:rgba(255,77,109,.6); box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(255,77,109,.35), 0 10px 40px rgba(255,77,109,.25); }
+  #toast { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translateX(-50%); padding:11px 16px; border-radius:18px; display:none; max-width:92%; z-index:10; background:linear-gradient(135deg,rgba(40,36,80,.75),rgba(20,20,40,.65)); }
+  a { color:#ffb3c1; text-decoration:none; } a:hover { color:#fff; text-decoration:underline; }
+  .lg { display:flex; color:var(--txt); } .lg:hover { text-decoration:none; color:var(--txt); }
+  .lg:hover .nm { color:#fff; }
+  ::selection { background:rgba(255,77,109,.4); }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .card, header, nav, #toast { background:rgba(28,26,56,.92); } }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <div class="row"><h1 class="sp"><a href="./" id="title">Draft League</a></h1><span id="ub"></span></div>
-  <nav id="tabs"></nav>
+  <div class="hwrap"><div class="row"><h1 class="sp"><a href="./" id="title">Draft League</a></h1><span id="ub"></span></div>
+  <nav id="tabs"></nav></div>
 </header>
 <main id="main"><div class="card">Carregando…</div></main>
 <div id="toast"></div>
@@ -63,7 +121,25 @@ function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (
 function js(s) { return h(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
 function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
 function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._x); t._x = setTimeout(function () { t.style.display = 'none'; }, ms || 3500); }
-function img(m) { return m && m.sprite ? '<img loading="lazy" src="' + h(m.sprite) + '" onerror="this.style.visibility=\'hidden\'">' : '<img style="visibility:hidden">'; }
+var PMD = null, PMD_RAW = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/';
+fetch('pmd.json').then(function (r) { return r.json(); }).then(function (j) { PMD = j; if (V && typeof render === 'function') render(); }).catch(function () {});
+// Retrato do PMD Collab (sprites.pmdcollab.org) pelo nº da dex + forma no nome; cai para o sprite do Showdown.
+function pmdUrl(m) {
+  var e = PMD && m.dex && PMD[m.dex];
+  if (!e) return null;
+  var d = ('000' + m.dex).slice(-4), rest = norm(m.name).replace(e[0], ''), best = null;
+  if (rest && e[2]) Object.keys(e[2]).forEach(function (k) {
+    if (rest === k) best = k;
+    else if (best !== rest && rest.indexOf(k) >= 0 && (!best || k.length > best.length)) best = k;
+  });
+  if (best) return PMD_RAW + d + '/' + e[2][best] + '/Normal.png';
+  return e[1] ? PMD_RAW + d + '/Normal.png' : null;
+}
+function img(m) {
+  var u = m && pmdUrl(m), fb = m && m.sprite;
+  if (!u && !fb) return '<span class="spr"></span>';
+  return '<span class="spr"><img loading="lazy" src="' + h(u || fb) + '"' + (u && fb ? ' data-fb="' + h(fb) + '"' : '') + ' onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\');this.className=\'sd\'}else this.style.visibility=\'hidden\'"' + (u ? '' : ' class="sd"') + '></span>';
+}
 function api(body) {
   if (SESSION && !body.session) body.session = SESSION;
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -159,10 +235,10 @@ function createLeague() {
   if (SHEET && SHEET.rosters && !body.shuffle) body.rosters = SHEET.rosters;
   call(body, function (r) {
     var url = base() + '?l=' + encodeURIComponent(r.slug);
-    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p>Mande este link no grupo. Cada coach cria uma conta (usuário + senha), escolhe quem é na liga e você aprova na aba Admin:</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
+    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p>Mande este link no grupo. Cada coach cria uma conta (usuário + senha) e abre o link. Na aba Admin você coloca cada um no seu time:</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
       '<p class="mut">Você é o admin da liga pela sua conta, em qualquer aparelho.</p>' +
       (r.dupes.length ? '<p class="mut">Repetidos ignorados no board: ' + h(r.dupes.join(', ')) + '</p>' : '') +
-      '<a class="b" style="display:inline-block;padding:8px 12px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none" href="' + h(url) + '">Abrir a liga</a></div>';
+      '<button class="b" onclick="location.href=\'' + js(url) + '\'">Abrir a liga</button></div>';
   });
 }
 
@@ -207,7 +283,7 @@ function render() {
   var tabs = [['draft', 'Draft'], ['board', 'Board']];
   if (V.me) tabs.push(['fila', 'Minha fila' + (q && q.length ? ' (' + q.length + ')' : '')]);
   tabs.push(['times', 'Times'], ['hist', 'Histórico']);
-  if (V.isHost) { var np = Object.keys(V.links || {}).filter(function (k) { return V.links[k].claim; }).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
+  if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
   var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, hist: vHist, host: vHost }[tab] || vDraft;
   if (tab === 'draft' && document.activeElement && document.activeElement.id === 'cmd' && $('cmd').value) return;
@@ -244,7 +320,7 @@ function vDraft() {
     out += '</div>';
     if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
     else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
-    out += '<div>' + myRoster().map(function (p) { return '<span class="pill">' + h(p.mon) + ' · ' + p.pts + '</span> '; }).join('') + '</div></div>';
+    out += '<div style="margin-top:6px">' + myRoster().map(function (p) { return '<span class="chip">' + img(findMon(p.mon)) + h(p.mon) + ' <span class="mut">' + p.pts + '</span></span>'; }).join('') + '</div></div>';
   } else {
     out += loginCard();
   }
@@ -284,18 +360,15 @@ function cmdGo() {
 }
 function loginCard() {
   if (!SESSION) return '<div class="card"><b>Quer pickar?</b><p class="mut">Entre ou crie sua conta (só usuário e senha, uma vez só).</p><button class="b" onclick="authScreen()">Entrar / criar conta</button></div>';
-  if (V.claim) return '<div class="card"><b>⏳ Pedido enviado</b><p class="mut">Você pediu para ser <b>' + h(V.claim) + '</b>. Assim que o admin aprovar, você já pode pickar. Pode pedir para ele no grupo.</p></div>';
-  var free = V.coaches.filter(function (c) { return !(V.taken && V.taken[c.name]); });
-  var opts = '<option value="">Escolha seu nome…</option>' + free.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
-  var out = '<div class="card"><b>Quem é você nesta liga?</b><p class="mut">Só uma vez: o admin confirma que é você e daí em diante é só abrir o link.</p>' +
-    '<div class="row wrap"><select id="clC">' + opts + '</select><button class="b" onclick="claim()">Sou eu</button></div></div>';
+  var out = '<div class="card"><b>Você ainda não está nesta liga</b><p class="mut">Manda seu usuário pro admin no grupo. Ele te coloca no seu time e daí é só abrir o link.</p>' +
+    '<div class="row wrap"><span class="pill big-pill">@' + h(USERNAME || '') + '</span><button class="g" onclick="copyUser()">Copiar meu usuário</button></div></div>';
   if (!V.isHost) out += '<div class="card"><details><summary class="mut">Sou admin da liga</summary><div class="row wrap" style="margin-top:8px"><input id="lgH" type="password" placeholder="Senha de admin"><button class="g" onclick="hostLogin()">Virar admin</button></div></details></div>';
   return out;
 }
-function claim() {
-  var c = $('clC').value;
-  if (!c) { toast('Escolha seu nome.'); return; }
-  call({ action: 'claim', slug: SLUG, coach: c }, function (r) { toast(r.message, 5000); refresh(); });
+function copyUser() {
+  var t = '@' + USERNAME;
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copiado: ' + t); }, function () { prompt('Copie:', t); });
+  else prompt('Copie:', t);
 }
 function hostLogin() {
   call({ action: 'hostLogin', slug: SLUG, password: $('lgH').value }, function (r) { HOST = r.hostKey; toast('Agora você é admin desta liga.'); tab = 'host'; refresh(); });
@@ -389,14 +462,16 @@ function vHost() {
     '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
   out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
-  var pend = V.coaches.filter(function (c) { return L[c.name] && L[c.name].claim; });
-  if (pend.length) out += '<div class="card now"><b>Pedidos para aprovar (' + pend.length + ')</b>' + pend.map(function (c) {
-    return '<div class="mon"><span class="sp"><b>' + h(L[c.name].claim) + '</b> quer ser <b>' + h(c.name) + '</b></span><button class="b" onclick="host(\'approve\',{coach:\'' + js(c.name) + '\'})">Aprovar</button><button class="g" onclick="host(\'reject\',{coach:\'' + js(c.name) + '\'})">Recusar</button></div>';
-  }).join('') + '</div>';
+  var freeC = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
+  var vis = V.visitors || [];
+  if (vis.length) out = '<div class="card now"><b>Entraram na liga e ainda não têm time (' + vis.length + ')</b><p class="mut">Escolha o time de cada um. Daí em diante a pessoa picka direto pela conta.</p>' + vis.map(function (u, i) {
+    return '<div class="mon"><span class="sp"><b>@' + h(u) + '</b></span><select id="vc' + i + '"><option value="">time…</option>' + freeC.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('') + '</select>' +
+      '<button class="b" onclick="var c=$(\'vc' + i + '\').value;if(!c){toast(\'Escolha o time.\');return;}host(\'link\',{coach:c,username:\'' + js(u) + '\'})">Colocar</button></div>';
+  }).join('') + '</div>' + out;
   out += '<div class="card"><b>Coaches e contas</b>' + V.coaches.map(function (c) {
     var l = L[c.name] || {};
     return '<div class="mon"><span class="sp">' + h(c.name) + ' ' + (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem conta</span>') + '</span>' +
-      (l.user ? '<button class="g" onclick="if(confirm(\'Desligar ' + js(c.name) + ' da conta @' + js(l.user) + '?\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Desligar</button>' : '<button class="g" onclick="var u=prompt(\'Usuário que é ' + js(c.name) + ':\');if(u)host(\'link\',{coach:\'' + js(c.name) + '\',username:u})">Ligar</button>') +
+      (l.user ? '<button class="g" onclick="if(confirm(\'Desligar ' + js(c.name) + ' da conta @' + js(l.user) + '?\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Desligar</button>' : '<button class="g" onclick="var u=prompt(\'Usuário (conta) de ' + js(c.name) + ':\');if(u)host(\'link\',{coach:\'' + js(c.name) + '\',username:u.replace(/^@/,\'\')})">Ligar conta</button>') +
       '<button class="g" onclick="var t=prompt(\'Novo nome para ' + js(c.name) + ':\');if(t)host(\'renameCoach\',{from:\'' + js(c.name) + '\',to:t})">Renomear</button></div>';
   }).join('') + '</div>';
   out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><input id="ah" placeholder="usuário"><button class="g" onclick="host(\'addHost\',{username:$(\'ah\').value})">Adicionar admin</button></div></div>';
