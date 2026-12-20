@@ -451,7 +451,7 @@ function profilePage(user) {
 function drawProfile() {
   var P = PROF, pr = P.profile || {}, since = P.since ? new Date(P.since) : null;
   var mes = since ? since.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '') : '';
-  pageHead(P.isMe ? 'Seu perfil' : 'Perfil de treinador', '@' + P.username, (mes ? 'Na liga desde ' + h(mes) : '') + (P.leagues.length ? ' · ' + P.leagues.length + (P.leagues.length === 1 ? ' liga' : ' ligas') : ''));
+  pageHead(P.isMe ? 'Seu perfil' : 'Perfil de treinador', '@' + P.username, (mes ? 'No site desde ' + h(mes) : '') + (P.leagues.length ? ' · ' + P.leagues.length + (P.leagues.length === 1 ? ' liga' : ' ligas') : ''));
   if (PEDIT) { $('main').innerHTML = profileForm(); return; }
   var out = '';
   out += '<div class="card"><div class="row"><b class="sp">Contas do Showdown</b>' + (P.isMe ? '<button class="g" onclick="editProfile()">Editar perfil</button>' : '') + '</div>';
