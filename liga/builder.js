@@ -3,7 +3,7 @@
 var DEX = null;
 function loadDexList() {
   if (DEX) return Promise.resolve(DEX);
-  return fetch('dex.json?v=2').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
+  return fetch('dex.json?v=3').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
 }
 // Chave canônica: "Mega Charizard X" e "Charizard-Mega-X" viram a mesma coisa.
 function canon(name) {
@@ -40,6 +40,7 @@ function openBuilder(opts) {
         e = { name: d[0], key: k, pts: null, flag: opts.defaultFlag || 0 };
         byKey[k] = e; mons.push(e);
       }
+      if (d[6]) e.item = true;
       if (e.dex) return;
       e.dex = d[1]; e.types = d[2].split('/'); e.bst = d[3]; e.gen = d[4]; e.custom = false;
     });
@@ -63,8 +64,11 @@ function openBuilder(opts) {
 }
 function uniqDesc(a) { var o = {}; a.forEach(function (x) { if (x >= 0) o[x] = 1; }); return Object.keys(o).map(Number).sort(function (x, y) { return y - x; }); }
 function stOf(m) { return m.flag === 1 ? 'ban' : m.flag === 2 ? 'off' : m.pts == null ? 'none' : 'priced'; }
+// Formas de item (Arceus/Silvally por tipo, drives do Genesect): só aparecem com o filtro ligado ou se o formato já dá preço/ban.
+function visible(m) { return !m.item || B.showItem || m.pts != null || m.flag !== (B.opts.defaultFlag || 0); }
 function passes(m) {
   var f = B.f;
+  if (!visible(m)) return false;
   if (f.q && norm(m.name).indexOf(norm(f.q)) < 0) return false;
   if (f.type && !(m.types && m.types.indexOf(f.type) >= 0)) return false;
   if (f.gen && String(m.gen) !== f.gen) return false;
@@ -74,7 +78,7 @@ function passes(m) {
 }
 function bStats() {
   var c = { priced: 0, none: 0, ban: 0, off: 0 }, spread = {};
-  B.mons.forEach(function (m) { var s = stOf(m); c[s]++; if (s === 'priced') spread[m.pts] = (spread[m.pts] || 0) + 1; });
+  B.mons.forEach(function (m) { if (!visible(m)) return; var s = stOf(m); c[s]++; if (s === 'priced') spread[m.pts] = (spread[m.pts] || 0) + 1; });
   return { c: c, spread: spread };
 }
 function drawBuilder() {
@@ -108,7 +112,8 @@ function drawBuilder() {
     sel('type', [['', 'Todos os tipos']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
     sel('gen', [['', 'Todas as gerações']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
     sel('st', [['', 'Qualquer situação'], ['priced', 'Com preço'], ['none', 'Sem preço'], ['ban', 'Banidos'], ['off', 'Fora do board']]) +
-    '<input type="number" placeholder="BST mín." style="width:110px" value="' + h(B.f.bst) + '" oninput="B.f.bst=this.value;drawBList()"></div></div>';
+    '<input type="number" placeholder="BST mín." style="width:110px" value="' + h(B.f.bst) + '" oninput="B.f.bst=this.value;drawBList()"></div>' +
+    '<label class="row mut" style="margin-top:10px;gap:8px;cursor:pointer"><input type="checkbox"' + (B.showItem ? ' checked' : '') + ' onchange="B.showItem=this.checked;drawBuilder()"><span>Mostrar formas de item (Arceus e Silvally por tipo, drives do Genesect)</span></label></div>';
   out += '<div id="bList"></div><div id="bBar"></div>';
   var m = $('main'); keepView(m, function () { m.innerHTML = out; drawBList(true); });
   $('tabs').innerHTML = '';
