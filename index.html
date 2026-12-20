@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tierlist do grupo</title>
+<meta name="claude:search" content="Tierlist interativa de um grupo de jogadores, com cinco ranks de melhores a horrível. Toque em um jogador e escolha o rank, ou arraste no computador. Dá para trocar a foto de cada um.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#17181c;color:#f4f4f2;font:16px/1.4 system-ui,sans-serif;padding-bottom:210px}
+main{max-width:1000px;margin:auto}h1{font-size:32px;line-height:1.05;margin:20px 14px 14px}h2{font-size:18px;margin:22px 14px 6px}
+button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr);min-height:92px;margin-bottom:3px;background:#25272d}
+.row>b{display:grid;place-items:center;color:#17181c;font-size:15px;text-align:center}
+.z{display:flex;flex-wrap:wrap;gap:4px;padding:5px;align-content:flex-start}#pool{min-height:90px;padding:5px 12px}
+.p{width:70px;padding:3px 0;background:none;border-radius:8px;text-align:center}
+.p i{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 3px;border-radius:50%;background:#4b5060 center/cover;font:700 22px system-ui}
+.p span{display:block;font-size:13px;line-height:1.15;overflow-wrap:anywhere}.p.on{background:#fff;color:#17181c}.p.on i{color:#fff}
+#bar{position:fixed;inset:auto 0 0;background:#000;padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #444}
+#bar>div{max-width:976px;margin:auto}#who{margin:0 0 8px}.g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.g button,.h button{min-height:46px;border-radius:8px;font-size:14px;padding:0 2px}.g button{color:#17181c;font-weight:700}
+.h{display:grid;grid-template-columns:1fr 1fr 1.4fr 1.2fr;gap:5px}.h button,dialog button.c{background:#383b44}
+button:disabled{opacity:.35;cursor:default}
+dialog{width:min(560px,94vw);max-height:86vh;border:0;border-radius:14px;background:#25272d;color:inherit;padding:16px}dialog h2{margin:0 0 10px}
+#pics{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}dialog .c{min-height:46px;padding:0 16px;border-radius:8px;margin-top:10px}
+label{display:block;margin-top:14px}input{display:block;margin-top:6px;font-size:16px;max-width:100%}
+</style></head><body><main><h1>Tierlist do grupo</h1><div id="tiers"></div><h2 id="left">Sem rank</h2><div class="z" id="pool" data-t="-1"></div></main>
+<div id="bar"><div><p id="who" aria-live="polite"></p><div class="g" id="g"></div><div class="h"><button id="l" aria-label="Mover para a esquerda">◀</button><button id="r" aria-label="Mover para a direita">▶</button><button id="f">Trocar foto</button><button id="x">Tirar</button></div></div></div>
+<dialog id="d"><h2 id="dt"></h2><div id="pics"></div><label>Escolha uma foto (fica só neste aparelho)<input type="file" id="up" accept="image/*"></label><button class="c" id="no">Sem foto</button> <button class="c" id="cl">Fechar</button></dialog>
+<script>{
+const P={};
+const T=[['Melhores','#ff7a75'],['Bons','#ffb86b'],['Ok','#ffe066'],['Ruim','#9be37d'],['Horrível','#7cc4ff']];
+const N='Penna Civic Yuji Breno Galaaxy Liipe Skyver Pablo Edmario Katana Jeff Itz Metalgreymon Sandro Edu Nichollas Goias Leogod Nano Promelix Ennd Leo Gralak PVS10 Caio'.split(' ');
+const F={};
+const D=n=>({Leo:'Leo1019',Caio:'LeeRaikou'})[n]||n; // nome exibido; a chave salva continua 'Leo'
+const $=i=>document.getElementById(i),K='tierlist-draft-v1';
+let s=N.map(n=>({n,t:-1,f:F[n]||''})),sel='';
+const ok=a=>Array.isArray(a)&&a.length&&a.every(o=>N.includes(o.n));
+const src=f=>P[f]?P[f][1]:/^data:image\/jpeg;base64,[\w+/=]+$/.test(f)?f:'';
+const tile=(n,f,a,on)=>{const u=src(f);return `<button class="p${on?' on':''}" ${a} ><i${u?` style="background-image:url(${u})"`:''}>${u?'':n[0]}</i><span>${n}</span></button>`};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}window.claude?.hot?.snapshot?.(()=>({s}))};
+$('tiers').innerHTML=T.map((t,i)=>`<div class="row"><b style="background:${t[1]}">${t[0]}</b><div class="z" data-t="${i}"></div></div>`).join('');
+$('g').innerHTML=T.map((t,i)=>`<button data-g="${i}" style="background:${t[1]}">${t[0]}</button>`).join('');
+const draw=()=>{document.querySelectorAll('.z').forEach(z=>z.innerHTML=s.filter(o=>o.t==z.dataset.t).map(o=>tile(D(o.n),o.f,`data-n="${o.n}" draggable="true" aria-pressed="${o.n===sel}"`,o.n===sel)).join(''));
+const q=s.filter(o=>o.t<0).length;$('left').textContent=q?`Sem rank (${q})`:'Todo mundo ranqueado';
+$('who').textContent=sel?`${D(sel)}: escolha o rank`:'Toque em um jogador';document.querySelectorAll('#bar button').forEach(b=>b.disabled=!sel)};
+const cur=()=>s.find(o=>o.n===sel);
+const put=(n,t,before)=>{const o=s.find(o=>o.n===n);if(!o||before===n)return;s=s.filter(x=>x!==o);o.t=t;const i=before?s.findIndex(x=>x.n===before):-1;i<0?s.push(o):s.splice(i,0,o);sel='';save();draw()};
+const move=k=>{const o=cur(),m=s.filter(x=>x.t===o.t),y=m[m.indexOf(o)+k];if(!y)return;const a=s.indexOf(o),b=s.indexOf(y);s[a]=y;s[b]=o;save();draw()};
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-n]'),z=e.target.closest('.z');if(b){sel=sel===b.dataset.n?'':b.dataset.n;draw()}else if(z&&sel)put(sel,+z.dataset.t)});
+$('g').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&sel)put(sel,+b.dataset.g)};
+$('l').onclick=()=>move(-1);$('r').onclick=()=>move(1);$('x').onclick=()=>put(sel,-1);
+$('f').onclick=()=>{$('dt').textContent='Foto de '+D(sel);$('pics').innerHTML=Object.keys(P).map(k=>tile(P[k][0],k,`data-k="${k}"`,cur().f===k)).join('');$('d').showModal()};
+const pic=f=>{const o=cur();if(o)o.f=f;$('d').close();save();draw()};
+$('pics').onclick=e=>{const b=e.target.closest('[data-k]');if(b)pic(b.dataset.k)};$('no').onclick=()=>pic('');$('cl').onclick=()=>$('d').close();
+$('up').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=new Image(),u=URL.createObjectURL(f);m.onload=()=>{const c=document.createElement('canvas'),q=Math.min(m.width,m.height);c.width=c.height=144;c.getContext('2d').drawImage(m,(m.width-q)/2,(m.height-q)/2,q,q,0,0,144,144);URL.revokeObjectURL(u);pic(c.toDataURL('image/jpeg',.85))};m.src=u;e.target.value=''};
+let dr='';document.addEventListener('dragstart',e=>{const b=e.target.closest?.('[data-n]');if(b){dr=b.dataset.n;e.dataTransfer.setData('text/plain',dr)}});
+document.addEventListener('dragover',e=>{if(dr&&e.target.closest('.z'))e.preventDefault()});
+document.addEventListener('drop',e=>{const z=e.target.closest('.z');if(z&&dr){e.preventDefault();put(dr,+z.dataset.t,e.target.closest('[data-n]')?.dataset.n)}dr=''});
+const start=d=>{let v=d?.s;if(!ok(v))try{v=JSON.parse(localStorage.getItem(K))}catch(e){}if(ok(v)){s=v;N.forEach(n=>{if(!s.some(o=>o.n===n))s.push({n,t:-1,f:F[n]||''})})}save();draw()};
+draw();window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
