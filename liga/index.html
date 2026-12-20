@@ -149,13 +149,15 @@
   .avhead { display:flex; align-items:center; gap:18px; }
   .avhead [onclick] .uav { cursor:pointer; } .avhead [onclick] .uav:hover { outline:2.5px solid var(--accent); outline-offset:2px; }
   .avpick { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
-  .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; max-height:360px; overflow-y:auto; padding:2px; margin-top:10px; }
-  .avgrid button { position:relative; aspect-ratio:1; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
-  .avgrid button img { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
+  .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); grid-auto-rows:auto; gap:6px; padding:2px; }
+  .avgrid button { position:relative; display:block; height:auto; min-height:0; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
+  .avgrid button::before { content:""; display:block; padding-top:100%; }
+  .avgrid button img { position:absolute; left:0; top:0; width:100%; height:100%; image-rendering:pixelated; display:block; }
   .avgrid button:hover { border-color:var(--accent); }
   .avgrid button.on { outline:2.5px solid var(--ink); outline-offset:1px; border-color:var(--ink); }
   .avgrid button span { position:absolute; left:0; right:0; bottom:0; font:700 7.5px/1.4 var(--mono); text-transform:uppercase; letter-spacing:.02em; background:color-mix(in srgb, var(--paper) 82%, transparent); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
-  .emos { grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); max-height:none; }
+  .emos { grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); margin-top:10px; }
   .sws { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .sws button { width:34px; height:34px; padding:0; border:1.5px solid var(--line); }
   .sws button.on { outline:2.5px solid var(--ink); outline-offset:2px; }
@@ -746,7 +748,7 @@ function avCandidates() {
 function drawAvatarPicker() {
   var av = AVP.av;
   var out = '<div class="card"><div class="avpick"><div>' + avatarHtml(av, USERNAME, 'xl') + '<div><div class="nm" style="margin-top:8px">' + h(av.mon) + '</div><div class="mut">' + h((AV_EMO.filter(function (e) { return e[0] === av.emo; })[0] || ['', 'Normal'])[1]) + '</div></div></div>' +
-    '<div><b>Escolha seu Pokémon</b><input id="avQ" style="width:100%;margin-top:8px" placeholder="Buscar Pokémon…" autocomplete="off" value="' + h(AVP.q) + '" oninput="AVP.q=this.value;drawAvGrid()"><div class="avgrid" id="avGrid"></div></div></div></div>';
+    '<div><b>Escolha seu Pokémon</b><input id="avQ" style="width:100%;margin-top:8px" placeholder="Buscar Pokémon…" autocomplete="off" value="' + h(AVP.q) + '" oninput="AVP.q=this.value;drawAvGrid()"><div class="avscroll"><div class="avgrid" id="avGrid"></div></div></div></div></div>';
   out += '<div class="card"><b>Expressão</b><p class="mut" style="margin:4px 0 0">Nem todo Pokémon tem todas. As que não existem somem da lista.</p><div class="avgrid emos" id="avEmo">' + AV_EMO.map(function (e) {
     return '<button class="' + (e[0] === av.emo ? 'on' : '') + '" onclick="AVP.av.emo=\'' + e[0] + '\';drawAvatarPicker()" title="' + h(e[1]) + '"><img loading="lazy" src="' + h(avatarUrl(av, e[0])) + '" onerror="this.parentNode.style.display=\'none\'"><span>' + h(e[1]) + '</span></button>';
   }).join('') + '</div></div>';
@@ -761,7 +763,7 @@ function drawAvatarPicker() {
 }
 function drawAvGrid() {
   var list = avCandidates(), av = AVP.av;
-  kv($('avGrid')).innerHTML = list.length ? list.map(function (c) {
+  $('avGrid').innerHTML = list.length ? list.map(function (c) {
     var on = av && c.dex === av.dex && norm(c.mon) === norm(av.mon);
     return '<button class="' + (on ? 'on' : '') + '" title="' + h(c.mon) + '" onclick="pickAvMon(\'' + js(c.mon) + '\',' + c.dex + ')"><img loading="lazy" src="' + h(c.url) + '" onerror="this.parentNode.style.display=\'none\'"><span>' + h(c.mon) + '</span></button>';
   }).join('') : '<p class="mut">Nenhum Pokémon com retrato encontrado.</p>';
