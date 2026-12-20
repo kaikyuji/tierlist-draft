@@ -280,8 +280,8 @@
   @media (max-width:640px) {
     #tabs button { padding:12px 10px 11px; font-size:11px; letter-spacing:.03em; }
     .tabbar { position:sticky; } .tabbar::after { content:""; position:absolute; right:0; top:14px; bottom:2px; width:28px; pointer-events:none; background:linear-gradient(to right, transparent, var(--paper)); }
-    .sbn { padding:10px 12px; gap:8px; } .sbn b { font-size:18px; } .sbn .sp > div { font-size:13px; }
-    .sbn.mine:not([style]) { flex-wrap:nowrap; } .sbn.mine:not([style]) .sp > div { display:none; }
+    .sbn { padding:10px 12px; gap:8px; } .sbn b { font-size:18px; } .sbn .sp > div:not(.big) { font-size:13px; } .sbn .big { font-size:26px; }
+    .sbn.mine:not([style]) { flex-wrap:nowrap; } .sbn.mine:not([style]) .sp > div:not(.big) { display:none; }
     .sbn button { min-height:40px; }
     .bpick { padding:10px 12px; }
     .card { padding:14px 12px; }
