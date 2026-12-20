@@ -52,7 +52,6 @@
   :root[data-theme="dark"] .ibtn .sun { display:block; } :root[data-theme="dark"] .ibtn .moon { display:none; }
   @media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) .ibtn .sun { display:block; } :root:not([data-theme="light"]) .ibtn .moon { display:none; } }
   .me { display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 12px 0 4px; border:1.5px solid var(--ink); color:var(--ink); background:transparent; font:700 11.5px/1 var(--mono); letter-spacing:.04em; max-width:190px; }
-  .me .av { flex:0 0 28px; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; background:var(--accent); color:#fff; font:800 14px/1 var(--hd); text-transform:uppercase; }
   .me .un { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .me:hover, .me.on { background:var(--ink); color:var(--paper); }
   .me.out { padding:0 14px; }
@@ -141,6 +140,24 @@
   .kv dt { font:700 10.5px/1.4 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
   .kv dd { margin:0; overflow-wrap:anywhere; }
   .sdrow { display:flex; gap:8px; margin-top:6px; } .sdrow input { flex:1; min-width:0; }
+  /* ícones de usuário (retratos do PMD Collab sobre uma cor) */
+  .uav { --s:28px; position:relative; flex:0 0 var(--s); width:var(--s); height:var(--s); display:inline-flex; align-items:center; justify-content:center; overflow:hidden; background:var(--avbg, var(--accent)); color:#fff; font:800 calc(var(--s) * .5)/1 var(--hd); text-transform:uppercase; vertical-align:middle; }
+  .uav img { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .uav.xl { --s:112px; border:1.5px solid var(--ink); } .uav.lg { --s:56px; } .uav.md { --s:36px; } .uav.sm { --s:22px; }
+  .avhead { display:flex; align-items:center; gap:18px; }
+  .avhead .uav { cursor:pointer; } .avhead .uav:hover { outline:2.5px solid var(--accent); outline-offset:2px; }
+  .avpick { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
+  .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; max-height:360px; overflow-y:auto; padding:2px; margin-top:10px; }
+  .avgrid button { position:relative; aspect-ratio:1; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
+  .avgrid button img { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .avgrid button:hover { border-color:var(--accent); }
+  .avgrid button.on { outline:2.5px solid var(--ink); outline-offset:1px; border-color:var(--ink); }
+  .avgrid button span { position:absolute; left:0; right:0; bottom:0; font:700 7.5px/1.4 var(--mono); text-transform:uppercase; letter-spacing:.02em; background:color-mix(in srgb, var(--paper) 82%, transparent); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+  .emos { grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); max-height:none; }
+  .sws { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .sws button { width:34px; height:34px; padding:0; border:1.5px solid var(--line); }
+  .sws button.on { outline:2.5px solid var(--ink); outline-offset:2px; }
+  @media (max-width:640px) { .avpick { grid-template-columns:1fr; } .avpick > :first-child { display:flex; align-items:center; gap:14px; } .uav.xl { --s:88px; } }
   ::selection { background:var(--accent); color:var(--paper); }
   ::-webkit-scrollbar { width:12px; height:12px; } ::-webkit-scrollbar-track { background:var(--sunk); } ::-webkit-scrollbar-thumb { background:var(--dash); border:3px solid var(--sunk); }
 
@@ -217,7 +234,7 @@ function js(s) { return h(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))
 function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
 function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._x); t._x = setTimeout(function () { t.style.display = 'none'; }, ms || 3500); }
 var PMD = null, PMD_RAW = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/';
-fetch('pmd.json').then(function (r) { return r.json(); }).then(function (j) { PMD = j; if (V && typeof render === 'function') render(); }).catch(function () {});
+fetch('pmd.json').then(function (r) { return r.json(); }).then(function (j) { PMD = j; if (V && typeof render === 'function') render(); if (USERNAME && myAvatar()) userBar(); }).catch(function () {});
 // Retrato do PMD Collab (sprites.pmdcollab.org) pelo nº da dex + forma no nome; cai para o sprite do Showdown.
 function pmdUrl(m) {
   var e = PMD && m.dex && PMD[m.dex];
@@ -248,11 +265,12 @@ function call(body, ok) {
 }
 function setSession(sess, user) {
   SESSION = sess; USERNAME = user || null;
+  try { localStorage.removeItem('avatar'); } catch (e) {}
   if (sess) { localStorage.setItem('session', sess); localStorage.setItem('username', user); } else { localStorage.removeItem('session'); localStorage.removeItem('username'); }
   userBar();
 }
 function userBar() {
-  $('ub').innerHTML = USERNAME ? '<a class="me" id="nMe" href="?p=perfil" title="Meu perfil"><span class="av">' + h(USERNAME.charAt(0)) + '</span><span class="un">' + h(USERNAME) + '</span></a>' : '<button class="me out" onclick="authScreen()">Entrar</button>';
+  $('ub').innerHTML = USERNAME ? '<a class="me" id="nMe" href="?p=perfil" title="Meu perfil">' + avatarHtml(myAvatar(), USERNAME) + '<span class="un">' + h(USERNAME) + '</span></a>' : '<button class="me out" onclick="authScreen()">Entrar</button>';
   setNav(NAV);
 }
 // Cabeçalho da página (fica abaixo do header fixo). Sem título, a faixa some.
@@ -444,7 +462,7 @@ function profilePage(user) {
   $('main').innerHTML = '<div class="card">Carregando…</div>';
   Promise.all([rpc('dl_profile', { p_username: user || null, p_session: SESSION || null }), loadDexList().catch(function () {})]).then(function (r) {
     PROF = r[0]; PEDIT = false;
-    if (PROF.isMe) setNav('me');
+    if (PROF.isMe) { setMyAvatar(PROF.profile && PROF.profile.avatar); setNav('me'); }
     drawProfile();
   }, function (e) { $('main').innerHTML = '<div class="card">' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
@@ -453,7 +471,9 @@ function drawProfile() {
   var mes = since ? since.toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '') : '';
   pageHead(P.isMe ? 'Seu perfil' : 'Perfil de treinador', '@' + P.username, (mes ? 'No site desde ' + h(mes) : '') + (P.leagues.length ? ' · ' + P.leagues.length + (P.leagues.length === 1 ? ' liga' : ' ligas') : ''));
   if (PEDIT) { $('main').innerHTML = profileForm(); return; }
-  var out = '';
+  var out = '<div class="card"><div class="avhead">' + (P.isMe ? '<span onclick="openAvatarPicker()" title="Trocar ícone">' + avatarHtml(pr.avatar, P.username, 'xl') + '</span>' : avatarHtml(pr.avatar, P.username, 'xl')) +
+    '<div class="sp"><div class="big" style="margin:0;overflow-wrap:anywhere">' + h(P.username) + '</div>' + (pr.avatar ? '<div class="mut">' + h(pr.avatar.mon) + '</div>' : '') +
+    (P.isMe ? '<div class="row wrap" style="margin-top:10px"><button class="g" onclick="openAvatarPicker()">' + (pr.avatar ? 'Trocar ícone' : 'Escolher ícone') + '</button></div>' : '') + '</div></div></div>';
   out += '<div class="card"><div class="row"><b class="sp">Contas do Showdown</b>' + (P.isMe ? '<button class="g" onclick="editProfile()">Editar perfil</button>' : '') + '</div>';
   out += pr.showdown && pr.showdown.length ? '<div style="margin-top:10px">' + pr.showdown.map(function (n) { return sdLink(n); }).join('') + '</div><p class="mut" style="margin:8px 0 0">Toque para abrir o perfil no Pokémon Showdown.</p>'
     : '<p class="mut">' + (P.isMe ? 'Você ainda não colocou sua conta do Showdown. Assim o pessoal da liga te acha para marcar as partidas.' : 'Nenhuma conta do Showdown cadastrada.') + '</p>' + (P.isMe ? '<button class="b" onclick="editProfile()">+ Adicionar conta do Showdown</button>' : '');
@@ -491,8 +511,77 @@ function saveProfile() {
   var badN = sd.filter(function (n) { return !/^[A-Za-z0-9 _.\-]{1,18}$/.test(n); });
   if (badN.length) { toast('Nome do Showdown inválido: ' + badN[0] + ' (só letras sem acento, números e espaço).'); return; }
   if (busy) return; busy = true;
-  rpc('dl_save_profile', { p_session: SESSION, p_profile: { showdown: sd, fav: $('pFav').value, discord: $('pDis').value, bio: $('pBio').value } }).then(function (pr) {
+  rpc('dl_save_profile', { p_session: SESSION, p_profile: { showdown: sd, fav: $('pFav').value, discord: $('pDis').value, bio: $('pBio').value, avatar: (PROF.profile || {}).avatar || null } }).then(function (pr) {
     busy = false; PROF.profile = pr; PEDIT = false; drawProfile(); toast('Perfil salvo.');
+  }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
+}
+
+// =============== ícones (avatar) ===============
+var AV_BG = ['#cf3a22', '#e0702f', '#d9a441', '#4f9e35', '#2a9d8f', '#4f7fe0', '#6236e0', '#9442a0', '#d47cb4', '#5e4a3c', '#8a8aa8', '#1b1917'];
+var AV_EMO = [['Normal', 'Normal'], ['Happy', 'Feliz'], ['Joyous', 'Alegre'], ['Inspired', 'Inspirado'], ['Determined', 'Determinado'], ['Surprised', 'Surpreso'], ['Worried', 'Preocupado'], ['Sad', 'Triste'], ['Crying', 'Chorando'], ['Teary-Eyed', 'Emocionado'], ['Angry', 'Bravo'], ['Shouting', 'Gritando'], ['Pain', 'Dor'], ['Dizzy', 'Tonto'], ['Sigh', 'Suspiro'], ['Stunned', 'Atordoado']];
+function myAvatar() { try { return JSON.parse(localStorage.getItem('avatar') || 'null'); } catch (e) { return null; } }
+function setMyAvatar(av) { try { localStorage.setItem('avatar', JSON.stringify(av || null)); } catch (e) {} if ($('ub')) userBar(); }
+function avatarUrl(av, emo) {
+  if (!av || !av.dex) return null;
+  var u = pmdUrl({ name: av.mon, dex: av.dex });
+  if (!u && !PMD) { var d = ('000' + av.dex).slice(-4); u = PMD_RAW + d + '/Normal.png'; }
+  return u ? u.replace(/Normal\.png$/, encodeURIComponent(emo || av.emo || 'Normal') + '.png') : null;
+}
+// Ícone: retrato do Pokémon sobre a cor escolhida; sem ícone, a inicial do nome.
+function avatarHtml(av, name, cls) {
+  var bg = AV_BG[(av && av.bg) || 0] || AV_BG[0], u = avatarUrl(av), nu = av && av.emo && av.emo !== 'Normal' ? avatarUrl(av, 'Normal') : '';
+  return '<span class="uav' + (cls ? ' ' + cls : '') + '" style="--avbg:' + bg + '">' + (u ? '<img alt="" src="' + h(u) + '"' + (nu ? ' data-fb="' + h(nu) + '"' : '') + ' onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">' : h(String(name || '?').charAt(0))) + '</span>';
+}
+// Escolher ícone: busca de Pokémon, expressões e cor de fundo.
+var AVP = null;
+function openAvatarPicker() {
+  var cur = (PROF.profile && PROF.profile.avatar) || null;
+  AVP = { av: cur ? JSON.parse(JSON.stringify(cur)) : { dex: 25, mon: 'Pikachu', emo: 'Normal', bg: 0 }, q: '' };
+  $('main').innerHTML = '<div class="card">Carregando Pokémon…</div>';
+  loadDexList().then(function () {
+    if (!PMD) return fetch('pmd.json').then(function (r) { return r.json(); }).then(function (j) { PMD = j; });
+  }).then(drawAvatarPicker, function () { toast('Não consegui carregar os Pokémon.'); });
+}
+function avCandidates() {
+  var k = norm(AVP.q), out = [], seen = {};
+  DEX.forEach(function (d) {
+    if (out.length >= 120) return;
+    if (k && norm(d[0]).indexOf(k) < 0) return;
+    var u = pmdUrl({ name: d[0], dex: d[1] });
+    if (!u || seen[u]) return;
+    seen[u] = 1; out.push({ mon: d[0], dex: d[1], url: u });
+  });
+  return out;
+}
+function drawAvatarPicker() {
+  var av = AVP.av;
+  var out = '<div class="card"><div class="avpick"><div>' + avatarHtml(av, USERNAME, 'xl') + '<div><div class="nm" style="margin-top:8px">' + h(av.mon) + '</div><div class="mut">' + h((AV_EMO.filter(function (e) { return e[0] === av.emo; })[0] || ['', 'Normal'])[1]) + '</div></div></div>' +
+    '<div><b>Escolha seu Pokémon</b><input id="avQ" style="width:100%;margin-top:8px" placeholder="Buscar Pokémon…" autocomplete="off" value="' + h(AVP.q) + '" oninput="AVP.q=this.value;drawAvGrid()"><div class="avgrid" id="avGrid"></div></div></div></div>';
+  out += '<div class="card"><b>Expressão</b><p class="mut" style="margin:4px 0 0">Nem todo Pokémon tem todas. As que não existem somem da lista.</p><div class="avgrid emos" id="avEmo">' + AV_EMO.map(function (e) {
+    return '<button class="' + (e[0] === av.emo ? 'on' : '') + '" onclick="AVP.av.emo=\'' + e[0] + '\';drawAvatarPicker()" title="' + h(e[1]) + '"><img loading="lazy" src="' + h(avatarUrl(av, e[0])) + '" onerror="this.parentNode.style.display=\'none\'"><span>' + h(e[1]) + '</span></button>';
+  }).join('') + '</div></div>';
+  out += '<div class="card"><b>Cor de fundo</b><div class="sws">' + AV_BG.map(function (c, i) {
+    return '<button class="' + (i === (av.bg || 0) ? 'on' : '') + '" style="background:' + c + '" title="Cor ' + (i + 1) + '" onclick="AVP.av.bg=' + i + ';drawAvatarPicker()"></button>';
+  }).join('') + '</div></div>';
+  out += '<div class="card"><div class="row wrap"><button class="b" onclick="saveAvatar()">Salvar ícone</button><button class="g" onclick="AVP=null;drawProfile()">Cancelar</button>' + (PROF.profile && PROF.profile.avatar ? '<span class="sp"></span><button class="g" onclick="AVP.av=null;saveAvatar()">Tirar ícone</button>' : '') + '</div></div>';
+  var keepFocus = document.activeElement && document.activeElement.id === 'avQ';
+  $('main').innerHTML = out;
+  drawAvGrid();
+  if (keepFocus) { var q = $('avQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+function drawAvGrid() {
+  var list = avCandidates(), av = AVP.av;
+  $('avGrid').innerHTML = list.length ? list.map(function (c) {
+    var on = av && c.dex === av.dex && norm(c.mon) === norm(av.mon);
+    return '<button class="' + (on ? 'on' : '') + '" title="' + h(c.mon) + '" onclick="pickAvMon(\'' + js(c.mon) + '\',' + c.dex + ')"><img loading="lazy" src="' + h(c.url) + '" onerror="this.parentNode.style.display=\'none\'"><span>' + h(c.mon) + '</span></button>';
+  }).join('') : '<p class="mut">Nenhum Pokémon com retrato encontrado.</p>';
+}
+function pickAvMon(mon, dex) { AVP.av = { mon: mon, dex: dex, emo: 'Normal', bg: AVP.av ? AVP.av.bg || 0 : 0 }; drawAvatarPicker(); window.scrollTo(0, 0); }
+function saveAvatar() {
+  if (busy) return; busy = true;
+  var pr = JSON.parse(JSON.stringify(PROF.profile || {})); pr.avatar = AVP.av;
+  rpc('dl_save_profile', { p_session: SESSION, p_profile: pr }).then(function (r) {
+    busy = false; PROF.profile = r; AVP = null; setMyAvatar(r.avatar); drawProfile(); toast(r.avatar ? 'Ícone salvo.' : 'Ícone removido.');
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
 }
 
@@ -515,7 +604,7 @@ function load(first) {
 }
 function refresh() { if (V) V.v = null; load(); loadAccounts(); }
 var ACC = {};
-function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && tab === 'times') render(); }, function () {}); }
+function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
 function findMon(n) { var k = norm(n); for (var i = 0; i < BOARD.length; i++) if (norm(BOARD[i].name) === k) return BOARD[i]; return null; }
 function myRoster() { return V.picks.filter(function (p) { return p.coach === V.me.coach; }); }
 function cheapest(except) { var c = Infinity; BOARD.forEach(function (x) { if (!x.banned && !x.owner && x !== except && x.pts < c) c = x.pts; }); return c === Infinity ? 0 : c; }
@@ -593,7 +682,7 @@ function vDraft() {
   var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: '🏁 Terminou' }[V.status] || V.status;
   var out = '<div class="card ' + (V.me && V.current === V.me.coach ? 'now' : '') + '">';
   out += '<div class="mut">' + h(V.format || '') + ' · ' + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
-  if (V.current) out += '<div class="big">Vez de ' + h(V.current) + '</div><div class="mut">' + h(countdown()) + '</div>';
+  if (V.current) out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="big">Vez de ' + h(V.current) + '</div></div><div class="mut">' + h(countdown()) + '</div>';
   out += '</div>';
   if (V.me && V.status !== 'finished') {
     var turn = myTurn();
@@ -728,7 +817,7 @@ function vTimes() {
   V.coaches.forEach(function (c) {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
     var ac = ACC[c.name];
-    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="row"><b class="sp">' + h(c.name) + '</b><span class="pill">' + c.remaining + ' pts</span></div><div class="mut">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div>' +
+    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="row">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : '') + '<b class="sp">' + h(c.name) + '</b><span class="pill">' + c.remaining + ' pts</span></div><div class="mut">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '');
     ps.forEach(function (p) { out += '<div class="mon">' + img(findMon(p.mon)) + '<span class="sp">' + h(p.mon) + '</span><span class="mut">' + p.pts + '</span></div>'; });
     out += '</div>';
@@ -799,6 +888,7 @@ function copySummary() {
 }
 
 userBar(); syncThemeColor();
+if (SESSION && PAGE !== 'perfil') rpc('dl_profile', { p_session: SESSION }).then(function (r) { setMyAvatar(r.profile && r.profile.avatar); }, function () {});
 if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', syncThemeColor); }
 if (FMT) formatPage(FMT);
 else if (P.has('nova')) newLeague(P.get('nova'));
