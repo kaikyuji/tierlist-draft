@@ -1,0 +1,77 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>teste tela parada</title>
+<style>body{margin:0;display:flex;gap:10px;padding:6px;font:12px monospace;background:#ddd}pre{width:420px;white-space:pre-wrap;margin:0}iframe{border:0;background:#fff}</style></head><body>
+<iframe id="f" width="390" height="760"></iframe><pre id="o">rodando…
+</pre>
+<script>
+// Página temporária de teste (será apagada): mede se a tela pula ao tocar, numa largura de celular.
+var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api2';
+var p = new URLSearchParams(location.hash.slice(1)), S1 = p.get('s'), U1 = p.get('u');
+var F = document.getElementById('f'), O = document.getElementById('o');
+function log(s) { O.textContent += s + '\n'; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function until(fn, ms) { for (var t = 0; t < (ms || 25000); t += 200) { try { var v = fn(); if (v) return v; } catch (e) {} await wait(200); } throw new Error('tempo esgotado'); }
+function W() { return F.contentWindow; } function D() { return F.contentDocument; }
+function api(b) { return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return j; }); }
+async function open(q, s, u) { localStorage.setItem('session', s); localStorage.setItem('username', u); F.src = './' + q; await wait(400); await until(function () { return D().readyState === 'complete'; }); }
+// toca e mede: posição na tela do item de referência (find) antes/depois e scrollY
+async function tap(label, el, find, after) {
+  var w = W(), ref0 = find(), t0 = ref0 ? ref0.getBoundingClientRect().top : null, y0 = w.scrollY;
+  el.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true })); el.click();
+  await wait(after || 400);
+  var ref1 = find(), t1 = ref1 ? ref1.getBoundingClientRect().top : null, y1 = w.scrollY;
+  var ok = t0 != null && t1 != null && Math.abs(t1 - t0) < 2;
+  log((ok ? 'OK   ' : 'PULO ') + label + ' | item na tela ' + (t0 == null ? '?' : Math.round(t0)) + ' → ' + (t1 == null ? '?' : Math.round(t1)) + ' | scrollY ' + Math.round(y0) + ' → ' + Math.round(y1));
+}
+function center(el) { var w = W(); w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - 380); }
+async function builder() {
+  log('== Montador (?f=new)');
+  await open('?f=new&cb=' + Date.now(), S1, U1);
+  await until(function () { return D().querySelectorAll('.mchip').length > 200; });
+  var c = function (i) { return D().querySelectorAll('#bList .mchip')[i]; }, di = function (el) { var k = el.getAttribute('data-i'); return function () { return D().querySelector('[data-i="' + k + '"]'); }; };
+  var a = c(120); center(a); await wait(300);
+  await tap('selecionar 1 Pokémon', a, di(a));
+  await tap('selecionar outro', c(125), di(c(125)));
+  await tap('desmarcar', c(125), di(c(125)));
+  await tap('Limpar seleção (barra)', D().querySelector('.bar button:last-child'), di(c(130)));
+  var rb = D().getElementById('rgBtn'); center(rb); await wait(200); await tap('botão Selecionar faixa', rb, function () { return D().getElementById('rgBtn'); });
+  var b = c(140); center(b); await wait(200);
+  await tap('faixa: primeiro', b, di(b));
+  await tap('faixa: último', c(152), di(c(152)));
+  log('   selecionados: ' + Object.keys(W().B.sel).length);
+  var ref = c(200), k = ref.getAttribute('data-i');
+  var sel = D().getElementById('barPts'); sel.value = sel.options[1].value;
+  await tap('Definir preço (redesenha)', D().querySelector('.bar button.b'), function () { return D().querySelector('[data-i="' + k + '"]'); });
+}
+async function league() {
+  log('== Liga de teste');
+  var pw = crypto.getRandomValues(new Uint32Array(4)).join('x');
+  var s2 = (await api({ action: 'signup', username: 'zzcel2', password: pw })).session;
+  var fm = (await api({ action: 'formats', session: S1 })).formats || [];
+  var fid = null;
+  for (var i = 0; i < fm.length && !fid; i++) { try { var cr = await api({ action: 'create', session: S1, name: 'zz teste celular', formatId: fm[i].id, cfg: { timerMin: 600 } }); fid = fm[i].id; var slug = cr.slug; } catch (e) {} }
+  log('   liga ' + slug);
+  await api({ action: 'join', session: s2, slug: slug }); await api({ action: 'join', session: S1, slug: slug });
+  await api({ action: 'host', session: S1, slug: slug, op: 'start', args: { order: ['zzcel2', U1] } });
+  await open('?l=' + slug + '&t=board&cb=' + Date.now(), S1, U1);
+  await until(function () { return D().querySelectorAll('.bcard').length > 30; });
+  var addBtns = function () { return [].filter.call(D().querySelectorAll('.bcard button'), function (x) { return /addQ/.test(x.getAttribute('onclick')); }); };
+  for (var n = 0; n < 4; n++) {
+    var bs = addBtns(), btn = bs[Math.min(bs.length - 1, 25 + n * 3)], card = btn.closest('.bcard'), k = card.getAttribute('data-k');
+    center(card); await wait(300);
+    await tap('Board: + fila #' + (n + 1), btn, function () { return D().querySelector('[data-k="' + k + '"]'); }, 2500);
+  }
+  var y = W().scrollY, k2 = null; var vis = [].filter.call(D().querySelectorAll('.bcard'), function (x) { var r = x.getBoundingClientRect(); return r.top > 120 && r.top < 600; })[0]; k2 = vis.getAttribute('data-k'); var t0 = vis.getBoundingClientRect().top;
+  await wait(9000); var v2 = D().querySelector('[data-k="' + k2 + '"]');
+  log((Math.abs(v2.getBoundingClientRect().top - t0) < 2 ? 'OK   ' : 'PULO ') + 'Board parado 9s (atualização sozinha) | ' + Math.round(t0) + ' → ' + Math.round(v2.getBoundingClientRect().top));
+  W().go('fila'); await wait(800);
+  var dn = [].filter.call(D().querySelectorAll('button'), function (x) { return x.getAttribute('onclick') === 'mvQ(1,1)'; })[0];
+  if (dn) { W().scrollTo(0, 99999); await wait(200); W().scrollTo(0, Math.max(0, dn.getBoundingClientRect().top + W().scrollY - 300)); await wait(200); await tap('Fila: ↓ no 2º', dn, function () { return [].filter.call(D().querySelectorAll('button'), function (x) { return x.getAttribute('onclick') === 'mvQ(1,1)'; })[0]; }, 2500); }
+  else log('   (sem botão ↓ para testar; scrollY ' + W().scrollY + ')');
+  log('   slug para limpar: ' + slug);
+}
+(async function () {
+  try { if (p.get('b') !== '0') await builder(); } catch (e) { log('ERRO montador: ' + e.message); }
+  try { if (p.get('l') !== '0') await league(); } catch (e) { log('ERRO liga: ' + e.message); }
+  log('fim');
+})();
+</script></body></html>
