@@ -376,6 +376,17 @@
   @media (max-width:640px) { .tr { grid-template-columns:26px 50px 1fr 84px 66px; } .hm { display:none; } .big { font-size:28px; } .stat { min-width:50%; border-bottom:1px solid var(--line); } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
   @media (max-width:640px) { .tier .chips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; } .mchip { width:auto; } .mchip span:last-child { max-width:100%; } }
+  /* Board: atalhos por tier, presos logo abaixo das abas */
+  .tjump { position:sticky; top:calc(120px + env(safe-area-inset-top)); z-index:3; display:flex; align-items:center; gap:8px; margin:0 -4px 4px; padding:8px 4px; background:var(--paper); border-bottom:1px solid var(--line); }
+  .tjump > .mut { flex:0 0 auto; font:700 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; }
+  .tjs { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; flex:1 1 auto; min-width:0; scroll-behavior:smooth; }
+  .tjs::-webkit-scrollbar { display:none; }
+  .tjs button { flex:0 0 auto; display:inline-flex; align-items:baseline; gap:4px; min-width:40px; justify-content:center; padding:7px 10px; font:800 14px/1 var(--hd); background:var(--card); color:var(--ink); border:1px solid var(--line); cursor:pointer; }
+  .tjs button small { font:400 10px/1 var(--mono); color:var(--muted); }
+  .tjs button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .tjs button.on small { color:var(--paper); opacity:.7; }
+  .totop { position:fixed; right:calc(14px + env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); z-index:7; padding:10px 14px; font:700 12px/1 var(--mono); background:var(--ink); color:var(--paper); border:0; box-shadow:0 2px 10px rgba(0,0,0,.25); cursor:pointer; opacity:0; transform:translateY(8px); pointer-events:none; transition:opacity .15s, transform .15s; }
+  .totop.show { opacity:1; transform:none; pointer-events:auto; }
 </style>
 </head>
 <body>
@@ -1165,6 +1176,7 @@ function render() {
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
   tickCd();
+  if (tab === 'board') { fixTjTop(); onBoardScroll(); }
   if (tab === 'board' && $('q')) $('q').value = search;
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
@@ -1327,15 +1339,14 @@ function vBoard() {
   if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
   var out = (myTurn() ? '<div class="card pickme bpick"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
-  return out + '<div id="boardList">' + boardHtml() + '</div>';
+  return out + '<div id="boardList">' + boardHtml() + '</div><button id="toTop" class="totop" title="Voltar ao topo" onclick="window.scrollTo({ top: 0, behavior: \'smooth\' })">↑ Topo</button>';
 }
-function drawBoard() { var b = $('boardList'); keepView(b, function () { b.innerHTML = boardHtml(); }); }
+function drawBoard() { var b = $('boardList'), t = $('tjs'), sl = t ? t.scrollLeft : 0; keepView(b, function () { b.innerHTML = boardHtml(); }); if ($('tjs')) $('tjs').scrollLeft = sl; fixTjTop(); onBoardScroll(); }
 function boardHtml() {
-  var s = norm(search), out = '', inQ = {}, shown = 0;
+  var s = norm(search), top = '', body = '', jump = [], inQ = {};
   (q || []).forEach(function (x) { inQ[norm(x)] = true; });
-  if (V.me && V.status !== 'finished') out += '<div style="margin:-2px 0 10px">' + roundPicker('+ fila vai para a rodada:') + '</div>';
+  if (V.me && V.status !== 'finished') top += '<div style="margin:-2px 0 10px">' + roundPicker('+ fila vai para a rodada:') + '</div>';
   RANKS.forEach(function (rk) {
-    if (shown > 600) return;
     var items = BOARD.filter(function (m) {
       if (m.rank !== rk) return false;
       if (s && norm(m.name).indexOf(s) < 0) return false;
@@ -1344,23 +1355,73 @@ function boardHtml() {
       return true;
     });
     if (!items.length) return;
-    out += '<div class="rank">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
-    items.slice(0, 300).forEach(function (m) {
-      shown++;
+    var rid = 'rk-' + norm(rk);
+    jump.push('<button data-r="' + rid + '" title="' + h(rk) + '" onclick="jumpRank(\'' + rid + '\')">' + h(rankShort(rk)) + '<small>' + items.length + '</small></button>');
+    body += '<div class="rank" id="' + rid + '">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
+    items.forEach(function (m) {
       var why = reason(m), btn = '', mine = V.me && m.owner === V.me.coach;
       if (V.me && !m.owner && !m.banned) {
         if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>';
         btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na R' + QR + '</span>' : canQueue(m) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '';
       }
       var turnNow = myTurn() && !m.owner && !m.banned;
-      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '" data-k="m-' + h(norm(m.name)) + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
+      body += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '" data-k="m-' + h(norm(m.name)) + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
         (m.owner ? '<div class="why">' + (mine ? 'seu' : 'de ' + h(m.owner)) + '</div>' : why && !m.banned ? '<div class="why">' + h(why) + '</div>' : '') +
         (btn ? '<div class="bact">' + btn + '</div>' : '') + '</div>';
     });
-    out += '</div>';
+    body += '</div>';
   });
-  return out || '<div class="card mut">Nada encontrado.</div>';
+  if (!body) return top + '<div class="card mut">Nada encontrado.</div>';
+  var bar = jump.length > 1 ? '<div class="tjump" id="tjump"><span class="mut">Ir para</span><div class="tjs" id="tjs">' + jump.join('') + '</div></div>' : '';
+  return top + bar + body;
 }
+// Atalhos do board: "RANK B - 12" vira "12", "20 pts" vira "20", "BANIDOS" vira "Ban".
+function rankShort(rk) {
+  var t = String(rk), m = t.match(/(\d+)\s*(pts?)?\s*$/i);
+  if (m) return m[1];
+  if (/^ban/i.test(t)) return 'Ban';
+  return t.length > 8 ? t.slice(0, 7) + '…' : t;
+}
+// Altura do que fica preso no topo (cabeçalho, abas e a barra de atalhos).
+function stuckH() {
+  var tb = document.querySelector('.tabbar'), tj = $('tjump'), y = 0;
+  if (tb) y = tb.getBoundingClientRect().bottom;
+  if (tj) y = Math.max(y, tj.getBoundingClientRect().bottom);
+  return y;
+}
+function jumpRank(id) {
+  var el = $(id); if (!el) return;
+  var tb = document.querySelector('.tabbar'), tj = $('tjump');
+  var off = (tb ? tb.getBoundingClientRect().bottom : 0) + (tj ? tj.offsetHeight : 0) + 8;
+  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - off, behavior: 'smooth' });
+  markRank(id);
+}
+function markRank(id) {
+  var tjs = $('tjs'); if (!tjs) return;
+  var on = null;
+  Array.prototype.forEach.call(tjs.children, function (b) { var x = b.getAttribute('data-r') === id; b.classList.toggle('on', x); if (x) on = b; });
+  if (on) { var l = on.offsetLeft - tjs.offsetLeft, w = tjs.clientWidth; if (l < tjs.scrollLeft + 8 || l + on.offsetWidth > tjs.scrollLeft + w - 8) tjs.scrollLeft = l - (w - on.offsetWidth) / 2; }
+}
+// Marca o tier que está na tela e mostra o botão de voltar ao topo.
+var RK_T = 0;
+function fixTjTop() {
+  var tb = document.querySelector('.tabbar'), tj = $('tjump');
+  if (tb && tj) tj.style.top = (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight + 'px';
+}
+window.addEventListener('resize', fixTjTop);
+function onBoardScroll() {
+  var up = $('toTop');
+  if (up) up.classList.toggle('show', tab === 'board' && window.scrollY > 700);
+  if (tab !== 'board' || !$('tjs') || RK_T) return;
+  RK_T = setTimeout(function () {
+    RK_T = 0;
+    var line = stuckH() + 24, cur = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#boardList .rank'), function (r) { if (r.getBoundingClientRect().top <= line) cur = r.id; });
+    var first = document.querySelector('#boardList .rank');
+    markRank(cur || (first && first.id));
+  }, 80);
+}
+window.addEventListener('scroll', onBoardScroll, { passive: true });
 function vFila() {
   if (V.me && myClosed()) { var mt = teamOf(V.me.coach); return '<div class="card done"><b>✓ Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. A fila não é mais usada.</p></div>'; }
   var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Na sua vez da rodada N, o site picka o 1º livre e válido da lista da R N. Se nenhum servir, ele espera você.</p><details class="mut" style="margin:-4px 0 10px"><summary>Como funciona</summary>Uma lista por rodada, em ordem de preferência. O mesmo Pokémon pode estar em várias rodadas; quando alguém o pega, ele sai de todas. Use ⇄ R para copiar ou mover entre rodadas.</details>';
