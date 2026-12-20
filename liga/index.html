@@ -931,7 +931,7 @@ else if (PAGE === 'perfil' || PUSER) profilePage(PUSER);
 else if (PAGE === 'formatos') formatsPage();
 else if (!SLUG) home();
 else {
-  load(true); loadAccounts();
+  document.body.classList.add('wide'); load(true); loadAccounts();
   setInterval(function () {
     var typing = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (!busy && document.visibilityState === 'visible' && !typing) load();
