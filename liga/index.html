@@ -295,6 +295,10 @@
     .upl button { min-height:44px; }
     input, select, textarea { font-size:16px; }
   }
+  .card.done { border:1.5px solid var(--green); background:var(--green-bg); } .card.done b { color:var(--green); }
+  .minok { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; padding:8px 10px; background:var(--gold-bg); border:1px solid var(--gold); font-size:13.5px; }
+  .tdone { border-color:var(--green); } .tdone .thead b::after { content:" 🏁"; }
+  .hg .hh.fin { background:var(--green-bg); color:var(--green); } .hg .hh.fin span:last-child::after { content:" 🏁"; }
   /* busca de usuário ao digitar */
   .upk { position:relative; display:inline-block; min-width:200px; }
   .upk input { width:100%; }
@@ -1014,6 +1018,7 @@ function reason(m) {
   if (m.banned) return 'banido';
   if (m.owner) return 'de ' + m.owner;
   if (!V.me) return '';
+  if (myClosed()) return 'seu time está fechado';
   var r = myRoster(), rem = V.me.remaining;
   if (r.length >= V.cfg.max) return 'roster cheio';
   if (m.dex) for (var i = 0; i < r.length; i++) { var b = findMon(r[i].mon); if (b && b.dex === m.dex) return 'mesma dex que ' + r[i].mon; }
@@ -1039,6 +1044,19 @@ function budgetLine() {
   var slots = Math.max(1, V.cfg.min - r.length), avg = Math.floor(rem / slots);
   if (mx >= top) return '💰 ' + rem + ' pts · dá pra pegar qualquer Pokémon livre' + (V.cfg.min - r.length > 1 ? ' · ~' + avg + ' pts por vaga até ' + V.cfg.min : '');
   return '💰 ' + rem + ' pts · até ' + mx + ' pts neste pick' + (keep ? ' (guarde ' + keep + ' pts p/ fechar o time)' : '');
+}
+// Time fechado: chegou ao máximo, ou já tem o mínimo e nada livre no board cabe nos pontos (o servidor pula a vez).
+function teamOf(name) { return (V.coaches || []).filter(function (c) { return c.name === name; })[0] || null; }
+function myClosed() { var t = V.me && teamOf(V.me.coach); return !!(t && t.done); }
+function closedWhy(c) {
+  if (!c) return '';
+  if (c.count >= V.cfg.max) return 'chegou ao máximo de ' + V.cfg.max + ' Pokémon';
+  if (c.remaining < cheapest(null)) return 'nenhum Pokémon livre cabe nos ' + c.remaining + ' pts que sobraram';
+  return 'o time foi encerrado';
+}
+function closeTeamDlg() {
+  ask({ title: 'Encerrar meu time?', msg: 'Você fica com ' + myRoster().length + ' Pokémon e não pickará mais neste draft. Suas próximas vezes serão puladas. Não dá para desfazer sozinho (só um admin).', ok: 'Encerrar meu time', danger: true },
+    function () { call({ action: 'finish', slug: SLUG }, function (r) { fx('stamp', { text: '🏁 Time fechado', color: 'var(--green)' }); toast(r.message); refresh(); }); });
 }
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
@@ -1132,7 +1150,10 @@ function vDraft() {
       (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
   }
   out += '</div>';
-  if (V.me && V.status !== 'finished') {
+  if (V.me && V.status !== 'finished' && myClosed()) {
+    var mt = teamOf(V.me.coach);
+    out += '<div class="card done"><b>🏁 Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. Suas próximas vezes são puladas e o draft segue sem você. Não precisa fazer mais nada.</p></div>';
+  } else if (V.me && V.status !== 'finished') {
     var turn = myTurn();
     out += '<div class="card ' + (turn ? 'pickme' : '') + '"><b>' + (turn ? '🔥 Escreva o Pokémon que você quer' : 'Escreva um Pokémon para pôr na sua fila') + '</b>' +
       '<div class="row" style="margin-top:8px"><input id="cmd" class="sp" autocomplete="off" autocapitalize="words" placeholder="' + (turn ? 'ex.: Garchomp' : 'ex.: Garchomp (vai para a fila)') + '" oninput="cmdSuggest()" onkeydown="if(event.key===\'Enter\')cmdGo()">' +
@@ -1140,10 +1161,13 @@ function vDraft() {
   }
   if (V.me) {
     out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
-    if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
+    if (myClosed()) out += '<span class="pill green">time fechado</span>';
+    else if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
     else if (V.me.canMakeup) out += '<span class="pill yel">pick atrasado</span>';
     out += '</div>';
-    if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
+    if (myClosed()) out += '<p class="mut">Time completo. Veja os outros em <a href="#" onclick="go(\'times\');return false">Times</a>.</p>';
+    else if (myRoster().length >= V.cfg.min && V.status === 'running') out += '<div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Pode seguir pickando até ' + V.cfg.max + ' ou encerrar seu time agora.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div>';
+    else if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
     else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
     out += '<div style="margin-top:6px">' + myRoster().map(function (p) { return '<span class="chip">' + img(findMon(p.mon)) + h(p.mon) + ' <span class="mut">' + p.pts + '</span></span>'; }).join('') + '</div></div>';
   } else {
@@ -1248,6 +1272,7 @@ function boardHtml() {
   return out || '<div class="card mut">Nada encontrado.</div>';
 }
 function vFila() {
+  if (V.me && myClosed()) { var mt = teamOf(V.me.coach); return '<div class="card done"><b>🏁 Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. A fila não é mais usada.</p></div>'; }
   var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Na sua vez da rodada N, o site picka o 1º livre e válido da lista da R N. Se nenhum servir, ele espera você.</p><details class="mut" style="margin:-4px 0 10px"><summary>Como funciona</summary>Uma lista por rodada, em ordem de preferência. O mesmo Pokémon pode estar em várias rodadas; quando alguém o pega, ele sai de todas. Use ⇄ R para copiar ou mover entre rodadas.</details>';
   out += roundTabs();
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
@@ -1261,7 +1286,7 @@ function vFila() {
   });
   if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
   else out += '<div class="row" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
-  if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="ask({title:\'Encerrar seu roster?\',msg:\'Você não pickará mais neste draft.\',ok:\'Encerrar\',danger:true},function(){call({action:\'finish\',slug:SLUG},function(r){toast(r.message);refresh();})})">Encerrar meu roster</button></div>';
+  if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= V.cfg.min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
   return out;
 }
 // A fila salva sozinha. Só na sua vez ela espera o botão, porque salvar na sua vez já faz o pick.
@@ -1323,8 +1348,8 @@ function vTimes() {
   V.coaches.forEach(function (c) {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
     var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
-    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
-      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut" style="font-size:12px">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+    out += '<div class="card' + (c.name === V.current ? ' now' : '') + (c.done ? ' tdone' : '') + '" title="' + (c.done ? h('Time fechado: ' + closedWhy(c)) : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
+      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut" style="font-size:12px">' + c.count + '/' + V.cfg.max + (c.done ? ' · <b style="color:var(--green)">🏁 time fechado</b>' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
       (V.isHost || (V.me && V.me.coach === c.name) ? '<button class="g" style="padding:4px 7px" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button>' : '') +
       '<span class="pill" title="Pontos restantes">' + c.remaining + ' pts</span></div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
@@ -1369,7 +1394,7 @@ function vHist() {
   V.picks.forEach(function (p) { if (p.round) { cell[p.round + '|' + p.coach] = p; if (p.round > maxR) maxR = p.round; } else late.push(p); });
   var rounds = V.status === 'finished' ? Math.max(maxR, 1) : Math.min(V.cfg.max, Math.max(maxR, V.round || 1) + 1);
   var g = '<div class="hscroll"><div class="hg" style="grid-template-columns:var(--rw,52px) repeat(' + n + ', 108px)"><div class="hh" style="left:0;z-index:3;box-shadow:2px 0 0 var(--line)">R</div>';
-  order.forEach(function (c) { var ac = ACC[c]; g += '<div class="hh' + (c === V.current ? ' cur' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span title="' + h(c) + '">' + h(c) + '</span></div>'; });
+  order.forEach(function (c) { var ac = ACC[c], tc = teamOf(c); g += '<div class="hh' + (tc && tc.done ? ' fin' : '') + (c === V.current ? ' cur' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span title="' + h(c) + '">' + h(c) + '</span></div>'; });
   for (var r = 1; r <= rounds; r++) {
     g += '<div class="rl">' + r + '<small>' + (r % 2 ? '→' : '←') + '</small></div>';
     order.forEach(function (c, i) {
