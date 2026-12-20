@@ -116,7 +116,7 @@
   .spr { flex:0 0 46px; width:46px; height:46px; display:inline-flex; align-items:center; justify-content:center; overflow:hidden; background:var(--sunk); border:1px solid var(--line); }
   .spr img { width:40px; height:40px; image-rendering:pixelated; transition:transform .14s ease; }
   .spr img.sd { width:46px; height:46px; }
-  .mon:hover .spr { border-color:var(--accent); } .mon:hover .spr img { transform:translateY(-2px); }
+  @media (hover:hover) { .mon:hover .spr { border-color:var(--accent); } .mon:hover .spr img { transform:translateY(-2px); } }
   .mon .nm { font-weight:700; letter-spacing:-.01em; }
   .mon.taken { opacity:.45; } .mon.taken .nm { text-decoration:line-through; color:var(--accent); }
   .chip { display:inline-flex; align-items:center; gap:6px; padding:2px 8px 2px 2px; margin:3px 2px; background:var(--field); border:1px solid var(--line); font:700 11px/1 var(--mono); text-transform:uppercase; letter-spacing:.03em; }
@@ -166,7 +166,7 @@
   /* board da liga em grade de cards */
   .bgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
   .bcard { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:12px 8px 10px; background:var(--card); border:1px solid var(--line); transition:border-color .12s, transform .12s; }
-  .bcard:hover { border-color:var(--accent); transform:translateY(-2px); }
+  @media (hover:hover) { .bcard:hover { border-color:var(--accent); transform:translateY(-2px); } }
   .bcard .spr { flex:0 0 auto; width:64px; height:64px; } .bcard .spr img { width:56px; height:56px; } .bcard .spr img.sd { width:64px; height:64px; }
   .bcard .nm { font-weight:700; font-size:13.5px; line-height:1.2; letter-spacing:-.01em; overflow-wrap:anywhere; }
   .bcard .bp { font:700 11px/1 var(--mono); letter-spacing:.04em; color:var(--ink2); }
@@ -297,8 +297,8 @@
   }
   .card.done { border:1.5px solid var(--green); background:var(--green-bg); } .card.done b { color:var(--green); }
   .minok { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; padding:8px 10px; background:var(--gold-bg); border:1px solid var(--gold); font-size:13.5px; }
-  .tdone { border-color:var(--green); } .tdone .thead b::after { content:" 🏁"; }
-  .hg .hh.fin { background:var(--green-bg); color:var(--green); } .hg .hh.fin span:last-child::after { content:" 🏁"; }
+  .tdone { border-color:var(--green); } .thead .tsub { font-size:12px; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; } .thead .tsub a { overflow:hidden; text-overflow:ellipsis; } .thead > .pill { flex:0 0 auto; white-space:nowrap; } .pill.fin { border-color:var(--green); color:var(--green); background:var(--green-bg); padding:2px 6px; margin:0; }
+  .hg .hh.fin { background:var(--green-bg); color:var(--green); } .hg .hh.fin span:last-child::after { content:" ✓"; }
   /* busca de usuário ao digitar */
   .upk { position:relative; display:inline-block; min-width:200px; }
   .upk input { width:100%; }
@@ -331,7 +331,7 @@
   .mchip { position:relative; display:flex; flex-direction:column; align-items:center; gap:5px; width:76px; padding:8px 4px 7px; background:var(--card); border:1px solid var(--line); color:var(--muted); user-select:none; -webkit-user-select:none; transition:transform .14s ease, border-color .14s, background .14s; }
   .mchip .spr { flex:0 0 auto; width:46px; height:46px; background:transparent; border:0; } .mchip .spr img { width:40px; height:40px; }
   .mchip span:last-child { font:700 8px/1 var(--mono); letter-spacing:.03em; text-transform:uppercase; max-width:68px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .mchip:hover { transform:translateY(-3px); border-color:var(--accent); background:var(--field); }
+  @media (hover:hover) { .mchip:hover { transform:translateY(-3px); border-color:var(--accent); background:var(--field); } }
   .mchip.sel { outline:2.5px solid var(--ink); outline-offset:2px; background:var(--field); color:var(--ink); }
   .mchip.custom span:last-child { color:var(--gold); }
   .tbl { overflow-x:auto; }
@@ -348,7 +348,8 @@
   .bar button.g { color:var(--paper); border-color:var(--paper); } .bar button.g:hover { background:var(--paper); color:var(--ink); }
   .bar select { background:var(--paper); }
   .barsp { height:72px; }
-  @media (max-width:640px) { .bar { left:8px; right:8px; width:auto; max-width:none; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px; } .bar b { grid-column:1/-1; } .bar select, .bar button { width:100%; min-height:40px; padding:8px 6px; font-size:11px; } .barsp { height:220px; } }
+  #bList:not(.hassel) .mvbtn { visibility:hidden; }
+  @media (max-width:640px) { .bar { left:8px; right:8px; width:auto; max-width:none; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; gap:6px; padding:8px 10px; } .bar::-webkit-scrollbar { display:none; } .bar > * { flex:0 0 auto; } .bar select, .bar button { min-height:40px; padding:8px 10px; font-size:11px; } .barsp { height:76px; } }
   #bList { padding-bottom:120px; }
   body.wide main, body.wide .phead { max-width:1240px; }
   @media (max-width:640px) { .tr { grid-template-columns:26px 50px 1fr 84px 66px; } .hm { display:none; } .big { font-size:28px; } .stat { min-width:50%; border-bottom:1px solid var(--line); } }
@@ -377,6 +378,35 @@
 <script>
 var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api2';
 var P = new URLSearchParams(location.search);
+// Mantém a tela parada quando o conteúdo é redesenhado: guarda onde estava o elemento tocado
+// (ou o primeiro visível) e, depois de redesenhar, rola o necessário para ele voltar ao mesmo lugar.
+var TAP = null;
+document.addEventListener('pointerdown', function (e) { var el = e.target && e.target.closest && e.target.closest('[onclick],[data-k]'); TAP = el ? { el: el, t: Date.now() } : null; }, true);
+function vSig(el) { return el.getAttribute('data-k') ? 'k:' + el.getAttribute('data-k') : 'o:' + el.tagName + el.getAttribute('onclick'); }
+function vList(root, sig) { return [].filter.call(root.querySelectorAll('[onclick],[data-k]'), function (x) { return vSig(x) === sig; }); }
+function vTop() { var hd = document.querySelector('header'); return hd ? hd.getBoundingClientRect().bottom : 0; }
+function vAnchor(root) {
+  var top = vTop(), vh = window.innerHeight, el = null;
+  if (TAP && Date.now() - TAP.t < 2500 && root.contains(TAP.el) && !TAP.el.closest('.bar')) { var r = TAP.el.getBoundingClientRect(); if (r.bottom > top && r.top < vh) el = TAP.el; }
+  var i, q, ks = root.querySelectorAll('[data-k]'), all = root.querySelectorAll('[onclick]');
+  if (!el) for (i = 0; i < ks.length; i++) { q = ks[i].getBoundingClientRect(); if (q.height && q.bottom > top && q.top < vh) { el = ks[i]; break; } }
+  if (!el) for (i = 0; i < all.length; i++) { q = all[i].getBoundingClientRect(); if (q.height && q.top >= top && q.top < vh && !all[i].closest('.bar')) { el = all[i]; break; } }
+  if (!el) return null;
+  var sig = vSig(el), a = { sig: sig, n: vList(root, sig).indexOf(el), top: el.getBoundingClientRect().top };
+  var par = el.parentNode && el.parentNode.closest && el.parentNode.closest('[data-k]');
+  if (par && root.contains(par)) a.par = { sig: vSig(par), n: vList(root, vSig(par)).indexOf(par), top: par.getBoundingClientRect().top };
+  return a;
+}
+function keepView(root, fn) {
+  if (!root || window.scrollY < 4) { fn(); return; }
+  var a = vAnchor(root); fn();
+  if (!a) return;
+  var l = vList(root, a.sig), el = l[a.n] || l[0];
+  if (!el && a.par) { l = vList(root, a.par.sig); el = l[a.par.n] || l[0]; a = a.par; }
+  if (el) { var d = el.getBoundingClientRect().top - a.top; if (Math.abs(d) >= 1) window.scrollBy(0, d); }
+}
+function kv(el) { return { set innerHTML(v) { keepView(el, function () { el.innerHTML = v; }); } }; }
+function setMain(html) { var m = $('main'); keepView(m, function () { m.innerHTML = html; }); }
 var SLUG = P.get('l'), HOST = P.get('host'), FMT = P.get('f'), PAGE = P.get('p'), PUSER = P.get('u'), RESET = P.get('reset');
 if (RESET) history.replaceState(null, '', location.pathname);
 if (SLUG && HOST) { localStorage.setItem('hostKey:' + SLUG, HOST); history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG)); }
@@ -487,7 +517,7 @@ function home() {
   var out = '<div class="card"><div class="row wrap"><button class="b" onclick="newLeague()">+ Criar uma liga</button><button class="g" onclick="openFormat(\'new\')">+ Criar um formato</button><span class="sp"></span><a href="?p=formatos">Ver formatos →</a></div></div>';
   if (SESSION) out += '<div class="card"><h2>Minhas ligas</h2><div id="ml" class="mut">Carregando…</div></div>';
   out += '<div class="card"><h2>Todas as ligas</h2><div id="ll" class="mut">Carregando…</div></div>';
-  $('main').innerHTML = out;
+  setMain(out);
   if (SESSION) Promise.all([api({ action: 'me' }), rpc('dl_my_host_slugs', { p_session: SESSION }).catch(function () { return null; })]).then(function (x) {
     var r = x[0], mine = x[1];
     if (Array.isArray(mine)) { r.leagues = r.leagues.filter(function (l) { return l.coach || !l.host || mine.indexOf(l.slug) >= 0; }); }
@@ -649,7 +679,7 @@ function drawProfile() {
   }).join('') : '<p class="mut">Nenhuma liga ainda.</p>') + '</div>';
   if (P.formats.length) out += '<div class="card"><b>' + (P.isMe ? 'Meus formatos' : 'Formatos') + '</b>' + P.formats.map(function (f) { return '<a class="lg mon" href="?f=' + encodeURIComponent(f.id) + '"><span class="sp nm">' + h(f.name) + '</span></a>'; }).join('') + '</div>';
   if (P.isMe) out += '<div class="card"><div class="row wrap"><span class="sp mut">Conectado como @' + h(P.username) + ' neste aparelho.</span><button class="g" onclick="signout()">Sair da conta</button></div></div>';
-  $('main').innerHTML = out;
+  setMain(out);
 }
 function editProfile() { PEDIT = true; drawProfile(); window.scrollTo(0, 0); }
 function profileForm() {
@@ -725,13 +755,13 @@ function drawAvatarPicker() {
   }).join('') + '</div></div>';
   out += '<div class="card"><div class="row wrap"><button class="b" onclick="saveAvatar()">Salvar ícone</button><button class="g" onclick="AVP=null;drawProfile()">Cancelar</button>' + (PROF.profile && PROF.profile.avatar ? '<span class="sp"></span><button class="g" onclick="AVP.av=null;saveAvatar()">Tirar ícone</button>' : '') + '</div></div>';
   var keepFocus = document.activeElement && document.activeElement.id === 'avQ';
-  $('main').innerHTML = out;
+  setMain(out);
   drawAvGrid();
   if (keepFocus) { var q = $('avQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 function drawAvGrid() {
   var list = avCandidates(), av = AVP.av;
-  $('avGrid').innerHTML = list.length ? list.map(function (c) {
+  kv($('avGrid')).innerHTML = list.length ? list.map(function (c) {
     var on = av && c.dex === av.dex && norm(c.mon) === norm(av.mon);
     return '<button class="' + (on ? 'on' : '') + '" title="' + h(c.mon) + '" onclick="pickAvMon(\'' + js(c.mon) + '\',' + c.dex + ')"><img loading="lazy" src="' + h(c.url) + '" onerror="this.parentNode.style.display=\'none\'"><span>' + h(c.mon) + '</span></button>';
   }).join('') : '<p class="mut">Nenhum Pokémon com retrato encontrado.</p>';
@@ -765,7 +795,7 @@ function loadPerms() {
     var no = list.filter(function (u) { return u.owner; }).length;
     var lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
     var head = '<b>Usuários (' + list.length + ')</b><p class="mut" style="margin:4px 0 6px">' + (iOwn ? 'Você é dono: pode mudar o papel de qualquer um. O site precisa ter pelo menos um dono.' : 'Você é admin: edita todas as ligas e gera link de nova senha para quem não tem papel. Só o dono muda papéis.') + '</p>';
-    $('pl').innerHTML = head + (list.length ? list.map(function (u) {
+    kv($('pl')).innerHTML = head + (list.length ? list.map(function (u) {
       var me = norm(u.username) === norm(USERNAME), act = '';
       if (iOwn) act = '<select onchange="setRole(\'' + js(u.username) + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
         return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
@@ -1058,7 +1088,7 @@ function closedWhy(c) {
 }
 function closeTeamDlg() {
   ask({ title: 'Encerrar meu time?', msg: 'Você fica com ' + myRoster().length + ' Pokémon e não pickará mais neste draft. Suas próximas vezes serão puladas. Não dá para desfazer sozinho (só um admin).', ok: 'Encerrar meu time', danger: true },
-    function () { call({ action: 'finish', slug: SLUG }, function (r) { fx('stamp', { text: '🏁 Time fechado', color: 'var(--green)' }); toast(r.message); refresh(); }); });
+    function () { call({ action: 'finish', slug: SLUG }, function (r) { fx('stamp', { text: '✓ Time fechado', color: 'var(--green)' }); toast(r.message); refresh(); }); });
 }
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
@@ -1076,7 +1106,7 @@ function render() {
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
   document.body.className = document.body.className.replace(/\btab-\w+/g, '').trim() + ' tab-' + tab;
-  $('main').innerHTML = topBanner() + fn();
+  setMain(topBanner() + fn());
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
   tickCd();
@@ -1128,7 +1158,7 @@ function startCard() {
   return '<div class="card now"><b>Começar o draft</b><p class="mut">A ordem abaixo é a da rodada 1 (snake). Mude a ordem trocando as linhas, ou deixe sortear.</p>' +
     '<textarea id="stOrd" style="min-height:120px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea>' +
     '<label class="row mut" style="margin:8px 0"><input type="checkbox" id="stShuf" checked> Sortear a ordem</label>' +
-    '<div class="row wrap"><button class="b" onclick="startDraft()">🏁 Começar o draft</button><button class="g" onclick="addSlotDlg()">+ Vaga sem conta</button></div></div>';
+    '<div class="row wrap"><button class="b" onclick="startDraft()">▶ Começar o draft</button><button class="g" onclick="addSlotDlg()">+ Vaga sem conta</button></div></div>';
 }
 function startDraft() {
   var shuf = $('stShuf').checked;
@@ -1142,7 +1172,7 @@ function copyInvite() {
 function joinLeague() { call({ action: 'join', slug: SLUG }, function (r) { toast(r.message, 5000); refresh(); }); }
 function vDraft() {
   if (V.status === 'setup') return vSetup();
-  var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: '🏁 Terminou' }[V.status] || V.status;
+  var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: 'Terminou' }[V.status] || V.status;
   var mine = V.me && V.current === V.me.coach && V.status === 'running', ahead = -1;
   var out = mine ? '<div class="sbn mine" style="display:block">' : '<div class="card' + (V.status === 'running' ? ' turn-wait' : '') + '">';
   out += '<div class="mut">' + (V.format ? h(V.format) + ' · ' : '') + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
@@ -1154,7 +1184,7 @@ function vDraft() {
   out += '</div>';
   if (V.me && V.status !== 'finished' && myClosed()) {
     var mt = teamOf(V.me.coach);
-    out += '<div class="card done"><b>🏁 Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. Suas próximas vezes são puladas e o draft segue sem você. Não precisa fazer mais nada.</p></div>';
+    out += '<div class="card done"><b>✓ Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. Suas próximas vezes são puladas e o draft segue sem você. Não precisa fazer mais nada.</p></div>';
   } else if (V.me && V.status !== 'finished') {
     var turn = myTurn();
     out += '<div class="card ' + (turn ? 'pickme' : '') + '"><b>' + (turn ? '🔥 Escreva o Pokémon que você quer' : 'Escreva um Pokémon para pôr na sua fila') + '</b>' +
@@ -1241,7 +1271,7 @@ function vBoard() {
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
   return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
-function drawBoard() { $('boardList').innerHTML = boardHtml(); }
+function drawBoard() { var b = $('boardList'); keepView(b, function () { b.innerHTML = boardHtml(); }); }
 function boardHtml() {
   var s = norm(search), out = '', inQ = {}, shown = 0;
   (q || []).forEach(function (x) { inQ[norm(x)] = true; });
@@ -1265,7 +1295,7 @@ function boardHtml() {
         btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na R' + QR + '</span>' : canQueue(m) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '';
       }
       var turnNow = myTurn() && !m.owner && !m.banned;
-      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
+      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '" data-k="m-' + h(norm(m.name)) + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
         (m.owner ? '<div class="why">' + (mine ? 'seu' : 'de ' + h(m.owner)) + '</div>' : why && !m.banned ? '<div class="why">' + h(why) + '</div>' : '') +
         (btn ? '<div class="bact">' + btn + '</div>' : '') + '</div>';
     });
@@ -1274,7 +1304,7 @@ function boardHtml() {
   return out || '<div class="card mut">Nada encontrado.</div>';
 }
 function vFila() {
-  if (V.me && myClosed()) { var mt = teamOf(V.me.coach); return '<div class="card done"><b>🏁 Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. A fila não é mais usada.</p></div>'; }
+  if (V.me && myClosed()) { var mt = teamOf(V.me.coach); return '<div class="card done"><b>✓ Seu time está fechado</b><p style="margin:6px 0 0">' + mt.count + ' Pokémon, ' + mt.remaining + ' pts sobrando: ' + h(closedWhy(mt)) + '. A fila não é mais usada.</p></div>'; }
   var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Na sua vez da rodada N, o site picka o 1º livre e válido da lista da R N. Se nenhum servir, ele espera você.</p><details class="mut" style="margin:-4px 0 10px"><summary>Como funciona</summary>Uma lista por rodada, em ordem de preferência. O mesmo Pokémon pode estar em várias rodadas; quando alguém o pega, ele sai de todas. Use ⇄ R para copiar ou mover entre rodadas.</details>';
   out += roundTabs();
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
@@ -1351,9 +1381,9 @@ function vTimes() {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
     var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
     out += '<div class="card' + (c.name === V.current ? ' now' : '') + (c.done ? ' tdone' : '') + '" title="' + (c.done ? h('Time fechado: ' + closedWhy(c)) : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
-      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut" style="font-size:12px">' + c.count + '/' + V.cfg.max + (c.done ? ' · <b style="color:var(--green)">🏁 time fechado</b>' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut tsub"><span>' + c.count + '/' + V.cfg.max + '</span>' + (c.done ? '<span class="pill fin">✓ Fechado</span>' : '') + (ac ? '<span>·</span><a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
       (V.isHost || (V.me && V.me.coach === c.name) ? '<button class="g" style="padding:4px 7px" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button>' : '') +
-      '<span class="pill" title="Pontos restantes">' + c.remaining + ' pts</span></div>' +
+      '<span class="pill" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos">' + c.remaining + ' pts sobrando</span></div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
       '<div class="tbar" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos"><span style="width:' + Math.min(100, Math.round(100 * spent / V.cfg.cap)) + '%"></span></div><div class="roster">';
     ps.forEach(function (p) { out += '<div class="slot" title="' + h(p.mon + ' · ' + p.pts + ' pts') + '">' + img(findMon(p.mon)) + '<span class="sn">' + h(p.mon) + '</span><span class="sp2">' + p.pts + '</span></div>'; });
@@ -1495,7 +1525,7 @@ function editLeagueBoard() {
       call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'setBoard', args: { items: its } }, function (r) { toast(r.message, 5000); B.dirty = false; BOARD = null; tab = 'host'; refresh(); });
     } });
 }
-var HOSTFX = { pause: ['⏸️ Pausado', 'var(--gold)'], resume: ['▶️ Retomado', 'var(--green)'], start: ['🏁 Começou!', 'var(--accent)'], undo: ['↩️ Desfeito', 'var(--ink)'], skip: ['⏩ Pulou', 'var(--ink)'], removePick: ['🗑️ Removido', 'var(--ink)'], movePick: ['🔀 Passado', 'var(--ink)'], editPick: ['✏️ Trocado', 'var(--ink)'], setTurn: ['👉 Vez passada', 'var(--ink)'], link: ['✓ Usuário no time', 'var(--green)'], addHost: ['✓ Admin adicionado', 'var(--green)'] };
+var HOSTFX = { pause: ['⏸️ Pausado', 'var(--gold)'], resume: ['▶️ Retomado', 'var(--green)'], start: ['▶ Começou!', 'var(--accent)'], undo: ['↩️ Desfeito', 'var(--ink)'], skip: ['⏩ Pulou', 'var(--ink)'], removePick: ['🗑️ Removido', 'var(--ink)'], movePick: ['🔀 Passado', 'var(--ink)'], editPick: ['✏️ Trocado', 'var(--ink)'], setTurn: ['👉 Vez passada', 'var(--ink)'], link: ['✓ Usuário no time', 'var(--green)'], addHost: ['✓ Admin adicionado', 'var(--green)'] };
 function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) {
   if (op === 'force') fx('pick', { mon: args.mon, label: 'Registrado para ' + args.coach }); else if (HOSTFX[op]) fx('stamp', { text: HOSTFX[op][0], color: HOSTFX[op][1] });
   toast(r.message || 'ok'); if (op === 'editMon') BOARD = null; refresh(); }); }

@@ -100,17 +100,17 @@ function drawBuilder() {
     '<input id="impSheet" class="sp" placeholder="ou link de planilha Google pública (aba DRAFT)"><button class="g" onclick="importSheet()">Importar planilha</button></div></details></div>';
   // filtros + visão
   out += '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (B.view === 'tiers' ? 'on' : '') + '" onclick="B.view=\'tiers\';drawBuilder()">Tiers</button><button class="' + (B.view === 'table' ? 'on' : '') + '" onclick="B.view=\'table\';drawBuilder()">Tabela</button></div>' +
-    '<span class="mut sp">Toque nos Pokémon para selecionar. Para uma faixa: Shift+clique no computador, ou "Selecionar faixa" e toque no primeiro e no último.</span><button class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;drawBuilder()">' + (B.range ? (B.rangeFrom == null ? 'Faixa: toque no primeiro' : 'Faixa: toque no último') + ' ✕' : '↔ Selecionar faixa') + '</button></div>' +
+    '<span class="mut sp">Toque nos Pokémon para selecionar. Para uma faixa: Shift+clique no computador, ou "Selecionar faixa" e toque no primeiro e no último.</span><button id="rgBtn" class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;syncSel()">' + rgLabel() + '</button></div>' +
     '<div class="row wrap" style="margin-top:10px"><input id="bq" class="sp" placeholder="Buscar…" value="' + h(B.f.q) + '" oninput="B.f.q=this.value;drawBList()">' +
     sel('type', [['', 'Todos os tipos']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
     sel('gen', [['', 'Todas as gerações']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
     sel('st', [['', 'Qualquer situação'], ['priced', 'Com preço'], ['none', 'Sem preço'], ['ban', 'Banidos'], ['off', 'Fora do board']]) +
     '<input type="number" placeholder="BST mín." style="width:110px" value="' + h(B.f.bst) + '" oninput="B.f.bst=this.value;drawBList()"></div></div>';
   out += '<div id="bList"></div><div id="bBar"></div>';
-  $('main').innerHTML = out;
+  var m = $('main'); keepView(m, function () { m.innerHTML = out; drawBList(true); });
   $('tabs').innerHTML = '';
-  drawBList();
 }
+function rgLabel() { return B.range ? (B.rangeFrom == null ? 'Faixa: toque no primeiro' : 'Faixa: toque no último') + ' ✕' : '↔ Selecionar faixa'; }
 function stat(n, label, st, cls) { return '<button class="stat ' + cls + (B.f.st === st ? ' on' : '') + '" onclick="B.f.st=B.f.st===\'' + st + '\'?\'\':\'' + st + '\';drawBuilder()"><span>' + n + '</span>' + label + '</button>'; }
 function sel(k, opts) { return '<select onchange="B.f.' + k + '=this.value;drawBList()">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (B.f[k] === o[0] ? ' selected' : '') + '>' + h(o[1]) + '</option>'; }).join('') + '</select>'; }
 function monObj(m) { return { name: m.name, dex: m.dex, sprite: null }; }
@@ -133,27 +133,28 @@ function groups() {
   return g;
 }
 var VIS = [];
-function drawBList() {
+function drawBList(inner) {
+  if (!inner) { var L = $('bList'); keepView(L, function () { drawBList(true); }); return; }
   VIS = [];
   var out = '';
   if (B.view === 'tiers') {
     groups().forEach(function (gr) {
       var lim = B.limit[gr.id] || 120, list = gr.list;
       if (!list.length && gr.pts == null) return;
-      out += '<div class="card tier"><div class="row"><b class="sp">' + h(gr.title) + ' <span class="mut">' + list.length + '</span></b>' +
+      out += '<div class="card tier" data-k="tier-' + gr.id + '"><div class="row"><b class="sp">' + h(gr.title) + ' <span class="mut">' + list.length + '</span></b>' +
         (list.length ? '<button class="g" onclick="selGroup(\'' + gr.id + '\')">Selecionar estes</button>' : '') +
-        (gr.pts != null && selCount() ? '<button class="b" onclick="applyPts(' + gr.pts + ')">Mover selecionados para cá</button>' : '') + '</div><div class="chips">';
+        (gr.pts != null ? '<button class="b mvbtn" onclick="applyPts(' + gr.pts + ')">Mover para cá</button>' : '') + '</div><div class="chips">';
       list.slice(0, lim).forEach(function (m) { VIS.push(m.i); out += chip(m); });
-      if (!list.length) out += '<span class="mut">Vazio. Selecione Pokémon e toque em "Mover selecionados para cá".</span>';
+      if (!list.length) out += '<span class="mut">Vazio. Selecione Pokémon e toque em "Mover para cá".</span>';
       out += '</div>' + (list.length > lim ? '<button class="g" onclick="B.limit[\'' + gr.id + '\']=' + (lim + 300) + ';drawBList()">Mostrar mais ' + Math.min(300, list.length - lim) + ' de ' + (list.length - lim) + '</button>' : '') + '</div>';
     });
   } else {
     var rows = B.mons.filter(passes), lim = B.limit.table || 150;
-    out += '<div class="card"><div class="tbl"><div class="tr th"><span><input type="checkbox" ' + (rows.length && rows.every(function (m) { return B.sel[m.i]; }) ? 'checked' : '') + ' onclick="selRows(this.checked)"></span><span></span><span>Pokémon</span><span class="hm">Tipo</span><span class="hm">BST</span><span class="hm">Ger.</span><span>Situação</span><span>Preço</span></div>';
+    out += '<div class="card"><div class="tbl"><div class="tr th"><span><input id="allCb" type="checkbox" ' + (rows.length && rows.every(function (m) { return B.sel[m.i]; }) ? 'checked' : '') + ' onclick="selRows(this.checked)"></span><span></span><span>Pokémon</span><span class="hm">Tipo</span><span class="hm">BST</span><span class="hm">Ger.</span><span>Situação</span><span>Preço</span></div>';
     rows.slice(0, lim).forEach(function (m) {
       VIS.push(m.i);
       var s = stOf(m);
-      out += '<div class="tr' + (B.sel[m.i] ? ' sel' : '') + '" onclick="tapMon(event,' + m.i + ')"><span><input type="checkbox" ' + (B.sel[m.i] ? 'checked' : '') + '></span>' + img(monObj(m)) +
+      out += '<div class="tr' + (B.sel[m.i] ? ' sel' : '') + '" data-i="' + m.i + '" onclick="tapMon(event,' + m.i + ')"><span><input type="checkbox" ' + (B.sel[m.i] ? 'checked' : '') + '></span>' + img(monObj(m)) +
         '<span class="nm">' + h(m.name) + (m.custom ? ' <span class="pill yel" title="Nome que não está na dex do Showdown">?</span>' : '') + '</span>' +
         '<span class="hm">' + (m.types || []).map(function (t) { return '<span class="ty t-' + t + '">' + h(TYPE_PT[t] || t) + '</span>'; }).join('') + '</span>' +
         '<span class="hm">' + (m.bst || '') + '</span><span class="hm">' + (m.gen || '') + '</span>' +
@@ -163,34 +164,46 @@ function drawBList() {
     out += '</div>' + (rows.length > lim ? '<button class="g" style="margin-top:8px" onclick="B.limit.table=' + (lim + 300) + ';drawBList()">Mostrar mais (' + (rows.length - lim) + ' restantes)</button>' : '') + '</div>';
   }
   $('bList').innerHTML = out;
-  drawBar();
+  syncSel();
 }
 function chip(m) {
-  return '<button class="mchip' + (B.sel[m.i] ? ' sel' : '') + (m.custom ? ' custom' : '') + '" onclick="tapMon(event,' + m.i + ')" title="' + h(m.name + (m.bst ? ' · BST ' + m.bst : '')) + '">' + img(monObj(m)) + '<span>' + h(m.name) + '</span></button>';
+  return '<button class="mchip' + (B.sel[m.i] ? ' sel' : '') + (m.custom ? ' custom' : '') + '" data-i="' + m.i + '" onclick="tapMon(event,' + m.i + ')" title="' + h(m.name + (m.bst ? ' · BST ' + m.bst : '')) + '">' + img(monObj(m)) + '<span>' + h(m.name) + '</span></button>';
 }
 function selCount() { return Object.keys(B.sel).length; }
+// Atualiza a seleção sem redesenhar a lista (a tela não pode pular no celular).
+function syncSel() {
+  var L = $('bList'); if (!L) return;
+  L.classList.toggle('hassel', selCount() > 0);
+  [].forEach.call(L.querySelectorAll('[data-i]'), function (el) {
+    var on = !!B.sel[el.getAttribute('data-i')]; el.classList.toggle('sel', on);
+    var cb = el.querySelector('input[type=checkbox]'); if (cb) cb.checked = on;
+  });
+  var all = $('allCb'); if (all) all.checked = VIS.length > 0 && VIS.every(function (i) { return B.sel[i]; });
+  var rb = $('rgBtn'); if (rb) { rb.textContent = rgLabel(); rb.classList.toggle('on', !!B.range); }
+  drawBar();
+}
 function tapMon(ev, i) {
   var from = null;
-  if (B.range) { if (B.rangeFrom == null) { B.rangeFrom = i; B.sel[i] = true; drawBuilder(); return; } from = B.rangeFrom; }
+  if (B.range) { if (B.rangeFrom == null) { B.rangeFrom = i; B.sel[i] = true; syncSel(); return; } from = B.rangeFrom; }
   else if (ev.shiftKey && B.last != null) from = B.last;
   if (from != null) {
     var a = VIS.indexOf(from), b = VIS.indexOf(i);
     if (a >= 0 && b >= 0) { var lo = Math.min(a, b), hi = Math.max(a, b); for (var k = lo; k <= hi; k++) B.sel[VIS[k]] = true; }
   } else if (B.sel[i]) delete B.sel[i]; else B.sel[i] = true;
   B.last = i;
-  if (B.range) { B.range = false; B.rangeFrom = null; drawBuilder(); return; }
+  if (B.range) { B.range = false; B.rangeFrom = null; }
   if (ev.shiftKey && window.getSelection) window.getSelection().removeAllRanges();
-  drawBList();
+  syncSel();
 }
-function selGroup(id) { groups().forEach(function (g) { if (g.id === id) g.list.forEach(function (m) { B.sel[m.i] = true; }); }); drawBList(); }
-function selRows(on) { B.mons.filter(passes).forEach(function (m) { if (on) B.sel[m.i] = true; else delete B.sel[m.i]; }); drawBList(); }
+function selGroup(id) { groups().forEach(function (g) { if (g.id === id) g.list.forEach(function (m) { B.sel[m.i] = true; }); }); syncSel(); }
+function selRows(on) { B.mons.filter(passes).forEach(function (m) { if (on) B.sel[m.i] = true; else delete B.sel[m.i]; }); syncSel(); }
 function drawBar() {
   var n = selCount();
   if (!n) { $('bBar').innerHTML = ''; return; }
   $('bBar').innerHTML = '<div class="bar"><b>' + n + ' selecionado' + (n > 1 ? 's' : '') + '</b>' +
     '<select id="barPts"><option value="">Preço…</option>' + B.ladder.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select><button class="b" onclick="applyPts($(\'barPts\').value)">Definir preço</button>' +
     '<button class="g" onclick="applyFlag(1)">🚫 Banir</button><button class="g" onclick="applyFlag(2)">Tirar do board</button><button class="g" onclick="applyFlag(0,true)">Sem preço</button>' +
-    '<button class="g" onclick="B.sel={};drawBList()">Limpar seleção</button></div><div class="barsp"></div>';
+    '<button class="g" onclick="B.sel={};syncSel()">Limpar seleção</button></div><div class="barsp"></div>';
 }
 function eachSel(fn) { Object.keys(B.sel).forEach(function (i) { fn(B.mons[i]); }); B.sel = {}; B.dirty = true; drawBuilder(); }
 function applyPts(p) {
