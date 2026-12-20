@@ -5,6 +5,7 @@
 var p = new URLSearchParams(location.hash.slice(1));
 if (p.get('s')) { localStorage.setItem('session', p.get('s')); localStorage.setItem('username', p.get('u') || ''); }
 if (p.get('t')) localStorage.setItem('theme', p.get('t'));
+if (p.get('logout')) { localStorage.removeItem('session'); localStorage.removeItem('username'); localStorage.removeItem('avatar'); }
 var q = p.get('q') || '';
 document.write(['375', '414'].map(function (w) { return '<div class="f">' + w + 'px<iframe src="./' + q + '" width="' + w + '" height="' + (p.get('h') || 860) + '"></iframe></div>'; }).join(''));
 </script></body></html>
