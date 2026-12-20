@@ -3,7 +3,7 @@
 var DEX = null;
 function loadDexList() {
   if (DEX) return Promise.resolve(DEX);
-  return fetch('dex.json?v=3').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
+  return fetch('dex.json?v=4').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
 }
 // Chave canônica: "Mega Charizard X" e "Charizard-Mega-X" viram a mesma coisa.
 function canon(name) {
@@ -23,10 +23,14 @@ var B = null;
 function openBuilder(opts) {
   $('main').innerHTML = '<div class="card">Carregando Pokémon…</div>';
   loadDexList().then(function () {
-    var mons = [], byKey = {};
+    var mons = [], byKey = {}, aliasOf = {};
+    DEX.forEach(function (d) { if (d[5]) d[5].forEach(function (a) { aliasOf[canon(a)] = norm(d[0]); }); });
     (opts.items || []).forEach(function (it) {
       var k = canon(it[0]);
       if (!k || byKey[k]) return;
+      // outro nome da mesma forma já listada com o mesmo preço (ex.: "Eternamax Eternatus" e "Eternatus", ambos banidos): fica um só
+      var same = aliasOf[k] && byKey[aliasOf[k]];
+      if (same && same.pts == it[1] && same.flag === (it[2] || 0)) return;
       var e = { name: it[0], key: k, pts: it[1], flag: it[2] || 0, custom: true };
       byKey[k] = e; mons.push(e);
     });
@@ -34,7 +38,8 @@ function openBuilder(opts) {
       var k = norm(d[0]), e = byKey[k];
       // forma padrão com nome (ex.: "Enamorus-Incarnate" no formato = Enamorus da lista): é o mesmo Pokémon
       if (!e && d[5]) d[5].forEach(function (a) { if (!e && byKey[canon(a)]) e = byKey[canon(a)]; });
-      if (e && !byKey[k]) byKey[k] = e;
+      // passa a usar o nome da lista (ex.: "Calyrex-Ice-Rider" vira "Calyrex-Ice")
+      if (e && !byKey[k]) { byKey[k] = e; e.name = d[0]; e.key = k; }
       if (!e) {
         // nome do board sem a forma padrão (ex.: "Urshifu-Single-Strike" -> Urshifu)
         e = { name: d[0], key: k, pts: null, flag: opts.defaultFlag || 0 };
