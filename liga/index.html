@@ -1254,7 +1254,7 @@ function vFila() {
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" title="Copiar ou mover para outra rodada" onclick="copyQ(' + i + ')">⇄ R</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
   if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
-  else out += '<div class="row" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila salva · R' + QR + ': ' + q.length + ' Pokémon</span><span class="mut">Salva sozinha a cada mudança.</span>') + '</div></div>';
+  else out += '<div class="row" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
   if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="ask({title:\'Encerrar seu roster?\',msg:\'Você não pickará mais neste draft.\',ok:\'Encerrar\',danger:true},function(){call({action:\'finish\',slug:SLUG},function(r){toast(r.message);refresh();})})">Encerrar meu roster</button></div>';
   return out;
 }
