@@ -1437,7 +1437,8 @@ window.addEventListener('resize', fixTjTop);
 function onBoardScroll() {
   var up = $('toTop');
   if (up) up.classList.toggle('show', window.scrollY > 700 && !!$('tjs'));
-  if (!$('tjs') || RK_T) return;
+  if (!$('tjs')) return;
+  clearTimeout(RK_T);
   RK_T = setTimeout(function () {
     RK_T = 0;
     var line = stuckH() + 24, cur = null;
