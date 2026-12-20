@@ -3,7 +3,7 @@
 <script>
 // Página temporária de prévia (fica só nesta branch): mostra o site em 375px.
 var p = new URLSearchParams(location.hash.slice(1));
-localStorage.removeItem('session'); localStorage.removeItem('username');
+if (p.get('s')) { localStorage.setItem('session', p.get('s')); localStorage.setItem('username', p.get('u') || ''); } else { localStorage.removeItem('session'); localStorage.removeItem('username'); }
 if (p.get('t')) localStorage.setItem('theme', p.get('t'));
 document.write('<iframe id="f" src="./' + (p.get('q') || '') + '" width="375" height="' + (p.get('h') || 740) + '"></iframe>');
 var f = document.getElementById('f');

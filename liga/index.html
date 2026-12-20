@@ -405,6 +405,7 @@
 <div class="tabbar"><nav id="tabs"></nav></div>
 <main id="main"><div class="card">Carregando…</div></main>
 <div id="toast"></div>
+<button id="toTop" class="totop" title="Voltar ao topo" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })">↑ Topo</button>
 <div id="fx"></div>
 <div id="dlg" class="dlgw" onmousedown="if(event.target===this)dlgClose(false)"></div>
 
@@ -1173,11 +1174,12 @@ function render() {
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
   document.body.className = document.body.className.replace(/\btab-\w+/g, '').trim() + ' tab-' + tab;
+  var tsl = $('tjs') ? $('tjs').scrollLeft : 0;
   setMain(topBanner() + fn());
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
   tickCd();
-  if (tab === 'board') { fixTjTop(); onBoardScroll(); }
+  secNav(); if ($('tjs')) $('tjs').scrollLeft = tsl; fixTjTop(); onBoardScroll();
   if (tab === 'board' && $('q')) $('q').value = search;
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
@@ -1340,7 +1342,7 @@ function vBoard() {
   if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
   var out = (myTurn() ? '<div class="card pickme bpick"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
-  return out + '<div id="boardList">' + boardHtml() + '</div><button id="toTop" class="totop" title="Voltar ao topo" onclick="window.scrollTo({ top: 0, behavior: \'smooth\' })">↑ Topo</button>';
+  return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
 function drawBoard() { var b = $('boardList'), t = $('tjs'), sl = t ? t.scrollLeft : 0; keepView(b, function () { b.innerHTML = boardHtml(); }); if ($('tjs')) $('tjs').scrollLeft = sl; fixTjTop(); onBoardScroll(); }
 function boardHtml() {
@@ -1357,8 +1359,8 @@ function boardHtml() {
     });
     if (!items.length) return;
     var rid = 'rk-' + norm(rk);
-    jump.push('<button data-r="' + rid + '" title="' + h(rk) + '" onclick="jumpRank(\'' + rid + '\')">' + h(rankShort(rk)) + '<small>' + items.length + '</small></button>');
-    body += '<div class="rank" id="' + rid + '">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
+    jump.push(jumpBtn(rid, rankShort(rk), items.length, rk));
+    body += '<div class="rank" data-sec id="' + rid + '">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
     items.forEach(function (m) {
       var why = reason(m), btn = '', mine = V.me && m.owner === V.me.coach;
       if (V.me && !m.owner && !m.banned) {
@@ -1373,7 +1375,7 @@ function boardHtml() {
     body += '</div>';
   });
   if (!body) return top + '<div class="card mut">Nada encontrado.</div>';
-  var bar = jump.length > 1 ? '<div class="tjump" id="tjump"><span class="mut">Ir para</span><div class="tjs" id="tjs">' + jump.join('') + '</div></div>' : '';
+  var bar = jumpBar(jump);
   return top + bar + body;
 }
 // Atalhos do board: "RANK B - 12" vira "12", "20 pts" vira "20", "BANIDOS" vira "Ban".
@@ -1382,6 +1384,28 @@ function rankShort(rk) {
   if (m) return m[1];
   if (/^ban/i.test(t)) return 'Ban';
   return t.length > 8 ? t.slice(0, 7) + '…' : t;
+}
+// Barra de atalhos presa no topo: usada no Board (tiers), em Times (um por time) e no Admin (seções).
+function jumpBtn(id, label, n, title) { return '<button data-r="' + id + '" title="' + h(title || label) + '" onclick="jumpRank(\'' + id + '\')">' + h(label) + (n != null ? '<small>' + n + '</small>' : '') + '</button>'; }
+function jumpBar(btns) { return btns.length > 1 ? '<div class="tjump" id="tjump"><span class="mut">Ir para</span><div class="tjs" id="tjs">' + btns.join('') + '</div></div>' : ''; }
+var SEC_SHORT = { 'Registrar pick por um coach': 'Registrar pick', 'Nome da liga': 'Nome', 'Configuração': 'Config.', 'Contas sem time': 'Sem time', 'Admins da liga': 'Admins', 'Ordem do draft': 'Ordem', 'Link da liga': 'Link', 'Esta liga ainda não tem times': 'Começo' };
+// Times e Admin: monta a barra a partir dos cartões que já estão na tela.
+function secNav() {
+  var cards = [], btns = [];
+  if (tab === 'times') cards = document.querySelectorAll('#main .tgrid > .card');
+  else if (tab === 'host') cards = document.querySelectorAll('#main > .card');
+  else return;
+  Array.prototype.forEach.call(cards, function (c, i) {
+    var b = c.querySelector('b'); if (!b) return;
+    var t = b.textContent.trim(), id = 'sec-' + i;
+    t = t.replace(/\s*\(\d+\)$/, '');
+    c.id = id; c.setAttribute('data-sec', '');
+    btns.push(jumpBtn(id, SEC_SHORT[t] || t, null, t));
+  });
+  var bar = jumpBar(btns); if (!bar) return;
+  var first = document.querySelector('#main [data-sec]'), host = tab === 'times' ? first.parentNode : first;
+  host.insertAdjacentHTML('beforebegin', bar);
+  fixTjTop();
 }
 // Altura do que fica preso no topo (cabeçalho, abas e a barra de atalhos).
 function stuckH() {
@@ -1412,13 +1436,13 @@ function fixTjTop() {
 window.addEventListener('resize', fixTjTop);
 function onBoardScroll() {
   var up = $('toTop');
-  if (up) up.classList.toggle('show', tab === 'board' && window.scrollY > 700);
-  if (tab !== 'board' || !$('tjs') || RK_T) return;
+  if (up) up.classList.toggle('show', window.scrollY > 700 && !!$('tjs'));
+  if (!$('tjs') || RK_T) return;
   RK_T = setTimeout(function () {
     RK_T = 0;
     var line = stuckH() + 24, cur = null;
-    Array.prototype.forEach.call(document.querySelectorAll('#boardList .rank'), function (r) { if (r.getBoundingClientRect().top <= line) cur = r.id; });
-    var first = document.querySelector('#boardList .rank');
+    Array.prototype.forEach.call(document.querySelectorAll('#main [data-sec]'), function (r) { if (r.getBoundingClientRect().top <= line) cur = r.id; });
+    var first = document.querySelector('#main [data-sec]');
     markRank(cur || (first && first.id));
   }, 80);
 }
