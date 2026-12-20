@@ -1408,16 +1408,16 @@ function secNav() {
   fixTjTop();
 }
 // Altura do que fica preso no topo (cabeçalho, abas e a barra de atalhos).
+// Onde termina o que fica preso no topo depois de rolar (abas + barra de atalhos).
 function stuckH() {
   var tb = document.querySelector('.tabbar'), tj = $('tjump'), y = 0;
-  if (tb) y = tb.getBoundingClientRect().bottom;
-  if (tj) y = Math.max(y, tj.getBoundingClientRect().bottom);
+  if (tb) y = (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight;
+  if (tj) y += tj.offsetHeight;
   return y;
 }
 function jumpRank(id) {
   var el = $(id); if (!el) return;
-  var tb = document.querySelector('.tabbar'), tj = $('tjump');
-  var off = (tb ? tb.getBoundingClientRect().bottom : 0) + (tj ? tj.offsetHeight : 0) + 8;
+  var off = stuckH() + 8;
   window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - off, behavior: 'smooth' });
   markRank(id);
 }
@@ -1441,7 +1441,7 @@ function onBoardScroll() {
   clearTimeout(RK_T);
   RK_T = setTimeout(function () {
     RK_T = 0;
-    var line = stuckH() + 24, cur = null;
+    var line = stuckH() + 40, cur = null;
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-sec]'), function (r) { if (r.getBoundingClientRect().top <= line) cur = r.id; });
     var first = document.querySelector('#main [data-sec]');
     markRank(cur || (first && first.id));
