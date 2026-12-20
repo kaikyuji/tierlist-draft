@@ -187,6 +187,25 @@
   .slot .sp2 { font:400 9px/1 var(--mono); color:var(--muted); }
   .slot.empty { background:transparent; border:1.5px dashed var(--dash); min-height:72px; }
   .tbar { height:4px; background:var(--sunk); margin-top:10px; } .tbar span { display:block; height:100%; background:var(--accent); }
+  /* histórico em grade: rodadas × coaches */
+  .hscroll { overflow-x:auto; border:1px solid var(--line); background:var(--card); }
+  .hg { display:grid; gap:0; min-width:max-content; }
+  .hg > div { border-right:1px solid var(--row); border-bottom:1px solid var(--row); }
+  .hg .hh { position:sticky; top:0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; background:var(--sunk); font:700 9.5px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.03em; text-align:center; overflow:hidden; }
+  .hg .hh span:last-child { max-width:96px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hg .hh.cur { background:var(--red-bg); color:var(--accent); }
+  .hg .rl { position:sticky; left:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:var(--sunk); font:800 15px/1 var(--hd); }
+  .hg .rl small { font:700 13px/1 var(--mono); color:var(--accent); }
+  .hc { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px 5px; min-height:96px; text-align:center; }
+  .hc .spr { flex:0 0 auto; width:48px; height:48px; background:transparent; border:0; } .hc .spr img { width:44px; height:44px; } .hc .spr img.sd { width:48px; height:48px; }
+  .hc .hn { font-weight:700; font-size:11.5px; line-height:1.15; max-width:96px; overflow-wrap:anywhere; }
+  .hc .hp { font:400 9.5px/1.2 var(--mono); color:var(--muted); }
+  .hc .no { position:absolute; top:3px; left:5px; font:700 9px/1 var(--mono); color:var(--faint); }
+  .hc.empty { background:repeating-linear-gradient(135deg, transparent 0 6px, var(--row) 6px 7px); }
+  .hc.now { background:var(--red-bg); box-shadow:inset 0 0 0 2px var(--accent); justify-content:center; font:700 10px/1.2 var(--mono); color:var(--accent); text-transform:uppercase; }
+  .hc.lt { box-shadow:inset 3px 0 0 var(--gold); }
+  .hc.pk { cursor:pointer; } .hc.pk:hover { background:var(--field); }
+  .hc .ha { display:flex; gap:3px; margin-top:4px; } .hc .ha button { padding:4px 5px; font-size:11px; }
   /* aba Draft em duas colunas em telas largas */
   @media (min-width:1000px) { .dgrid { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:14px; align-items:start; } }
   @media (max-width:640px) { .bgrid { grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; } .roster { grid-template-columns:repeat(4, 1fr); } }
@@ -962,7 +981,33 @@ function vTimes() {
 function editPick(n) { var m = prompt('Trocar o Pokémon do pick #' + n + ' por:'); if (!m) return; var ig = confirm('Ignorar as regras (teto, dex, banidos)? OK = ignorar, Cancelar = checar regras'); host('editPick', { n: n, mon: m, ignoreRules: ig }); }
 function movePick(n) { var c = prompt('Passar o pick #' + n + ' para qual coach? (' + V.coaches.map(function (x) { return x.name; }).join(', ') + ')'); if (c) host('movePick', { n: n, coach: c }); }
 function removePick(n) { if (confirm('Remover o pick #' + n + '? O coach ganha um pick atrasado para repor.')) host('removePick', { n: n }); }
-function vHist() { return (V.isHost ? '<div class="card mut">Admin: ✏️ troca o Pokémon, 🔀 passa para outro coach, 🗑️ remove o pick.</div>' : '') + '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>'; }
+var HVIEW = 'grade', HSEL = null;
+function vHist() {
+  var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
+    '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
+    (V.isHost ? '<p class="mut" style="margin:8px 0 0">Admin: ' + (HVIEW === 'grade' ? 'toque num pick para ' : '') + '✏️ trocar o Pokémon, 🔀 passar para outro coach, 🗑️ remover.</p>' : '') + '</div>';
+  if (HVIEW === 'lista' || !V.coaches.length) return out + '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>';
+  var order = V.coaches.map(function (c) { return c.name; }), n = order.length, cell = {}, late = [], maxR = 0;
+  V.picks.forEach(function (p) { if (p.round) { cell[p.round + '|' + p.coach] = p; if (p.round > maxR) maxR = p.round; } else late.push(p); });
+  var rounds = V.status === 'finished' ? Math.max(maxR, 1) : Math.min(V.cfg.max, Math.max(maxR, V.round || 1) + 1);
+  var g = '<div class="hscroll"><div class="hg" style="grid-template-columns:52px repeat(' + n + ', 108px)"><div class="hh" style="left:0;z-index:2">R</div>';
+  order.forEach(function (c) { var ac = ACC[c]; g += '<div class="hh' + (c === V.current ? ' cur' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span title="' + h(c) + '">' + h(c) + '</span></div>'; });
+  for (var r = 1; r <= rounds; r++) {
+    g += '<div class="rl">' + r + '<small>' + (r % 2 ? '→' : '←') + '</small></div>';
+    order.forEach(function (c, i) {
+      var p = cell[r + '|' + c], slot = (r - 1) * n + (r % 2 ? i : n - 1 - i) + 1;
+      if (p) {
+        var b = findMon(p.mon) || {}, sel = V.isHost && HSEL === p.n;
+        g += '<div class="hc pk' + (p.how === 'host' ? ' lt' : '') + '" title="' + h('#' + p.n + ' · ' + p.mon + ' · ' + p.pts + ' pts · ' + c) + '"' + (V.isHost ? ' onclick="HSEL=HSEL===' + p.n + '?null:' + p.n + ';render()"' : '') + '><span class="no">' + slot + '</span>' + img(b) + '<span class="hn">' + h(p.mon) + '</span><span class="hp">' + p.pts + ' pts</span>' +
+          (sel ? '<div class="ha"><button class="g" title="Trocar o Pokémon" onclick="event.stopPropagation();editPick(' + p.n + ')">✏️</button><button class="g" title="Passar para outro coach" onclick="event.stopPropagation();movePick(' + p.n + ')">🔀</button><button class="g" title="Remover o pick" onclick="event.stopPropagation();removePick(' + p.n + ')">🗑️</button></div>' : '') + '</div>';
+      } else if (V.status !== 'finished' && r === V.round && c === V.current) g += '<div class="hc now"><span class="no">' + slot + '</span>na vez</div>';
+      else g += '<div class="hc empty"><span class="no">' + slot + '</span></div>';
+    });
+  }
+  out += g + '</div></div>';
+  if (late.length) out += '<div class="card" style="margin-top:14px"><b>Picks atrasados</b>' + late.map(pickLine).join('') + '</div>';
+  return out;
+}
 function vHost() {
   var opts = V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
   var out = '<div class="card"><b>Controle</b><div class="row wrap" style="margin-top:8px">' +
