@@ -100,6 +100,40 @@
   .lg:hover::before { opacity:1; } .lg:hover .nm { color:var(--gold); }
   ::selection { background:var(--gold); color:var(--ink); }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  /* montador de board */
+  .stats { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+  .stat { display:flex; flex-direction:column; align-items:flex-start; background:var(--ink); border:2px solid var(--edge2); border-radius:6px; padding:6px 12px; color:var(--mut); font-size:13px; min-width:96px; box-shadow:0 3px 0 rgba(0,0,0,.4); }
+  .stat span { font-size:24px; color:var(--txt); line-height:1.1; }
+  .stat.ok span { color:var(--ok); } .stat.pend span { color:var(--gold); } .stat.bad span { color:#ff8a72; }
+  .stat:hover { border-color:var(--edge); } .stat.on { border-color:var(--gold); background:#26305e; }
+  .spread { display:flex; align-items:flex-end; gap:2px; height:44px; padding:0 6px; flex:1; min-width:120px; }
+  .spread span { flex:1; max-width:16px; background:var(--gold); border:1px solid var(--ink); }
+  .warn { color:#ffe29a; background:rgba(232,169,59,.15); border:2px solid rgba(232,169,59,.5); border-radius:6px; padding:8px 10px; margin:10px 0 0; font-size:14px; }
+  .rung { display:inline-flex; align-items:center; gap:2px; font-family:var(--px); font-size:16px; background:var(--ink); border:2px solid var(--gold2); color:var(--gold); border-radius:6px; padding:2px 4px 2px 10px; }
+  .rung button { background:none; border:0; color:var(--mut); font-size:16px; padding:0 4px; } .rung button:hover { color:#ff8a72; }
+  .seg { display:inline-flex; border:2px solid var(--edge2); border-radius:6px; overflow:hidden; }
+  .seg button { background:var(--win2); color:var(--mut); border:0; padding:6px 14px; } .seg button.on { background:var(--gold); color:var(--ink); } .seg button:hover:not(.on) { color:var(--txt); background:#2b3d7a; }
+  .tier .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+  .mchip { display:inline-flex; align-items:center; gap:6px; background:var(--ink); border:2px solid var(--edge2); color:var(--txt); border-radius:6px; padding:2px 10px 2px 2px; font-family:inherit; font-size:13px; user-select:none; -webkit-user-select:none; }
+  .mchip .spr { flex-basis:32px; width:32px; height:32px; border-width:1px; border-radius:4px; } .mchip .spr img { width:30px; height:30px; } .mchip .spr img.sd { width:32px; height:32px; }
+  .mchip:hover { border-color:var(--edge); background:#16224e; }
+  .mchip.sel { border-color:var(--gold); background:#4a3a10; box-shadow:0 0 0 2px rgba(255,215,94,.35); }
+  .mchip.custom span { color:#ffe6a8; }
+  .tbl { overflow-x:auto; }
+  .tr { display:grid; grid-template-columns:28px 50px minmax(120px,1.4fr) 1.2fr 50px 40px 100px 80px; gap:8px; align-items:center; padding:4px 6px; border-radius:6px; border:2px solid transparent; cursor:pointer; user-select:none; -webkit-user-select:none; }
+  .tr:hover { background:rgba(255,215,94,.08); border-color:rgba(255,215,94,.35); }
+  .tr.sel { background:rgba(255,215,94,.16); border-color:var(--gold); }
+  .tr.th { cursor:default; font-family:var(--px); color:var(--mut); font-size:14px; } .tr.th:hover { background:none; border-color:transparent; }
+  .tr .nm { font-weight:600; }
+  .ty { display:inline-block; font-size:11px; padding:1px 6px; margin:1px 3px 1px 0; border-radius:3px; color:#fff; font-weight:700; text-shadow:1px 1px 0 rgba(0,0,0,.5); background:#777; }
+  .t-Normal{background:#9a9a7a}.t-Fire{background:#e0702f}.t-Water{background:#4f7fe0}.t-Electric{background:#d8b51e}.t-Grass{background:#5fae3f}.t-Ice{background:#6cc6c6}.t-Fighting{background:#b03a2e}.t-Poison{background:#9442a0}.t-Ground{background:#c9a24f}.t-Flying{background:#8f7fe6}.t-Psychic{background:#e8577f}.t-Bug{background:#93a51e}.t-Rock{background:#a8913a}.t-Ghost{background:#6a55a0}.t-Dragon{background:#6a3cf0}.t-Dark{background:#6a5444}.t-Steel{background:#9a9ab8}.t-Fairy{background:#e08ac0}
+  .ptsIn { width:70px; padding:4px 6px; }
+  .bar { position:fixed; left:0; right:0; margin:0 auto; width:fit-content; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:8; display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:min(880px,calc(100vw - 16px)); padding:10px 14px;
+    background:linear-gradient(180deg,#2a3c80,#1a2860); border:3px solid var(--gold); border-radius:10px; box-shadow:inset 0 0 0 2px var(--gold2), 0 6px 0 var(--ink), 0 10px 30px rgba(0,0,0,.5); }
+  .bar b { color:var(--gold); }
+  #bList { padding-bottom:110px; }
+  body.wide main, body.wide .hwrap { max-width:1240px; }
+  @media (max-width:640px) { .tr { grid-template-columns:26px 50px 1fr 84px 66px; } .hm { display:none; } }
 </style>
 </head>
 <body>
@@ -110,10 +144,11 @@
 <main id="main"><div class="card">Carregando…</div></main>
 <div id="toast"></div>
 
+<script src="builder.js"></script>
 <script>
 var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api';
 var P = new URLSearchParams(location.search);
-var SLUG = P.get('l'), HOST = P.get('host');
+var SLUG = P.get('l'), HOST = P.get('host'), FMT = P.get('f');
 if (SLUG && HOST) { localStorage.setItem('hostKey:' + SLUG, HOST); history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG)); }
 if (SLUG) HOST = localStorage.getItem('hostKey:' + SLUG);
 var SESSION = localStorage.getItem('session'), USERNAME = localStorage.getItem('username');
@@ -178,24 +213,34 @@ function doAuth(kind) {
     BOARD = null; route();
   });
 }
-function route() { if (!SLUG) home(); else { $('main').innerHTML = '<div class="card">Carregando…</div>'; load(true); } }
+function route() { if (FMT) formatPage(FMT); else if (!SLUG) home(); else { $('main').innerHTML = '<div class="card">Carregando…</div>'; load(true); } }
 function base() { return location.origin + location.pathname; }
 function leagueUrl(extra) { return base() + '?l=' + encodeURIComponent(SLUG) + (extra || ''); }
 
 // =============== página inicial ===============
+var FORMATS = null;
 function home() {
+  document.body.classList.remove('wide');
   $('tabs').innerHTML = '';
   document.title = 'Draft League'; $('title').textContent = 'Draft League';
-  var out = '<div class="card"><h2>Ligas de draft</h2><p class="mut">Draft com snake, teto de pontos, fila privada de picks automáticos e painel do admin. O papo continua no grupo do WhatsApp.</p><button class="b" onclick="newLeague()">+ Criar uma liga</button></div>';
+  var out = '<div class="card"><h2>Ligas de draft</h2><p class="mut">Escolha um formato (o board com os preços), chame a galera pelo link e o draft roda aqui: snake, teto de pontos, fila automática e painel do admin.</p><div class="row wrap"><button class="b" onclick="newLeague()">+ Criar uma liga</button><button class="g" onclick="openFormat(\'new\')">+ Criar um formato</button></div></div>';
   if (SESSION) out += '<div class="card"><h2>Minhas ligas</h2><div id="ml" class="mut">Carregando…</div></div>';
+  out += '<div class="card"><h2>Formatos</h2><p class="mut">Um formato é um board: quais Pokémon entram, quanto custa cada um e quem é banido. Use um pronto, duplique e ajuste, ou monte o seu.</p><div id="fl" class="mut">Carregando…</div></div>';
   out += '<div class="card"><h2>Todas as ligas</h2><div id="ll" class="mut">Carregando…</div></div>';
   $('main').innerHTML = out;
   if (SESSION) api({ action: 'me' }).then(function (r) {
     $('ml').innerHTML = r.leagues.length ? r.leagues.map(function (l) { return '<a class="lg mon" href="?l=' + encodeURIComponent(l.slug) + '"><span class="sp nm">' + h(l.name) + '</span>' + (l.coach ? '<span class="pill">' + h(l.coach) + '</span>' : '') + (l.host ? ' <span class="pill red">admin</span>' : '') + (!l.coach && !l.host ? ' <span class="pill yel">aguardando</span>' : '') + '</a>'; }).join('') : 'Você ainda não está em nenhuma liga. Abra o link que o admin mandou no grupo.';
     $('ml').className = '';
   }, function (e) { $('ml').textContent = e.message; });
+  api({ action: 'formats' }).then(function (r) {
+    FORMATS = r.formats;
+    $('fl').innerHTML = r.formats.length ? r.formats.map(function (f) {
+      return '<a class="lg mon" href="?f=' + encodeURIComponent(f.id) + '"><div class="sp"><div class="nm">' + h(f.name) + '</div><div class="mut">' + (f.owner ? 'por @' + h(f.owner) : 'formato da casa') + ' · ' + (f.priced || 0) + ' com preço · ' + (f.banned || 0) + ' banidos</div></div>' + (f.owner && f.owner === USERNAME ? '<span class="pill green">seu</span>' : '') + '</a>';
+    }).join('') : 'Nenhum formato ainda.';
+    $('fl').className = '';
+  }, function (e) { $('fl').textContent = e.message; });
   api({ action: 'list' }).then(function (r) {
-    var st = { setup: 'não começou', running: 'rolando', paused: 'pausado', finished: 'terminou' };
+    var st = { setup: 'esperando coaches', running: 'rolando', paused: 'pausado', finished: 'terminou' };
     $('ll').innerHTML = r.leagues.length ? r.leagues.map(function (l) {
       return '<a class="lg mon" href="?l=' + encodeURIComponent(l.slug) + '"><div class="sp"><div class="nm">' + h(l.name) + '</div><div class="mut">' + h(l.format || '') + ' · ' + l.coaches + ' coaches</div></div><span class="pill">' + h(st[l.status] || l.status) + '</span></a>';
     }).join('') : 'Nenhuma liga ainda.';
@@ -203,46 +248,76 @@ function home() {
   }, function (e) { $('ll').textContent = 'Erro: ' + e.message; });
 }
 
-function newLeague() {
-  if (!SESSION) { authScreen('Entre ou crie uma conta para criar uma liga. Você vira o admin dela.'); return; }
-  $('main').innerHTML = '<div class="card"><h2>Nova liga</h2>' +
-    '<label class="f">Nome da liga</label><input id="nName" style="width:100%" placeholder="Ex.: Liga dos Amigos S1">' +
-    '<label class="f">Formato</label><input id="nFmt" style="width:100%" placeholder="Ex.: National Dex, Gen 9 OU, Ubers…">' +
-    '<div class="row wrap"><div><label class="f">Teto de pontos</label><input id="nCap" type="number" value="110" style="width:90px"></div>' +
-    '<div><label class="f">Mín. Pokémon</label><input id="nMin" type="number" value="8" style="width:80px"></div>' +
-    '<div><label class="f">Máx. Pokémon</label><input id="nMax" type="number" value="12" style="width:80px"></div>' +
-    '<div><label class="f">Timer por pick (min, 0 = sem)</label><input id="nTimer" type="number" value="0" style="width:110px"></div></div>' +
-    '<label class="f">Coaches (um por linha, na ordem do draft)</label><textarea id="nCoaches" placeholder="Ash\nMisty\nBrock"></textarea>' +
-    '<label class="row mut"><input type="checkbox" id="nShuffle"> Sortear a ordem</label>' +
-    '<label class="f">Board: cabeçalho de preço e os nomes embaixo (ou linhas "Nome, pontos")</label>' +
-    '<textarea id="nBoard" style="min-height:220px" placeholder="BANNED\nArceus\nRANK S - 18\nGreat Tusk\nKingambit\nRANK A - 15\nCorviknight\n…"></textarea>' +
-    '<div class="row wrap"><span class="mut sp">Ou importe de uma planilha Google pública com as abas DRAFT e TIMES:</span><input id="nSheet" class="sp" placeholder="link da planilha"><button class="g" onclick="fromSheet()">Importar</button></div>' +
-    '<label class="row mut" style="margin-top:8px"><input type="checkbox" id="nPaused" checked> Criar pausada (você inicia pelo painel do host)</label>' +
-    '<div class="row" style="margin-top:12px"><button class="b" onclick="createLeague()">Criar liga</button><button class="g" onclick="home()">Cancelar</button></div></div>';
+// =============== formatos ===============
+function openFormat(id) { location.href = base() + '?f=' + encodeURIComponent(id); }
+function formatPage(id) {
+  document.title = 'Formato · Draft League'; $('title').textContent = 'Formato';
+  B_close = function () { location.href = base(); };
+  if (id === 'new') {
+    if (!SESSION) { authScreen('Entre ou crie uma conta para criar um formato.'); return; }
+    openBuilder({ title: 'Novo formato', askName: true, items: [], ladder: null, defaultFlag: 0, subtitle: 'Todos os Pokémon começam sem preço. Selecione e defina o preço, bana ou tire do board.', onSave: saveFormat(null) });
+    return;
+  }
+  $('main').innerHTML = '<div class="card">Carregando…</div>';
+  api({ action: 'format', id: id }).then(function (F) {
+    var dupBtn = '<button class="g" onclick="dupFormat()">📄 Duplicar e editar</button>';
+    var useBtn = '<button class="g" onclick="newLeague(\'' + js(F.id) + '\')">🏆 Criar liga com este formato</button>';
+    FORMAT_CUR = F;
+    openBuilder({ title: F.name, name: F.name, askName: F.canEdit, items: F.items, ladder: F.ladder, defaultFlag: 0, canEdit: F.canEdit,
+      subtitle: (F.owner ? 'por @' + h(F.owner) : 'formato da casa') + (F.canEdit ? '' : ' · só o dono edita. Duplique para ter o seu.') + '<div class="row wrap" style="margin-top:8px">' + useBtn + dupBtn + (F.canEdit ? '<button class="g" onclick="delFormat()">🗑️ Apagar</button>' : '') + '</div>',
+      onSave: saveFormat(F.id) });
+  }, function (e) { $('main').innerHTML = '<div class="card">' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
-var SHEET = null;
-function fromSheet() {
-  call({ action: 'parseSheet', url: $('nSheet').value }, function (r) {
-    SHEET = r;
-    var byRank = {}, order = [];
-    r.items.forEach(function (it) { var k = it.banned ? 'BANNED' : it.rank; if (!byRank[k]) { byRank[k] = []; order.push(k); } byRank[k].push(it.name); });
-    $('nBoard').value = order.map(function (k) { return k + '\n' + byRank[k].join('\n'); }).join('\n');
-    if (r.coaches.length) $('nCoaches').value = r.coaches.join('\n');
-    toast('Importado: ' + r.items.length + ' Pokémon, ' + r.coaches.length + ' coaches.');
-  });
+var FORMAT_CUR = null;
+function saveFormat(id) {
+  return function (items, ladder, name) {
+    if (!SESSION) { authScreen('Entre para salvar o formato.'); return; }
+    if (!String(name || '').trim()) { toast('Dê um nome ao formato.'); if ($('bName')) $('bName').focus(); return; }
+    call({ action: 'saveFormat', id: id, name: name, items: items, ladder: ladder, basedOn: FORMAT_CUR && !id ? FORMAT_CUR.id : null }, function (r) {
+      B.dirty = false; toast(r.message);
+      if (!id) setTimeout(function () { openFormat(r.id); }, 600);
+    });
+  };
+}
+function dupFormat() {
+  if (!SESSION) { authScreen('Entre para duplicar o formato.'); return; }
+  var items = builderItems(), ladder = B.ladder;
+  B.opts = { title: 'Cópia de ' + FORMAT_CUR.name, askName: true, defaultFlag: 0, onSave: saveFormat(null), subtitle: 'Ajuste o que quiser e salve. O formato original não muda.' };
+  B.name = 'Cópia de ' + FORMAT_CUR.name; B.dirty = true;
+  drawBuilder();
+}
+function delFormat() {
+  if (!confirm('Apagar o formato "' + FORMAT_CUR.name + '"? Ligas já criadas com ele não mudam.')) return;
+  call({ action: 'deleteFormat', id: FORMAT_CUR.id }, function () { location.href = base(); });
+}
+
+function newLeague(fid) {
+  if (!SESSION) { authScreen('Entre ou crie uma conta para criar uma liga. Você vira o admin dela.'); return; }
+  if (FMT) { location.href = base() + '?nova=' + encodeURIComponent(fid || ''); return; }
+  $('tabs').innerHTML = '';
+  $('main').innerHTML = '<div class="card">Carregando formatos…</div>';
+  api({ action: 'formats' }).then(function (r) {
+    FORMATS = r.formats;
+    var opts = r.formats.filter(function (f) { return f.priced; }).map(function (f) { return '<option value="' + h(f.id) + '"' + (f.id === fid ? ' selected' : '') + '>' + h(f.name) + (f.owner ? ' (@' + h(f.owner) + ')' : '') + ' · ' + f.priced + ' Pokémon</option>'; }).join('');
+    $('main').innerHTML = '<div class="card"><h2>Nova liga</h2>' +
+      '<label class="f">Nome da liga</label><input id="nName" style="width:100%" placeholder="Ex.: Liga dos Amigos S1">' +
+      '<label class="f">Formato (o board da liga)</label><div class="row wrap"><select id="nFmt" class="sp">' + (opts || '<option value="">Nenhum formato ainda</option>') + '</select><button class="g" onclick="var v=$(\'nFmt\').value;if(v)openFormat(v)">Ver</button><button class="g" onclick="openFormat(\'new\')">+ Criar formato</button></div>' +
+      '<p class="mut">A liga leva uma cópia do board. Dá para ajustar depois no Admin sem mexer no formato.</p>' +
+      '<div class="row wrap"><div><label class="f">Teto de pontos</label><input id="nCap" type="number" value="110" style="width:100px"></div>' +
+      '<div><label class="f">Mín. de Pokémon</label><input id="nMin" type="number" value="8" style="width:90px"></div>' +
+      '<div><label class="f">Máx. de Pokémon</label><input id="nMax" type="number" value="12" style="width:90px"></div>' +
+      '<div><label class="f">Tempo por pick</label><select id="nTimer"><option value="0">Sem limite</option><option value="60">1 hora</option><option value="180">3 horas</option><option value="360">6 horas</option><option value="720">12 horas</option><option value="1440">24 horas</option></select></div></div>' +
+      '<p class="mut">Draft snake. Depois de criar, você manda o link no grupo e cada um entra com a própria conta. Quando todo mundo entrar, você sorteia a ordem e começa.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="b" onclick="createLeague()">Criar liga</button><button class="g" onclick="home()">Cancelar</button></div></div>';
+  }, function (e) { toast(e.message); });
 }
 function createLeague() {
-  var body = { action: 'create', name: $('nName').value, format: $('nFmt').value,
-    cfg: { cap: $('nCap').value, min: $('nMin').value, max: $('nMax').value, timerMin: $('nTimer').value },
-    coaches: $('nCoaches').value.split('\n'), boardText: $('nBoard').value, shuffle: $('nShuffle').checked, startPaused: $('nPaused').checked };
-  if (SHEET && SHEET.rosters && !body.shuffle) body.rosters = SHEET.rosters;
-  call(body, function (r) {
-    var url = base() + '?l=' + encodeURIComponent(r.slug);
-    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p>Mande este link no grupo. Cada coach cria uma conta (usuário + senha) e abre o link. Na aba Admin você coloca cada um no seu time:</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
-      '<p class="mut">Você é o admin da liga pela sua conta, em qualquer aparelho.</p>' +
-      (r.dupes.length ? '<p class="mut">Repetidos ignorados no board: ' + h(r.dupes.join(', ')) + '</p>' : '') +
-      '<button class="b" onclick="location.href=\'' + js(url) + '\'">Abrir a liga</button></div>';
-  });
+  var sel = $('nFmt'), fid = sel.value;
+  if (!fid) { toast('Escolha ou crie um formato primeiro.'); return; }
+  var fname = sel.options[sel.selectedIndex].text.replace(/ \(@.*$| · \d+ Pokémon$/g, '');
+  var body = { action: 'create', name: $('nName').value, formatId: fid, format: fname, coaches: [],
+    cfg: { cap: $('nCap').value, min: $('nMin').value, max: $('nMax').value, timerMin: $('nTimer').value } };
+  call(body, function (r) { location.href = base() + '?l=' + encodeURIComponent(r.slug) + '&novo=1'; });
 }
 
 // =============== página da liga ===============
@@ -281,9 +356,10 @@ function reason(m) {
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
 function render() {
+  document.body.classList.remove('wide');
   document.title = V.name + ' · Draft';
   $('title').textContent = V.name;
-  var tabs = [['draft', 'Draft'], ['board', 'Board']];
+  var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft'], ['board', 'Board']];
   if (V.me) tabs.push(['fila', 'Minha fila' + (q && q.length ? ' (' + q.length + ')' : '')]);
   tabs.push(['times', 'Times'], ['hist', 'Histórico']);
   if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
@@ -304,7 +380,38 @@ function countdown() {
   var m = Math.floor(ms / 60000), hh = Math.floor(m / 60);
   return (hh ? hh + 'h ' : '') + (m % 60) + 'min restantes';
 }
+function vSetup() {
+  var out = '<div class="card"><div class="mut">' + h(V.format || '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon · snake</div><div class="big">Esperando os coaches</div>' +
+    '<p class="mut">Manda o link no grupo. Cada um entra com a própria conta e já vira coach.</p>' +
+    '<div class="row wrap"><button class="b" onclick="copyInvite()">📋 Copiar convite</button>' + (V.me ? '<span class="pill green">Você está dentro como ' + h(V.me.coach) + '</span>' : '') + '</div></div>';
+  if (!V.me) out += loginCard();
+  out += '<div class="card"><b>Coaches (' + V.coaches.length + ')</b>' + (V.coaches.length ? V.coaches.map(function (c, i) {
+    var l = (V.links || {})[c.name] || {};
+    return '<div class="mon"><span class="sp">' + (i + 1) + '. ' + h(c.name) + (V.isHost ? (l.user ? ' <span class="pill green">@' + h(l.user) + '</span>' : ' <span class="pill yel">sem conta</span>') : '') + '</span>' +
+      (V.isHost ? '<button class="g" onclick="if(confirm(\'Tirar ' + js(c.name) + ' da liga?\'))host(\'removeCoach\',{coach:\'' + js(c.name) + '\'})">Tirar</button>' : '') + '</div>';
+  }).join('') : '<p class="mut">Ninguém ainda.</p>') + (V.me ? '<button class="g" style="margin-top:8px" onclick="if(confirm(\'Sair da liga?\'))call({action:\'leave\',slug:SLUG},function(r){toast(r.message);refresh();})">Sair da liga</button>' : '') + '</div>';
+  if (V.isHost) out += startCard();
+  return out;
+}
+function startCard() {
+  return '<div class="card now"><b>Começar o draft</b><p class="mut">A ordem abaixo é a da rodada 1 (snake). Mude a ordem trocando as linhas, ou deixe sortear.</p>' +
+    '<textarea id="stOrd" style="min-height:120px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea>' +
+    '<label class="row mut" style="margin:8px 0"><input type="checkbox" id="stShuf" checked> Sortear a ordem</label>' +
+    '<div class="row wrap"><button class="b" onclick="startDraft()">🏁 Começar o draft</button><button class="g" onclick="var n=prompt(\'Nome da vaga (para quem ainda não tem conta):\');if(n)host(\'addSlot\',{coach:n})">+ Vaga sem conta</button></div></div>';
+}
+function startDraft() {
+  var shuf = $('stShuf').checked;
+  if (!confirm(shuf ? 'Sortear a ordem e começar o draft?' : 'Começar o draft nesta ordem?')) return;
+  host('start', { shuffle: shuf, order: $('stOrd').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) });
+}
+function copyInvite() {
+  var t = '🎲 *' + V.name + '*\nEntra na liga pelo link (cria sua conta, é só usuário e senha):\n' + leagueUrl();
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Convite copiado. Cole no grupo.'); }, function () { prompt('Copie:', t); });
+  else prompt('Copie:', t);
+}
+function joinLeague() { call({ action: 'join', slug: SLUG }, function (r) { toast(r.message, 5000); refresh(); }); }
 function vDraft() {
+  if (V.status === 'setup') return vSetup();
   var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: '🏁 Terminou' }[V.status] || V.status;
   var out = '<div class="card ' + (V.me && V.current === V.me.coach ? 'now' : '') + '">';
   out += '<div class="mut">' + h(V.format || '') + ' · ' + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
@@ -363,7 +470,8 @@ function cmdGo() {
 }
 function loginCard() {
   if (!SESSION) return '<div class="card"><b>Quer pickar?</b><p class="mut">Entre ou crie sua conta (só usuário e senha, uma vez só).</p><button class="b" onclick="authScreen()">Entrar / criar conta</button></div>';
-  var out = '<div class="card"><b>Você ainda não está nesta liga</b><p class="mut">Manda seu usuário pro admin no grupo. Ele te coloca no seu time e daí é só abrir o link.</p>' +
+  if (V.status === 'setup') return '<div class="card now"><b>Bora draftar?</b><p class="mut">Você entra como <b>' + h(USERNAME || '') + '</b>. O admin pode te renomear depois.</p><button class="b" onclick="joinLeague()">Entrar na liga</button></div>';
+  var out = '<div class="card"><b>Você ainda não está nesta liga</b><p class="mut">O draft já começou, então o admin te coloca na sua vaga. Manda seu usuário pra ele no grupo.</p>' +
     '<div class="row wrap"><span class="pill big-pill">@' + h(USERNAME || '') + '</span><button class="g" onclick="copyUser()">Copiar meu usuário</button></div></div>';
   if (!V.isHost) out += '<div class="card"><details><summary class="mut">Sou admin da liga</summary><div class="row wrap" style="margin-top:8px"><input id="lgH" type="password" placeholder="Senha de admin"><button class="g" onclick="hostLogin()">Virar admin</button></div></details></div>';
   return out;
@@ -479,12 +587,19 @@ function vHost() {
   }).join('') + '</div>';
   out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><input id="ah" placeholder="usuário"><button class="g" onclick="host(\'addHost\',{username:$(\'ah\').value})">Adicionar admin</button></div></div>';
   out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="if(confirm(\'Mudar a ordem do draft?\'))host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})">Salvar ordem</button></div>';
-  out += '<div class="card"><b>Board</b> <span class="mut">mudar preço, banir ou adicionar Pokémon</span><div class="row wrap" style="margin-top:8px"><input id="bm" placeholder="Pokémon" list="dlAll"><datalist id="dlAll">' + BOARD.map(function (m) { return '<option value="' + h(m.name) + '">'; }).join('') + '</datalist>' +
-    '<input id="bp" type="number" placeholder="pts" style="width:80px"><select id="br"><option value="">mesmo rank</option>' + RANKS.map(function (r) { return '<option>' + h(r) + '</option>'; }).join('') + '</select><label class="mut"><input type="checkbox" id="bb"> banido</label>' +
-    '<button class="g" onclick="host(\'editMon\',{name:$(\'bm\').value,pts:$(\'bp\').value,banned:$(\'bb\').checked,rank:$(\'br\').value})">Salvar</button></div></div>';
+  out += '<div class="card"><b>Board</b> <span class="mut">' + BOARD.filter(function (m) { return !m.banned; }).length + ' Pokémon com preço, ' + BOARD.filter(function (m) { return m.banned; }).length + ' banidos</span><div class="row wrap" style="margin-top:8px"><button class="b" onclick="editLeagueBoard()">🧩 Editar board no montador</button>' + (V.formatId ? '<button class="g" onclick="openFormat(\'' + js(V.formatId) + '\')">Ver formato de origem</button>' : '') + '</div><p class="mut">Mexer aqui muda só esta liga. Quem já foi draftado não pode sair do board.</p></div>';
   out += '<div class="card"><b>Link da liga</b> <span class="mut">(o mesmo para todo mundo)</span><textarea readonly style="min-height:50px">' + h(leagueUrl()) + '</textarea></div>';
   out += '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
   return out;
+}
+function editLeagueBoard() {
+  var items = BOARD.map(function (m) { return [m.name, m.banned ? null : m.pts, m.banned ? 1 : 0]; });
+  var ladder = []; BOARD.forEach(function (m) { if (!m.banned && ladder.indexOf(m.pts) < 0) ladder.push(m.pts); });
+  B_close = function () { tab = 'host'; render(); };
+  openBuilder({ title: 'Board de ' + V.name, items: items, ladder: ladder, defaultFlag: 2, subtitle: 'Pokémon fora da lista começam "fora do board". Selecione e dê um preço para incluir.',
+    onSave: function (its) {
+      call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'setBoard', args: { items: its } }, function (r) { toast(r.message, 5000); B.dirty = false; BOARD = null; tab = 'host'; refresh(); });
+    } });
 }
 function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) { toast(r.message || 'ok'); if (op === 'editMon') BOARD = null; refresh(); }); }
 function delLeague() {
@@ -504,7 +619,9 @@ function copySummary() {
 }
 
 userBar();
-if (!SLUG) home();
+if (FMT) formatPage(FMT);
+else if (P.has('nova')) newLeague(P.get('nova'));
+else if (!SLUG) home();
 else {
   load(true);
   setInterval(function () {
