@@ -255,6 +255,11 @@
   .sbn.paused { background:var(--gold-bg); border-color:var(--gold); color:var(--ink); }
   .sbn.paused b { color:var(--gold); }
   .cd { font-family:var(--mono); font-weight:700; }
+  .cdbox { margin-top:10px; padding:8px 12px; border:2px solid var(--ink); border-radius:10px; background:var(--card, transparent); }
+  .cdbox .cdclk { font-family:var(--mono); font-weight:800; font-size:28px; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+  .cdbox .cdsub { margin-top:2px; }
+  .cdbox.stop { border-color:var(--gold); }
+  .cdbox.over .cdclk { color:var(--accent); }
   @keyframes sbnPulse { 0%,100% { box-shadow:5px 5px 0 var(--ink); } 50% { box-shadow:5px 5px 0 var(--ink), 0 0 0 6px rgba(207,58,34,.25); } }
   @media (prefers-reduced-motion:reduce) { .sbn.mine { animation:none; } }
   .card.pickme { border:2px solid var(--accent); box-shadow:4px 4px 0 var(--accent); }
@@ -1219,20 +1224,42 @@ function timerOpen(t, cfg) {
   var w = timerWindow(cfg);
   return !w || windowStep(t, w).inside;
 }
+// Relógio da vez: tempo restante (H:MM:SS, só o tempo dentro da faixa, se houver) e o prazo por extenso.
+function cdInfo() {
+  if (!V || !V.deadline || V.status !== 'running') return null;
+  var nowS = V.now + (Date.now() - V._loaded);
+  if (V.deadline - nowS <= 0) return { over: true };
+  var win = timerWindow(V.cfg), left = win ? activeBetween(nowS, V.deadline, V.cfg) : V.deadline - nowS;
+  var sec = Math.ceil(left / 1000), two = function (n) { return ('0' + n).slice(-2); };
+  var clock = Math.floor(sec / 3600) + ':' + two(Math.floor(sec / 60) % 60) + ':' + two(sec % 60);
+  // Prazo no horário de Brasília quando há faixa; sem faixa, no horário do aparelho.
+  var off = win ? win.off : -new Date(V.deadline).getTimezoneOffset() * 60000, d = new Date(V.deadline + off);
+  var due = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + ' às ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+  var stop = win && !timerOpen(nowS, V.cfg) ? 'timer parado até as ' + two(Math.floor(win.from / HOUR_MS)) + 'h' : '';
+  return { clock: clock, due: due, stop: stop, win: win };
+}
 function countdown() {
-  if (!V.deadline) return '';
-  var nowS = V.now + (Date.now() - V._loaded), ms = V.deadline - nowS;
-  if (ms <= 0) return 'tempo esgotado, o site resolve em instantes';
-  var win = timerWindow(V.cfg), left = win ? activeBetween(nowS, V.deadline, V.cfg) : ms;
-  var sec = Math.ceil(left / 1000), m = Math.floor(sec / 60), hh = Math.floor(m / 60);
-  var t = hh ? hh + 'h ' + (m % 60) + 'min restantes' : m + ':' + ('0' + sec % 60).slice(-2) + ' restantes';
-  if (!win) return t;
-  var hr = function (x) { return ('0' + Math.floor(x / HOUR_MS)).slice(-2) + 'h'; };
-  var due = new Date(V.deadline + win.off), dueTxt = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][due.getUTCDay()] + ' ' + ('0' + due.getUTCHours()).slice(-2) + ':' + ('0' + due.getUTCMinutes()).slice(-2);
-  return (timerOpen(nowS, V.cfg) ? '' : '⏸️ timer parado até as ' + hr(win.from) + ' · ') + t + ' · prazo ' + dueTxt;
+  var c = cdInfo();
+  if (!c) return '';
+  if (c.over) return 'tempo esgotado, o site resolve em instantes';
+  return (c.stop ? '⏸️ ' + c.stop + ' · ' : '') + c.clock + ' restantes · prazo ' + c.due;
+}
+function cdBox() {
+  return '<div class="cdbox"><div class="cdclk"></div><div class="cdsub mut"></div></div>';
 }
 // Atualiza o relógio a cada segundo sem redesenhar a página.
-function tickCd() { if (!V) return; var t = V.deadline && V.status === 'running' ? countdown() : ''; document.querySelectorAll('.cd').forEach(function (e) { e.textContent = t; }); }
+function tickCd() {
+  if (!V) return;
+  var c = cdInfo(), t = c ? countdown() : '';
+  document.querySelectorAll('.cd').forEach(function (e) { e.textContent = t; });
+  document.querySelectorAll('.cdbox').forEach(function (e) {
+    e.style.display = c ? '' : 'none';
+    if (!c) return;
+    e.classList.toggle('stop', !!c.stop); e.classList.toggle('over', !!c.over);
+    e.querySelector('.cdclk').textContent = c.over ? '0:00:00' : (c.stop ? '⏸️ ' : '⏱️ ') + c.clock;
+    e.querySelector('.cdsub').textContent = c.over ? 'Tempo esgotado, o site resolve em instantes.' : 'Prazo: ' + c.due + (c.win ? ' (horário de Brasília)' : '') + (c.stop ? ' · ' + c.stop : '');
+  });
+}
 setInterval(tickCd, 1000);
 function topBanner() {
   if (!V || V.status === 'setup') return '';
@@ -1291,7 +1318,7 @@ function vDraft() {
   if (V.current) {
     if (V.me && !mine) V.upcoming.forEach(function (u, i) { if (ahead < 0 && u.coach === V.me.coach) ahead = i; });
     out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="sp"><div class="big">' + (mine ? '🔥 Sua vez!' : 'Vez de ' + h(V.current)) + '</div>' +
-      (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '<span class="cd"></span></div>' : '') + '</div></div>';
+      (V.status === 'running' ? '<div class="mut">' + (mine ? h(budgetLine()) + '. ' : 'Aguardando ' + h(V.current) + ' escolher.' + (ahead > 0 ? ' Você joga daqui a ' + ahead + (ahead === 1 ? ' pick. ' : ' picks. ') : ' ')) + '</div>' + (V.deadline ? cdBox() : '') : '') + '</div></div>';
   }
   out += '</div>';
   if (V.me && V.status !== 'finished' && myClosed()) {
@@ -1577,10 +1604,10 @@ function vHost() {
   }
   out += '<div class="card"><div class="row"><b class="sp">Nome da liga</b></div><div class="row wrap" style="margin-top:8px"><span class="sp nm">' + h(V.name) + '</span><button class="g" onclick="renameLeague()">✏️ Renomear</button></div><p class="mut" style="margin:6px 0 0">O link e os convites continuam os mesmos.</p></div>';
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
-    'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
-    ' Timer só corre das <input id="cw1" type="number" min="0" max="24" style="width:64px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" type="number" min="0" max="24" style="width:64px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '">h' +
-    '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button></div>' +
-    '<p class="mut" style="margin:6px 0 0">Faixa no horário de Brasília. Fora dela o timer fica parado e ninguém é pulado. Deixe vazio para o timer correr o dia todo.</p></div>';
+    'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"></div>' +
+    '<div class="row" style="margin-top:8px;white-space:nowrap">Timer <input id="ct" type="number" min="0" style="width:76px" value="' + V.cfg.timerMin + '"> min, das <input id="cw1" type="number" min="0" max="24" style="width:56px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" type="number" min="0" max="24" style="width:56px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '"> h</div>' +
+    '<p class="mut" style="margin:6px 0 0">Timer 0 = sem timer. Horário de Brasília: fora da faixa o timer fica parado e ninguém é pulado. Deixe a faixa vazia para o timer correr o dia todo.</p>' +
+    '<div class="row" style="margin-top:10px"><button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button></div></div>';
   if (live && V.coaches.length) out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
   var vis = V.visitors || [];
