@@ -78,6 +78,7 @@
     .phead { padding-top:18px; } .phead h1 { font-size:28px; }
   }
   @media (max-width:380px) { .brand .kick { display:none; } }
+  @media (max-width:400px) { .hwrap { gap:4px; } .gnav a { padding:0 6px; font-size:10px; letter-spacing:.02em; } .brand .wm { font-size:16.5px; } .me.out { padding:0 8px; } .hact { gap:6px; } }
   main { padding:18px 16px; max-width:960px; margin:0 auto; padding-bottom:calc(40px + env(safe-area-inset-bottom)); }
   .card { background:var(--card); border:1px solid var(--line); padding:16px; margin-bottom:14px; }
   .card > b:first-child, .card > .row:first-child > b, .card > div > b:first-child { font:700 11px/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); }
@@ -290,6 +291,7 @@
     .mon button.g { min-width:40px; }
     .seg button { padding:11px 12px; }
     .dlg { padding:16px 14px 14px; } .dlg .acts button { flex:1 1 auto; min-height:44px; }
+    .dlgw { align-items:flex-start; padding-top:max(16px, 8vh); }
     .upl button { min-height:44px; }
     input, select, textarea { font-size:16px; }
   }
@@ -1148,7 +1150,11 @@ function vDraft() {
     out += loginCard();
   }
   out += '</div><div>';
-  if (V.upcoming.length) out += '<div class="card"><b>Próximos</b><div class="mut">' + V.upcoming.map(function (u, i) { return (i ? i + '. ' : '👉 ') + h(u.coach) + ' (R' + u.round + ')'; }).join('<br>') + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
+  if (V.upcoming.length) out += '<div class="card"><b>Próximos</b><div class="mut">' + (function () {
+    var line = function (u, i) { var me = V.me && u.coach === V.me.coach; return (i ? i + '. ' : '👉 ') + (me ? '<b>' + h(u.coach) + ' (você)</b>' : h(u.coach)) + ' (R' + u.round + ')'; };
+    var a = V.upcoming.slice(0, 5).map(line).join('<br>');
+    if (V.upcoming.length > 5) a += '<details><summary>mais ' + (V.upcoming.length - 5) + '</summary>' + V.upcoming.slice(5).map(function (u, i) { return line(u, i + 5); }).join('<br>') + '</details>';
+    return a; })() + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
   var last = V.picks.slice(-8).reverse();
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
   out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? '' : '') + '</div>';
