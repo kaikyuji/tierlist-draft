@@ -153,6 +153,7 @@
   .prow .pnm { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .prow .pnm .pill { margin:0; } .prow .pact { display:flex; gap:8px; align-items:center; }
   @media (max-width:640px) { .prow { flex-wrap:wrap; } .prow .pact { flex:1 1 100%; } .prow .pact > * { flex:1 1 0; min-width:0; } }
   @media (max-width:640px) { .bhead > .sp { flex:1 1 100%; } }
+  .qstat { min-height:48px; align-content:flex-start; }
   .tedit { font-size:14px; padding:4px 7px; margin-left:8px; vertical-align:middle; }
   .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
   .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); grid-auto-rows:auto; gap:6px; padding:2px; }
@@ -1350,7 +1351,7 @@ function vFila() {
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" title="Copiar ou mover para outra rodada" onclick="copyQ(' + i + ')">⇄ R</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
   if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
-  else out += '<div class="row" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
+  else out += '<div class="row wrap qstat" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
   if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= V.cfg.min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
   return out;
 }
