@@ -145,7 +145,7 @@
   .uav img { width:100%; height:100%; image-rendering:pixelated; display:block; }
   .uav.xl { --s:112px; border:1.5px solid var(--ink); } .uav.lg { --s:56px; } .uav.md { --s:36px; } .uav.sm { --s:22px; }
   .avhead { display:flex; align-items:center; gap:18px; }
-  .avhead .uav { cursor:pointer; } .avhead .uav:hover { outline:2.5px solid var(--accent); outline-offset:2px; }
+  .avhead [onclick] .uav { cursor:pointer; } .avhead [onclick] .uav:hover { outline:2.5px solid var(--accent); outline-offset:2px; }
   .avpick { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
   .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; max-height:360px; overflow-y:auto; padding:2px; margin-top:10px; }
   .avgrid button { position:relative; aspect-ratio:1; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
@@ -161,6 +161,34 @@
   ::selection { background:var(--accent); color:var(--paper); }
   ::-webkit-scrollbar { width:12px; height:12px; } ::-webkit-scrollbar-track { background:var(--sunk); } ::-webkit-scrollbar-thumb { background:var(--dash); border:3px solid var(--sunk); }
 
+  /* board da liga em grade de cards */
+  .bgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .bcard { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; padding:12px 8px 10px; background:var(--card); border:1px solid var(--line); transition:border-color .12s, transform .12s; }
+  .bcard:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .bcard .spr { flex:0 0 auto; width:64px; height:64px; } .bcard .spr img { width:56px; height:56px; } .bcard .spr img.sd { width:64px; height:64px; }
+  .bcard .nm { font-weight:700; font-size:13.5px; line-height:1.2; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  .bcard .bp { font:700 11px/1 var(--mono); letter-spacing:.04em; color:var(--ink2); }
+  .bcard .why { font:400 10px/1.3 var(--mono); color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .bcard .bact { display:flex; gap:6px; margin-top:auto; padding-top:6px; flex-wrap:wrap; justify-content:center; }
+  .bcard .bact button { padding:7px 9px; font-size:10px; }
+  .bcard.taken { opacity:.5; } .bcard.taken .nm { text-decoration:line-through; color:var(--accent); }
+  .bcard.ban .nm { color:var(--muted); }
+  .bcard.mine { border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green); }
+  /* times: roster em grade com as vagas que faltam */
+  .tgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px; }
+  .tgrid .card { margin:0; display:flex; flex-direction:column; }
+  .thead { display:flex; align-items:center; gap:10px; }
+  .thead b { font:800 17px/1.1 var(--hd) !important; letter-spacing:-.02em !important; text-transform:none !important; color:var(--ink) !important; overflow-wrap:anywhere; }
+  .roster { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:12px; }
+  .slot { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px 5px; background:var(--field); border:1px solid var(--line); min-width:0; }
+  .slot .spr { flex:0 0 auto; width:44px; height:44px; background:transparent; border:0; } .slot .spr img { width:40px; height:40px; } .slot .spr img.sd { width:44px; height:44px; }
+  .slot .sn { font:700 8.5px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.02em; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink); }
+  .slot .sp2 { font:400 9px/1 var(--mono); color:var(--muted); }
+  .slot.empty { background:transparent; border:1.5px dashed var(--dash); min-height:72px; }
+  .tbar { height:4px; background:var(--sunk); margin-top:10px; } .tbar span { display:block; height:100%; background:var(--accent); }
+  /* aba Draft em duas colunas em telas largas */
+  @media (min-width:1000px) { .dgrid { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:14px; align-items:start; } }
+  @media (max-width:640px) { .bgrid { grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; } .roster { grid-template-columns:repeat(4, 1fr); } }
   /* montador de board */
   .stats { display:flex; flex-wrap:wrap; gap:0; align-items:stretch; border:1.5px solid var(--ink); }
   .stat { display:flex; flex-direction:column; align-items:flex-start; gap:4px; background:transparent; border:0; border-right:1px solid var(--line); padding:12px 16px; color:var(--muted); font:700 10px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; min-width:110px; text-align:left; }
@@ -623,7 +651,7 @@ function reason(m) {
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
 function render() {
-  document.body.classList.remove('wide');
+  document.body.classList.add('wide');
   var stt = { setup: 'esperando coaches', running: 'draft rolando', paused: 'pausado', finished: 'terminou' }[V.status] || V.status;
   pageHead('Liga' + (V.format ? ' · ' + V.format : '') + ' · ' + stt, V.name); setNav('ligas');
   var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft'], ['board', 'Board']];
@@ -701,11 +729,12 @@ function vDraft() {
   } else {
     out += loginCard();
   }
+  out += '</div><div>';
   if (V.upcoming.length) out += '<div class="card"><b>Próximos</b><div class="mut">' + V.upcoming.map(function (u, i) { return (i ? i + '. ' : '👉 ') + h(u.coach) + ' (R' + u.round + ')'; }).join('<br>') + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
   var last = V.picks.slice(-8).reverse();
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
   out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? '' : '') + '</div>';
-  return out;
+  return '<div class="dgrid"><div>' + out + '</div></div>';
 }
 function cmdMatches(txt) {
   var k = norm(String(txt || '').replace(/^!?\s*(pick|fila)\s+/i, ''));
@@ -775,15 +804,17 @@ function boardHtml() {
       return true;
     });
     if (!items.length) return;
-    out += '<div class="rank">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="card">';
+    out += '<div class="rank">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
     items.slice(0, 300).forEach(function (m) {
       shown++;
-      var why = reason(m), btn = '';
+      var why = reason(m), btn = '', mine = V.me && m.owner === V.me.coach;
       if (V.me && !m.owner && !m.banned) {
-        if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button> ';
+        if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>';
         btn += inQ[norm(m.name)] ? '<span class="pill green">na fila</span>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>';
       }
-      out += '<div class="mon' + (m.owner ? ' taken' : '') + '">' + img(m) + '<div class="sp"><div class="nm">' + h(m.name) + '</div><div class="mut">' + (m.banned ? 'banido' : m.pts + ' pts') + (why && !m.banned ? ' · ' + h(why) : '') + '</div></div>' + btn + '</div>';
+      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
+        (m.owner ? '<div class="why">' + (mine ? 'seu' : 'de ' + h(m.owner)) + '</div>' : why && !m.banned ? '<div class="why">' + h(why) + '</div>' : '') +
+        (btn ? '<div class="bact">' + btn + '</div>' : '') + '</div>';
     });
     out += '</div>';
   });
@@ -813,14 +844,18 @@ function rmQ(i) { q.splice(i, 1); qDirty = true; render(); }
 function saveQ() { call({ action: 'saveQueue', slug: SLUG, items: q }, function (r) { qDirty = false; toast(r.message); refresh(); }); }
 function doPick(n) { if (!confirm('Pickar ' + n + '?')) return; call({ action: 'pick', slug: SLUG, mon: n }, function (r) { toast(r.message); refresh(); }); }
 function vTimes() {
-  var out = '<div class="grid">';
+  var out = '<div class="tgrid">';
   V.coaches.forEach(function (c) {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
-    var ac = ACC[c.name];
-    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="row">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : '') + '<b class="sp">' + h(c.name) + '</b><span class="pill">' + c.remaining + ' pts</span></div><div class="mut">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div>' +
-      (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '');
-    ps.forEach(function (p) { out += '<div class="mon">' + img(findMon(p.mon)) + '<span class="sp">' + h(p.mon) + '</span><span class="mut">' + p.pts + '</span></div>'; });
-    out += '</div>';
+    var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
+    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
+      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut" style="font-size:12px">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+      '<span class="pill" title="Pontos restantes">' + c.remaining + ' pts</span></div>' +
+      (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
+      '<div class="tbar" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos"><span style="width:' + Math.min(100, Math.round(100 * spent / V.cfg.cap)) + '%"></span></div><div class="roster">';
+    ps.forEach(function (p) { out += '<div class="slot" title="' + h(p.mon + ' · ' + p.pts + ' pts') + '">' + img(findMon(p.mon)) + '<span class="sn">' + h(p.mon) + '</span><span class="sp2">' + p.pts + '</span></div>'; });
+    for (var i = ps.length; i < V.cfg.max; i++) out += '<div class="slot empty"></div>';
+    out += '</div></div>';
   });
   return out + '</div>';
 }
