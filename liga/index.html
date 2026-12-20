@@ -750,6 +750,15 @@ function load(first) {
   }, function (e) { $('main').innerHTML = '<div class="card">Erro: ' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
 function refresh() { if (V) V.v = null; load(); loadAccounts(); }
+// Renomear time: o próprio coach ou admin. Os picks e a fila vão junto com o time.
+function renameTeam(name) {
+  var t = prompt('Novo nome do time "' + name + '":', name);
+  if (t == null || !t.trim() || t.trim() === name) return;
+  if (busy) return; busy = true;
+  rpc('dl_rename_team', { p_session: SESSION || null, p_host_key: HOST || null, p_slug: SLUG, p_from: name, p_to: t.trim() }).then(function (r) {
+    busy = false; toast('Time renomeado para ' + r.name + '.'); refresh();
+  }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
+}
 var ACC = {};
 function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
 function findMon(n) { var k = norm(n); for (var i = 0; i < BOARD.length; i++) if (norm(BOARD[i].name) === k) return BOARD[i]; return null; }
@@ -838,7 +847,7 @@ function vDraft() {
       '<button class="b" onclick="cmdGo()">' + (turn ? 'Pickar' : '+ fila') + '</button></div><div id="cmdList"></div></div>';
   }
   if (V.me) {
-    out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
+    out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
     if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
     else if (V.me.canMakeup) out += '<span class="pill yel">pick atrasado</span>';
     out += '</div>';
@@ -969,6 +978,7 @@ function vTimes() {
     var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
     out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
       '<div class="sp"><b>' + h(c.name) + '</b><div class="mut" style="font-size:12px">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + (ac ? ' · <a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+      (V.isHost || (V.me && V.me.coach === c.name) ? '<button class="g" style="padding:4px 7px" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button>' : '') +
       '<span class="pill" title="Pontos restantes">' + c.remaining + ' pts</span></div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
       '<div class="tbar" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos"><span style="width:' + Math.min(100, Math.round(100 * spent / V.cfg.cap)) + '%"></span></div><div class="roster">';
