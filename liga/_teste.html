@@ -26,7 +26,7 @@ function center(el) { var w = W(); w.scrollTo(0, el.getBoundingClientRect().top 
 async function builder() {
   log('== Montador (?f=new)');
   await open('?f=new&cb=' + Date.now(), S1, U1);
-  await until(function () { return D().querySelectorAll('.mchip').length > 200; });
+  await until(function () { return D().querySelectorAll('.mchip').length > 100; });
   var c = function (i) { return D().querySelectorAll('#bList .mchip')[i]; }, di = function (el) { var k = el.getAttribute('data-i'); return function () { return D().querySelector('[data-i="' + k + '"]'); }; };
   var a = c(120); center(a); await wait(300);
   await tap('selecionar 1 Pokémon', a, di(a));
@@ -44,14 +44,14 @@ async function builder() {
 }
 async function league() {
   log('== Liga de teste');
-  var pw = crypto.getRandomValues(new Uint32Array(4)).join('x');
-  var s2 = (await api({ action: 'signup', username: 'zzcel2', password: pw })).session;
+  var pw = crypto.getRandomValues(new Uint32Array(4)).join('x'), U2 = 'zzc' + Math.floor(Math.random() * 1e6);
+  var s2 = (await api({ action: 'signup', username: U2, password: pw })).session;
   var fm = (await api({ action: 'formats', session: S1 })).formats || [];
   var fid = null;
   for (var i = 0; i < fm.length && !fid; i++) { try { var cr = await api({ action: 'create', session: S1, name: 'zz teste celular', formatId: fm[i].id, cfg: { timerMin: 600 } }); fid = fm[i].id; var slug = cr.slug; } catch (e) {} }
   log('   liga ' + slug);
   await api({ action: 'join', session: s2, slug: slug }); await api({ action: 'join', session: S1, slug: slug });
-  await api({ action: 'host', session: S1, slug: slug, op: 'start', args: { order: ['zzcel2', U1] } });
+  await api({ action: 'host', session: S1, slug: slug, op: 'start', args: { order: [U2, U1] } });
   await open('?l=' + slug + '&t=board&cb=' + Date.now(), S1, U1);
   await until(function () { return D().querySelectorAll('.bcard').length > 30; });
   var addBtns = function () { return [].filter.call(D().querySelectorAll('.bcard button'), function (x) { return /addQ/.test(x.getAttribute('onclick')); }); };
