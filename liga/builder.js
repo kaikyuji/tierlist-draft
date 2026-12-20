@@ -200,9 +200,11 @@ function setOne(i, v) { var m = B.mons[i]; m.pts = v === '' ? null : Number(v); 
 function addRung() { var v = Number($('rungIn').value); if (!($('rungIn').value !== '' && v >= 0)) return; B.ladder = uniqDesc(B.ladder.concat([v])); B.dirty = true; drawBuilder(); }
 function rmRung(p) {
   var n = B.mons.filter(function (m) { return m.flag === 0 && m.pts === p; }).length;
-  if (n && !confirm(n + ' Pokémon estão em ' + p + ' pts e vão ficar sem preço. Continuar?')) return;
-  B.mons.forEach(function (m) { if (m.flag === 0 && m.pts === p) m.pts = null; });
-  B.ladder = B.ladder.filter(function (x) { return x !== p; }); B.dirty = true; drawBuilder();
+  var go = function () {
+    B.mons.forEach(function (m) { if (m.flag === 0 && m.pts === p) m.pts = null; });
+    B.ladder = B.ladder.filter(function (x) { return x !== p; }); B.dirty = true; drawBuilder();
+  };
+  if (n) ask({ title: 'Tirar ' + p + ' pts da escada?', msg: n + ' Pokémon estão em ' + p + ' pts e vão ficar sem preço.', ok: 'Tirar' }, go); else go();
 }
 function findBuilderMon(name) {
   var k = canon(name);
@@ -241,5 +243,8 @@ function builderItems() {
   return B.mons.filter(function (m) { return m.flag !== (B.opts.defaultFlag || 0) || m.pts != null; }).map(function (m) { return [m.name, m.flag === 0 ? m.pts : null, m.flag]; });
 }
 function saveBuilder() { B.opts.onSave(builderItems(), B.ladder, B.name); }
-function closeBuilder() { if (B.dirty && !confirm('Sair sem salvar?')) return; B = null; document.body.classList.remove('wide'); B_close(); }
+function closeBuilder() {
+  var go = function () { B = null; document.body.classList.remove('wide'); B_close(); };
+  if (B.dirty) ask({ title: 'Sair sem salvar?', msg: 'As mudanças no board vão se perder.', ok: 'Sair sem salvar', danger: true }, go); else go();
+}
 var B_close = function () { route(); };

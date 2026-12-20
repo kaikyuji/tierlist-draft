@@ -206,6 +206,19 @@
   .hc.lt { box-shadow:inset 3px 0 0 var(--gold); }
   .hc.pk { cursor:pointer; } .hc.pk:hover { background:var(--field); }
   .hc .ha { display:flex; gap:3px; margin-top:4px; } .hc .ha button { padding:4px 5px; font-size:11px; }
+  /* janelas do site (no lugar de confirm/prompt do navegador) */
+  .dlgw { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(20,17,12,.55); }
+  .dlgw.on { display:flex; }
+  .dlg { width:min(440px, 100%); max-height:calc(100vh - 32px); overflow-y:auto; background:var(--card); color:var(--ink); border:1.5px solid var(--ink); box-shadow:6px 6px 0 var(--rule); padding:18px 18px 16px; }
+  .dlg h3 { margin:0 0 8px; font:800 19px/1.2 var(--hd); }
+  .dlg p { margin:0 0 12px; color:var(--ink2); white-space:pre-line; }
+  .dlg input[type=text], .dlg select, .dlg textarea { width:100%; margin:0 0 12px; }
+  .dlg textarea { min-height:110px; font:12px/1.4 var(--mono); }
+  .dlg .ck { display:flex; gap:8px; align-items:flex-start; margin:0 0 12px; font-size:14px; cursor:pointer; }
+  .dlg .ck input { margin-top:3px; }
+  .dlg .acts { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+  .dlg button.b.dng { background:var(--accent); }
+  .dlg .err { color:var(--accent); font-size:12.5px; margin:-6px 0 10px; display:none; }
   /* busca de usuário ao digitar */
   .upk { position:relative; display:inline-block; min-width:200px; }
   .upk input { width:100%; }
@@ -275,6 +288,7 @@
 <div class="tabbar"><nav id="tabs"></nav></div>
 <main id="main"><div class="card">Carregando…</div></main>
 <div id="toast"></div>
+<div id="dlg" class="dlgw" onmousedown="if(event.target===this)dlgClose(false)"></div>
 
 <script src="builder.js"></script>
 <script>
@@ -360,7 +374,7 @@ function syncThemeColor() {
   if (m) m.setAttribute('content', curTheme() === 'dark' ? '#16140f' : '#f1ece1');
   $('themeBtn').title = curTheme() === 'dark' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
 }
-function signout() { if (!confirm('Sair da sua conta neste aparelho?')) return; api({ action: 'signout' }).catch(function () {}); setSession(null); BOARD = null; tab = 'draft'; if (PAGE || PUSER) location.href = base(); else route(); }
+function signout() { ask({ title: 'Sair da conta?', msg: 'Você sai da sua conta neste aparelho.', ok: 'Sair' }, function () { api({ action: 'signout' }).catch(function () {}); setSession(null); BOARD = null; tab = 'draft'; if (PAGE || PUSER) location.href = base(); else route(); }); }
 function authScreen(msg) {
   document.body.classList.remove('wide');
   $('tabs').innerHTML = ''; pageHead('Sua conta', 'Entrar'); setNav(null);
@@ -457,8 +471,9 @@ function dupFormat() {
   drawBuilder();
 }
 function delFormat() {
-  if (!confirm('Apagar o formato "' + FORMAT_CUR.name + '"? Ligas já criadas com ele não mudam.')) return;
-  call({ action: 'deleteFormat', id: FORMAT_CUR.id }, function () { location.href = base(); });
+  ask({ title: 'Apagar o formato?', msg: '"' + FORMAT_CUR.name + '" some para sempre. Ligas já criadas com ele não mudam.', ok: 'Apagar', danger: true }, function () {
+    call({ action: 'deleteFormat', id: FORMAT_CUR.id }, function () { location.href = base(); });
+  });
 }
 
 function newLeague(fid) {
@@ -683,27 +698,25 @@ function setRole(user, role, sel) {
   var self = norm(user) === norm(USERNAME), txt = { none: 'tirar o papel de', admin: 'tornar admin', owner: 'tornar dono' }[role];
   var msg = role === 'none' ? 'Tirar o papel de @' + user + '?' : (role === 'owner' ? 'Tornar @' + user + ' dono do site? Dono muda o papel de qualquer pessoa, inclusive o seu.' : 'Deixar @' + user + ' como admin do site? Admin edita todas as ligas.');
   if (self && role !== 'owner') msg = 'Você vai deixar de ser dono' + (role === 'none' ? ' e admin' : '') + ' do site. Continuar?';
-  if (!confirm(msg)) { loadPerms(); return; }
+  ask({ title: 'Mudar papel', msg: msg, ok: { none: 'Tirar papel', admin: 'Tornar admin', owner: 'Tornar dono' }[role], danger: self, onCancel: loadPerms }, function () {
   if (busy) return; busy = true;
   rpc('dl_set_site_role', { p_session: SESSION, p_username: user, p_role: role }).then(function (r) {
     busy = false; toast('@' + r.username + ': ' + ({ none: 'sem papel', admin: 'admin', owner: 'dono' })[r.role] + '.');
     if (self) { setSiteOwner(role === 'owner'); setSiteAdmin(role !== 'none'); if (role === 'none') { location.href = base(); return; } }
     loadPerms();
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); loadPerms(); });
+  });
 }
 // =============== nova senha por link (uso único) ===============
 function resetLink(user) {
-  if (!confirm('Gerar um link de nova senha para @' + user + '? Vale por 1 hora e só uma vez. Quem abrir o link escolhe a senha nova, então mande só para a própria pessoa.')) return;
+  ask({ title: 'Link de nova senha', msg: 'Gerar um link de nova senha para @' + user + '? Vale por 1 hora e só uma vez. Quem abrir o link escolhe a senha nova, então mande só para a própria pessoa.', ok: 'Gerar link' }, function () {
   if (busy) return; busy = true;
   rpc('dl_admin_reset_link', { p_session: SESSION, p_username: user }).then(function (r) {
     busy = false;
     var url = base() + '?reset=' + encodeURIComponent(r.token);
     $('pl').insertAdjacentHTML('afterbegin', '<div class="card now" style="margin:-16px -16px 14px"><b>Link de nova senha para @' + h(r.username) + '</b><p class="mut">Vale por 1 hora e só uma vez. Mande só para a própria pessoa: quem abrir o link escolhe a senha.</p><div class="row"><input id="rl" class="sp" readonly value="' + h(url) + '" onclick="this.select()"><button class="b" onclick="copyText($(\'rl\').value,\'Link copiado.\')">Copiar</button></div></div>');
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
-}
-function copyText(t, msg) {
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast(msg); }, function () { prompt('Copie:', t); });
-  else prompt('Copie:', t);
+  });
 }
 function newSalt() {
   var a = new Uint8Array(16); crypto.getRandomValues(a);
@@ -740,6 +753,43 @@ function doReset(user) {
   }).then(function (r) {
     busy = false; RESET = null; setSession(r.session, r.user.username); toast('Senha nova salva. Oi, ' + r.user.username + '!'); home();
   }, function (e) { busy = false; toast('❌ ' + e.message, 7000); });
+}
+
+// =============== janelas do site (no lugar de confirm/prompt/alert) ===============
+// ask({ title, msg, ok, cancel, danger, input:{value,placeholder,max}, select:{label,options,value}, check:'texto', word:'APAGAR' }, function (r) {...})
+// O callback só roda se a pessoa confirmar. r = { value, sel, check }.
+var DLG = null;
+function ask(o, cb) {
+  o = o || {}; DLG = { o: o, cb: cb || function () {}, back: document.activeElement };
+  var x = '<div class="dlg" role="dialog" aria-modal="true">' + (o.title ? '<h3>' + h(o.title) + '</h3>' : '') + (o.msg ? '<p>' + h(o.msg) + '</p>' : '');
+  if (o.select) x += (o.select.label ? '<label class="f">' + h(o.select.label) + '</label>' : '') + '<select id="dlgS">' + o.select.options.map(function (v) { return '<option' + (v === o.select.value ? ' selected' : '') + '>' + h(v) + '</option>'; }).join('') + '</select>';
+  if (o.input) x += (o.input.label ? '<label class="f">' + h(o.input.label) + '</label>' : '') + '<input type="text" id="dlgI" autocomplete="off" maxlength="' + (o.input.max || 200) + '" value="' + h(o.input.value || '') + '" placeholder="' + h(o.input.placeholder || '') + '">';
+  if (o.word) x += '<input type="text" id="dlgI" autocomplete="off" autocapitalize="characters" placeholder="' + h(o.word) + '">';
+  if (o.check) x += '<label class="ck"><input type="checkbox" id="dlgC"' + (o.checked ? ' checked' : '') + '><span>' + h(o.check) + '</span></label>';
+  if (o.copy != null) x += '<textarea id="dlgT" readonly>' + h(o.copy) + '</textarea>';
+  x += '<div class="err" id="dlgE"></div><div class="acts">' + (o.cancel === false ? '' : '<button class="g" type="button" onclick="dlgClose(false)">' + h(o.cancel || 'Cancelar') + '</button>') +
+    '<button class="b' + (o.danger ? ' dng' : '') + '" type="button" id="dlgOk" onclick="dlgClose(true)">' + h(o.ok || 'Confirmar') + '</button></div></div>';
+  var w = $('dlg'); w.innerHTML = x; w.classList.add('on');
+  var f = $('dlgI') || $('dlgS') || $('dlgT') || $('dlgOk'); if (f) { f.focus(); if (f.select && (f.id === 'dlgI' || f.id === 'dlgT')) f.select(); }
+}
+function dlgClose(ok) {
+  if (!DLG) return;
+  var o = DLG.o, r = { value: $('dlgI') ? $('dlgI').value.trim() : null, sel: $('dlgS') ? $('dlgS').value : null, check: $('dlgC') ? $('dlgC').checked : false };
+  if (ok && o.word && r.value.toUpperCase() !== o.word) { var e = $('dlgE'); e.textContent = 'Digite ' + o.word + ' para confirmar.'; e.style.display = 'block'; $('dlgI').focus(); return; }
+  if (ok && o.input && o.input.required !== false && !r.value) { var e2 = $('dlgE'); e2.textContent = 'Preencha o campo.'; e2.style.display = 'block'; $('dlgI').focus(); return; }
+  var cb = DLG.cb, back = DLG.back; DLG = null; $('dlg').classList.remove('on'); $('dlg').innerHTML = '';
+  if (back && back.focus && document.body.contains(back)) try { back.focus(); } catch (e) {}
+  if (ok) cb(r); else if (o.onCancel) o.onCancel();
+}
+document.addEventListener('keydown', function (e) {
+  if (!DLG) return;
+  if (e.key === 'Escape') { e.preventDefault(); dlgClose(false); }
+  else if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') { e.preventDefault(); dlgClose(true); }
+});
+// Copiar texto: área de transferência; se o navegador não deixar, mostra o texto numa janela para copiar à mão.
+function copyText(t, msg) {
+  var fb = function () { ask({ title: 'Copie o texto', msg: 'Seu navegador não deixou copiar sozinho. Selecione e copie:', copy: t, ok: 'Fechar', cancel: false }); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast(msg || 'Copiado.'); }, fb); else fb();
 }
 
 // =============== busca de usuário ao digitar ===============
@@ -803,12 +853,14 @@ function load(first) {
 function refresh() { if (V) V.v = null; load(); loadAccounts(); }
 // Renomear time: o próprio coach ou admin. Os picks e a fila vão junto com o time.
 function renameTeam(name) {
-  var t = prompt('Novo nome do time "' + name + '":', name);
-  if (t == null || !t.trim() || t.trim() === name) return;
+  ask({ title: 'Renomear time', msg: 'Os picks, a fila e o histórico continuam no time.', input: { value: name, max: 40, label: 'Novo nome' }, ok: 'Renomear' }, function (r) {
+  var t = r.value;
+  if (!t || t === name) return;
   if (busy) return; busy = true;
-  rpc('dl_rename_team', { p_session: SESSION || null, p_host_key: HOST || null, p_slug: SLUG, p_from: name, p_to: t.trim() }).then(function (r) {
+  rpc('dl_rename_team', { p_session: SESSION || null, p_host_key: HOST || null, p_slug: SLUG, p_from: name, p_to: t }).then(function (r) {
     busy = false; toast('Time renomeado para ' + r.name + '.'); refresh();
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
+  });
 }
 var ACC = {};
 function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
@@ -863,8 +915,8 @@ function vSetup() {
   out += '<div class="card"><b>Coaches (' + V.coaches.length + ')</b>' + (V.coaches.length ? V.coaches.map(function (c, i) {
     var l = (V.links || {})[c.name] || {};
     return '<div class="mon"><span class="sp">' + (i + 1) + '. ' + h(c.name) + (V.isHost ? (l.user ? ' <span class="pill green">@' + h(l.user) + '</span>' : ' <span class="pill yel">sem conta</span>') : '') + '</span>' +
-      (V.isHost ? '<button class="g" onclick="if(confirm(\'Tirar ' + js(c.name) + ' da liga?\'))host(\'removeCoach\',{coach:\'' + js(c.name) + '\'})">Tirar</button>' : '') + '</div>';
-  }).join('') : '<p class="mut">Ninguém ainda.</p>') + (V.me ? '<button class="g" style="margin-top:8px" onclick="if(confirm(\'Sair da liga?\'))call({action:\'leave\',slug:SLUG},function(r){toast(r.message);refresh();})">Sair da liga</button>' : '') + '</div>';
+      (V.isHost ? '<button class="g" onclick="ask({title:\'Tirar da liga?\',msg:\'' + js(c.name) + ' sai da liga.\',ok:\'Tirar\',danger:true},function(){host(\'removeCoach\',{coach:\'' + js(c.name) + '\'})})">Tirar</button>' : '') + '</div>';
+  }).join('') : '<p class="mut">Ninguém ainda.</p>') + (V.me ? '<button class="g" style="margin-top:8px" onclick="ask({title:\'Sair da liga?\',ok:\'Sair\',danger:true},function(){call({action:\'leave\',slug:SLUG},function(r){toast(r.message);refresh();})})">Sair da liga</button>' : '') + '</div>';
   if (V.isHost) out += startCard();
   return out;
 }
@@ -872,17 +924,16 @@ function startCard() {
   return '<div class="card now"><b>Começar o draft</b><p class="mut">A ordem abaixo é a da rodada 1 (snake). Mude a ordem trocando as linhas, ou deixe sortear.</p>' +
     '<textarea id="stOrd" style="min-height:120px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea>' +
     '<label class="row mut" style="margin:8px 0"><input type="checkbox" id="stShuf" checked> Sortear a ordem</label>' +
-    '<div class="row wrap"><button class="b" onclick="startDraft()">🏁 Começar o draft</button><button class="g" onclick="var n=prompt(\'Nome da vaga (para quem ainda não tem conta):\');if(n)host(\'addSlot\',{coach:n})">+ Vaga sem conta</button></div></div>';
+    '<div class="row wrap"><button class="b" onclick="startDraft()">🏁 Começar o draft</button><button class="g" onclick="ask({title:\'Nova vaga\',msg:\'Para quem ainda não tem conta. Depois você coloca a conta no time.\',input:{placeholder:\'nome do time\',max:40,label:\'Nome da vaga\'},ok:\'Criar vaga\'},function(r){host(\'addSlot\',{coach:r.value})})">+ Vaga sem conta</button></div></div>';
 }
 function startDraft() {
   var shuf = $('stShuf').checked;
-  if (!confirm(shuf ? 'Sortear a ordem e começar o draft?' : 'Começar o draft nesta ordem?')) return;
-  host('start', { shuffle: shuf, order: $('stOrd').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean) });
+  var ord = $('stOrd').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+  ask({ title: 'Começar o draft?', msg: shuf ? 'A ordem vai ser sorteada agora.' : 'O draft começa nesta ordem.', ok: 'Começar' }, function () { host('start', { shuffle: shuf, order: ord }); });
 }
 function copyInvite() {
   var t = '🎲 *' + V.name + '*\nEntra na liga pelo link (cria sua conta, é só usuário e senha):\n' + leagueUrl();
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Convite copiado. Cole no grupo.'); }, function () { prompt('Copie:', t); });
-  else prompt('Copie:', t);
+  copyText(t, 'Convite copiado. Cole no grupo.');
 }
 function joinLeague() { call({ action: 'join', slug: SLUG }, function (r) { toast(r.message, 5000); refresh(); }); }
 function vDraft() {
@@ -954,8 +1005,7 @@ function loginCard() {
 }
 function copyUser() {
   var t = '@' + USERNAME;
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copiado: ' + t); }, function () { prompt('Copie:', t); });
-  else prompt('Copie:', t);
+  copyText(t, 'Copiado: ' + t);
 }
 function hostLogin() {
   call({ action: 'hostLogin', slug: SLUG, password: $('lgH').value }, function (r) { HOST = r.hostKey; toast('Agora você é admin desta liga.'); tab = 'host'; refresh(); });
@@ -1010,7 +1060,7 @@ function vFila() {
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
   out += '<div class="row" style="margin-top:10px"><button class="b" ' + (qDirty ? '' : 'disabled') + ' onclick="saveQ()">Salvar fila</button>' + (qDirty ? '<span class="mut">alterações não salvas</span>' : '<span class="mut">salva</span>') + '</div></div>';
-  if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="if(confirm(\'Encerrar seu roster? Você não pickará mais.\'))call({action:\'finish\',slug:SLUG,},function(r){toast(r.message);refresh();})">Encerrar meu roster</button></div>';
+  if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="ask({title:\'Encerrar seu roster?\',msg:\'Você não pickará mais neste draft.\',ok:\'Encerrar\',danger:true},function(){call({action:\'finish\',slug:SLUG},function(r){toast(r.message);refresh();})})">Encerrar meu roster</button></div>';
   return out;
 }
 function addQ(n, save) {
@@ -1022,7 +1072,7 @@ function addQ(n, save) {
 function mvQ(i, d) { var j = i + d; if (j < 0 || j >= q.length) return; var t = q[i]; q[i] = q[j]; q[j] = t; qDirty = true; render(); }
 function rmQ(i) { q.splice(i, 1); qDirty = true; render(); }
 function saveQ() { call({ action: 'saveQueue', slug: SLUG, items: q }, function (r) { qDirty = false; toast(r.message); refresh(); }); }
-function doPick(n) { if (!confirm('Pickar ' + n + '?')) return; call({ action: 'pick', slug: SLUG, mon: n }, function (r) { toast(r.message); refresh(); }); }
+function doPick(n) { ask({ title: 'Pickar ' + n + '?', ok: 'Pickar' }, function () { call({ action: 'pick', slug: SLUG, mon: n }, function (r) { toast(r.message); refresh(); }); }); }
 function vTimes() {
   var out = '<div class="tgrid">';
   V.coaches.forEach(function (c) {
@@ -1040,9 +1090,9 @@ function vTimes() {
   });
   return out + '</div>';
 }
-function editPick(n) { var m = prompt('Trocar o Pokémon do pick #' + n + ' por:'); if (!m) return; var ig = confirm('Ignorar as regras (teto, dex, banidos)? OK = ignorar, Cancelar = checar regras'); host('editPick', { n: n, mon: m, ignoreRules: ig }); }
-function movePick(n) { var c = prompt('Passar o pick #' + n + ' para qual coach? (' + V.coaches.map(function (x) { return x.name; }).join(', ') + ')'); if (c) host('movePick', { n: n, coach: c }); }
-function removePick(n) { if (confirm('Remover o pick #' + n + '? O coach ganha um pick atrasado para repor.')) host('removePick', { n: n }); }
+function editPick(n) { ask({ title: 'Trocar o pick #' + n, input: { placeholder: 'Pokémon', label: 'Novo Pokémon' }, check: 'Ignorar as regras (teto, dex, banidos)', ok: 'Trocar' }, function (r) { host('editPick', { n: n, mon: r.value, ignoreRules: r.check }); }); }
+function movePick(n) { var p = V.picks.filter(function (x) { return x.n === n; })[0]; ask({ title: 'Passar o pick #' + n, msg: p ? p.mon + ' sai de ' + p.coach + '.' : '', select: { label: 'Para qual time', options: V.coaches.map(function (x) { return x.name; }).filter(function (x) { return !p || x !== p.coach; }) }, ok: 'Passar' }, function (r) { host('movePick', { n: n, coach: r.sel }); }); }
+function removePick(n) { ask({ title: 'Remover o pick #' + n + '?', msg: 'O coach ganha um pick atrasado para repor.', ok: 'Remover', danger: true }, function () { host('removePick', { n: n }); }); }
 var HVIEW = 'grade', HSEL = null, ASSIGN = null;
 function vHist() {
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
@@ -1074,11 +1124,11 @@ function vHost() {
   var opts = V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
   var out = '<div class="card"><b>Controle</b><div class="row wrap" style="margin-top:8px">' +
     (V.status === 'paused' ? '<button class="b" onclick="host(\'resume\')">▶️ Iniciar / retomar</button>' : '<button class="g" onclick="host(\'pause\')">⏸️ Pausar</button>') +
-    '<button class="g" onclick="if(confirm(\'Pular ' + js(V.current || '') + '?\'))host(\'skip\')">⏩ Pular vez</button>' +
-    '<button class="g" onclick="if(confirm(\'Desfazer o último pick?\'))host(\'undo\')">↩️ Desfazer último</button></div></div>';
+    '<button class="g" onclick="ask({title:\'Pular ' + js(V.current || '') + '?\',msg:\'O coach fica com um pick atrasado.\',ok:\'Pular\'},function(){host(\'skip\')})">⏩ Pular vez</button>' +
+    '<button class="g" onclick="ask({title:\'Desfazer o último pick?\',ok:\'Desfazer\',danger:true},function(){host(\'undo\')})">↩️ Desfazer último</button></div></div>';
   out += '<div class="card"><b>Registrar pick por um coach</b><div class="row wrap" style="margin-top:8px"><select id="fc">' + opts + '</select><input id="fm" placeholder="Pokémon" list="dl"><datalist id="dl">' + BOARD.filter(function (m) { return !m.owner && !m.banned; }).map(function (m) { return '<option value="' + h(m.name) + '">'; }).join('') + '</datalist>' +
     '<label class="mut"><input type="checkbox" id="fi"> ignorar regras</label><button class="b" onclick="host(\'force\',{coach:$(\'fc\').value,mon:$(\'fm\').value,ignoreRules:$(\'fi\').checked})">Registrar</button></div>' +
-    '<div class="row wrap" style="margin-top:8px"><button class="g" onclick="if(confirm(\'Encerrar o roster de \'+$(\'fc\').value+\'?\'))host(\'finishCoach\',{coach:$(\'fc\').value})">Encerrar roster deste coach</button></div></div>';
+    '<div class="row wrap" style="margin-top:8px"><button class="g" onclick="var c=$(\'fc\').value;ask({title:\'Encerrar o roster de \'+c+\'?\',msg:\'Esse coach não pickará mais.\',ok:\'Encerrar\',danger:true},function(){host(\'finishCoach\',{coach:c})})">Encerrar roster deste coach</button></div></div>';
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
     'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
     '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
@@ -1098,11 +1148,11 @@ function vHost() {
     return '<div class="mon"><span class="sp"><span class="nm">' + h(c.name) + '</span> ' + (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem usuário</span>') + '</span>' +
       '<button class="g" onclick="renameTeam(\'' + js(c.name) + '\')">Renomear</button>' +
       '<button class="g" onclick="ASSIGN=ASSIGN===\'' + js(c.name) + '\'?null:\'' + js(c.name) + '\';render();var i=$(\'as' + ci + '\');if(i)i.focus()">' + (l.user ? 'Trocar usuário' : 'Colocar usuário') + '</button>' +
-      (l.user ? '<button class="g" onclick="if(confirm(\'Tirar @' + js(l.user) + ' do time ' + js(c.name) + '? Os picks continuam no time.\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Tirar usuário</button>' : '') + '</div>' +
+      (l.user ? '<button class="g" onclick="ask({title:\'Tirar @' + js(l.user) + ' do time?\',msg:\'Os picks continuam no time ' + js(c.name) + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + js(c.name) + '\'})})">Tirar usuário</button>' : '') + '</div>' +
       (ASSIGN === c.name ? '<div class="assign"><span class="mut">' + (l.user ? 'Novo usuário de ' : 'Usuário para ') + h(c.name) + ':</span>' + userPicker('as' + ci, 'buscar usuário…', function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis) + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>' : '');
   }).join('') + '</div>';
   out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><span class="mut">Adicionar admin:</span>' + userPicker('ah', 'buscar usuário…', function (u) { host('addHost', { username: u }); }) + '</div></div>';
-  out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="if(confirm(\'Mudar a ordem do draft?\'))host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})">Salvar ordem</button></div>';
+  out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="ask({title:\'Mudar a ordem do draft?\',ok:\'Salvar ordem\'},function(){host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})})">Salvar ordem</button></div>';
   out += '<div class="card"><b>Board</b> <span class="mut">' + BOARD.filter(function (m) { return !m.banned; }).length + ' Pokémon com preço, ' + BOARD.filter(function (m) { return m.banned; }).length + ' banidos</span><div class="row wrap" style="margin-top:8px"><button class="b" onclick="editLeagueBoard()">🧩 Editar board no montador</button>' + (V.formatId ? '<button class="g" onclick="openFormat(\'' + js(V.formatId) + '\')">Ver formato de origem</button>' : '') + '</div><p class="mut">Mexer aqui muda só esta liga. Quem já foi draftado não pode sair do board.</p></div>';
   out += '<div class="card"><b>Link da liga</b> <span class="mut">(o mesmo para todo mundo)</span><textarea readonly style="min-height:50px">' + h(leagueUrl()) + '</textarea></div>';
   out += '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
@@ -1119,8 +1169,9 @@ function editLeagueBoard() {
 }
 function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) { toast(r.message || 'ok'); if (op === 'editMon') BOARD = null; refresh(); }); }
 function delLeague() {
-  if (prompt('Isso apaga a liga para sempre. Digite APAGAR para confirmar.') !== 'APAGAR') return;
-  call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'delete' }, function () { location.href = base(); });
+  ask({ title: 'Apagar a liga?', msg: 'Isso apaga a liga para sempre, com picks e histórico. Digite APAGAR para confirmar.', word: 'APAGAR', ok: 'Apagar liga', danger: true }, function () {
+    call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'delete' }, function () { location.href = base(); });
+  });
 }
 function copySummary() {
   var last = V.picks.slice(-6);
@@ -1129,9 +1180,7 @@ function copySummary() {
   if (V.current) t += '👉 Vez de *' + V.current + '*' + (V.deadline ? ' (' + countdown() + ')' : '') + '\n';
   if (V.upcoming.length > 1) t += 'Depois: ' + V.upcoming.slice(1, 4).map(function (u) { return u.coach; }).join(', ') + '\n';
   t += '\n' + leagueUrl();
-  var done = function () { toast('Resumo copiado. Cole no grupo.'); };
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { prompt('Copie:', t); });
-  else prompt('Copie:', t);
+  copyText(t, 'Resumo copiado. Cole no grupo.');
 }
 
 userBar(); syncThemeColor();
