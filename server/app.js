@@ -1,0 +1,780 @@
+import { Draft, newState, normName, dexOf, setDexMap } from './logic.js';
+
+export class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const bad = (m) => new HttpError(400, m);
+
+const DEFAULT_CFG = { cap: 110, min: 8, max: 12, timerMin: 0, minPrice: null };
+
+export function slugify(s) {
+  return String(s || 'liga').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'liga';
+}
+export function randomToken(n = 16) {
+  const a = new Uint8Array(n);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+}
+
+export function spriteOf(name) {
+  const id = (s) => normName(s);
+  let s = String(name || '').trim();
+  let forme = '';
+  const reg = { alolan: 'alola', galarian: 'galar', hisuian: 'hisui', paldean: 'paldea' };
+  let m = s.match(/^(Mega|Primal)\s+(.+?)(?:\s+([XYZ]))?$/i);
+  if (m) {
+    forme = m[1].toLowerCase() + (m[3] ? m[3].toLowerCase() : '');
+    s = m[2];
+  } else if ((m = s.match(/^(Alolan|Galarian|Hisuian|Paldean)\s+(\S+)(.*)$/i))) {
+    forme = reg[m[1].toLowerCase()] + id(m[3]);
+    s = m[2];
+  }
+  const parts = s.split('-');
+  const base = id(parts[0].replace(/\s+/g, ''));
+  const rest = id(parts.slice(1).join(''));
+  const f = [rest, forme].filter(Boolean).join('');
+  if (!base) return null;
+  return 'https://play.pokemon.showdown.com/sprites/gen5/' + base + (f ? '-' + f : '') + '.png';
+}
+
+export function buildBoard(items) {
+  const seen = {};
+  const board = [];
+  const dupes = [];
+  for (const it of items || []) {
+    const name = String(it.name || '').trim();
+    if (!name) continue;
+    const key = normName(name);
+    if (!key) continue;
+    if (seen[key]) { dupes.push(name); continue; }
+    seen[key] = true;
+    const banned = !!it.banned;
+    const pts = banned ? 0 : Number(it.pts);
+    if (!banned && !(pts >= 0)) throw bad('Preço inválido para ' + name);
+    board.push({ name, key, pts, banned, rank: String(it.rank || (banned ? 'BANIDOS' : pts + ' pts')), dex: dexOf(name), sprite: spriteOf(name) });
+  }
+  if (!board.length) throw bad('O board está vazio.');
+  return { board, dupes };
+}
+
+export function parseBoardText(text) {
+  const items = [];
+  let cur = null;
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    let m;
+    if (/^(banned|banidos?|ban)\s*:?$/i.test(line)) { cur = { pts: 0, banned: true, rank: 'BANIDOS' }; continue; }
+    if ((m = line.match(/^(.*?)[,;\t|]\s*(\d+)\s*(pts?|pontos)?$/i)) && m[1]) {
+      items.push({ name: m[1].trim(), pts: +m[2], rank: cur && !cur.banned ? cur.rank : m[2] + ' pts' });
+      continue;
+    }
+    if ((m = line.match(/^(?:rank|tier)?\s*.*?(\d+)\s*(pts?|pontos)?\s*:?$/i)) && /rank|tier|pts|pontos|:$|^\d+$/i.test(line)) {
+      cur = { pts: +m[1], banned: false, rank: line.replace(/:$/, '') };
+      continue;
+    }
+    if (!cur) throw bad('Não entendi a linha "' + line + '". Comece com um cabeçalho de preço (ex.: "RANK S - 18") ou use "Nome, pontos".');
+    items.push({ name: line, pts: cur.pts, banned: cur.banned, rank: cur.rank });
+  }
+  return items;
+}
+
+export function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+export function boardFromGrid(v) {
+  let hr = -1;
+  for (let r = 0; r < Math.min(v.length, 15) && hr < 0; r++)
+    if ((v[r] || []).some((c) => /rank|banned|tier/i.test(String(c)) )) hr = r;
+  if (hr < 0) throw bad('Não achei a linha de cabeçalhos (RANK … - pontos / BANNED) na aba do board.');
+  const items = [];
+  const header = v[hr];
+  for (let c = 0; c < header.length; c++) {
+    const h = String(header[c] || '').trim();
+    if (!h) continue;
+    const banned = /banned|banido/i.test(h);
+    const m = h.match(/(\d+)\s*$/);
+    if (!banned && !m) continue;
+    for (let r = hr + 1; r < v.length; r++) {
+      let name = String((v[r] || [])[c + 1] || '').trim();
+      if (!name || /^#/.test(name)) continue;
+      items.push({ name, pts: banned ? 0 : +m[1], banned, rank: h });
+    }
+  }
+  return items;
+}
+
+export function teamsFromGrid(v) {
+  const heads = [];
+  v.forEach((row, r) => (row || []).forEach((cell, c) => {
+    const m = String(cell).match(/^(.+?)\s*-\s*-?\d+\s*Pts\s*$/i);
+    if (m) heads.push({ coach: m[1].trim(), r, c });
+  }));
+  heads.sort((a, b) => a.r - b.r || a.c - b.c);
+  const rosters = {};
+  for (const h of heads) {
+    const below = heads.filter((o) => o.c === h.c && o.r > h.r).map((o) => o.r);
+    const limit = below.length ? Math.min(...below) : v.length;
+    rosters[h.coach] = [];
+    for (let r = h.r + 1; r < limit; r++) {
+      const mon = String((v[r] || [])[h.c + 2] || '').trim();
+      if (mon && !/^#/.test(mon) && !/^\d+(\s*pts)?$/i.test(mon)) rosters[h.coach].push(mon);
+    }
+  }
+  return { coaches: heads.map((h) => h.coach), rosters };
+}
+
+export function sheetIdFrom(url) {
+  const m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]{20,})/) || String(url || '').match(/^([a-zA-Z0-9_-]{20,})$/);
+  if (!m) throw bad('Link de planilha inválido.');
+  return m[1];
+}
+
+export function cleanFormatItems(raw) {
+  const out = [], seen = {};
+  for (const it of Array.isArray(raw) ? raw.slice(0, 3000) : []) {
+    const name = String((it && it[0]) || '').trim().slice(0, 60);
+    const key = normName(name);
+    if (!key || seen[key]) continue;
+    seen[key] = true;
+    const flag = [0, 1, 2].includes(Number(it[2])) ? Number(it[2]) : 0;
+    const pts = it[1] === null || it[1] === '' || it[1] === undefined ? null : Number(it[1]);
+    out.push([name, pts != null && pts >= 0 && pts <= 999 ? pts : null, flag]);
+  }
+  return out;
+}
+export function formatToItems(F) {
+  return (F.items || []).filter((x) => x[2] === 1 || (x[2] === 0 && x[1] != null))
+    .map((x) => ({ name: x[0], pts: x[1] || 0, banned: x[2] === 1, rank: x[2] === 1 ? 'BANIDOS' : x[1] + ' pts' }))
+    .sort((a, b) => (b.banned - a.banned) || (b.pts - a.pts) || a.name.localeCompare(b.name));
+}
+
+function upcoming(d, count) {
+  const out = [];
+  if (d.s.status !== 'running' && d.s.status !== 'paused') return out;
+  for (let t = d.s.turn; t < d.totalTurns() && out.length < count; t++) {
+    const c = d.coachAt(t);
+    if (t === d.s.turn || !d.isDone(c)) out.push({ coach: c, round: d.roundOf(t) });
+  }
+  return out;
+}
+
+function makeDraft(L) { return new Draft(L.cfg, L.board, L.state); }
+
+export function viewOf(L, me, isHost, queue, now, opts) {
+  const d = makeDraft(L);
+  const s = L.state;
+  const taken = d.takenMap();
+  return {
+    slug: L.slug, name: L.name, format: L.format, formatId: L.format_id || null, v: L.version,
+    cfg: { cap: L.cfg.cap, min: L.cfg.min, max: L.cfg.max, timerMin: L.cfg.timerMin },
+    status: s.status, current: d.current(), round: s.order.length ? d.roundOf(s.turn) : 0,
+    deadline: s.deadline, now, skipped: s.skipped,
+    coaches: s.order.map((c) => ({ name: c, remaining: d.remaining(c), count: d.roster(c).length, done: d.isDone(c) })),
+    upcoming: upcoming(d, 12),
+    picks: s.picks.map((p) => ({ n: p.n, round: p.round, coach: p.coach, mon: p.mon, pts: p.pts, how: p.how, makeup: p.makeup, at: p.at })),
+    ranks: [...new Set(L.board.map((b) => b.rank))],
+    board: opts && opts.noBoard ? null : L.board.map((b) => ({ name: b.name, pts: b.pts, banned: b.banned, rank: b.rank, dex: b.dex, owner: taken[b.key] || null, sprite: b.sprite })),
+    me: me ? { coach: me, queue: [], rounds: (queue && queue.rounds) || {}, nextRound: d.nextRoundOf(me), remaining: d.remaining(me), canMakeup: s.skipped.includes(me) } : null,
+    isHost: !!isHost,
+  };
+}
+
+async function mutate(db, slug, fn, now) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const L = await db.getLeague(slug);
+    if (!L) throw new HttpError(404, 'Liga não encontrada.');
+    const d = makeDraft(L);
+    const queues = await db.getQueues(L.id);
+    const touched = new Set();
+    let msg;
+    try {
+      msg = await fn(d, queues, touched, L);
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      throw bad(e.message);
+    }
+    const made = d.runQueues(queues, now);
+    made.forEach((p) => touched.add(p.coach));
+    const ok = await db.saveState(L.id, d.s, L.version, L.cfg, L._boardChanged ? d.board : undefined);
+    if (!ok) continue;
+    for (const c of touched) await db.setQueue(L.id, c, queues[c] || { rounds: {} });
+    if (made.length) msg = (msg || 'ok') + ' (+' + made.length + ' pick(s) automático(s) pela fila)';
+    return { message: msg || 'ok', auto: made.length };
+  }
+  throw new HttpError(409, 'Muita gente mexendo ao mesmo tempo, tente de novo.');
+}
+
+export async function hashPin(salt, pin) {
+  const data = new TextEncoder().encode(salt + ':' + String(pin));
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function hashPassword(password, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+const unameOf = (u) => String(u || '').trim().toLowerCase();
+async function userOf(db, session) {
+  if (!session) return null;
+  return db.userBySession(String(session));
+}
+async function needUser(db, session) {
+  const u = await userOf(db, session);
+  if (!u) throw new HttpError(401, 'Entre na sua conta.');
+  return u;
+}
+async function hostOk(db, L, body) {
+  if (body.hostKey && body.hostKey === L.host_key) return true;
+  const u = await userOf(db, body.session);
+  return !!(u && (await db.isLeagueHost(L.id, u.id)));
+}
+const MAX_FAILS = 5, LOCK_MS = 10 * 60000;
+function renameInState(s, from, to) {
+  s.order = s.order.map((c) => (c === from ? to : c));
+  s.skipped = s.skipped.map((c) => (c === from ? to : c));
+  s.finished = s.finished.map((c) => (c === from ? to : c));
+  s.picks.forEach((p) => { if (p.coach === from) p.coach = to; });
+}
+
+async function coachOf(db, L, body) {
+  const u = await needUser(db, body.session);
+  const c = await db.coachByUser(L.id, u.id);
+  if (!c) throw new HttpError(403, 'Sua conta ainda não está ligada a um coach desta liga.');
+  return c;
+}
+
+export async function handle(db, body, ctx = {}) {
+  const now = ctx.now || Date.now();
+  const a = body && body.action;
+  switch (a) {
+    case 'list':
+      return { leagues: await db.listLeagues() };
+
+    case 'parseSheet': {
+      const id = sheetIdFrom(body.url);
+      const get = async (sheet) => {
+        const txt = await ctx.fetchText('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&headers=0&sheet=' + encodeURIComponent(sheet));
+        if (/<html/i.test(txt.slice(0, 200))) throw bad('A planilha não está pública. Em Compartilhar, deixe "Qualquer pessoa com o link: leitor".');
+        return parseCsv(txt);
+      };
+      const items = boardFromGrid(await get(body.boardSheet || 'DRAFT'));
+      let teams = { coaches: [], rosters: {} };
+      if (body.teamsSheet !== '') {
+        try { teams = teamsFromGrid(await get(body.teamsSheet || 'TIMES')); } catch (e) { /* sem aba de times */ }
+      }
+      return { items, ...teams };
+    }
+
+    case 'create': {
+      const creator = ctx.allowAnonCreate && !body.session ? null : await needUser(db, body.session);
+      const name = String(body.name || '').trim();
+      if (!name) throw bad('Dê um nome à liga.');
+      const cfg = { ...DEFAULT_CFG };
+      for (const k of ['cap', 'min', 'max', 'timerMin']) if (body.cfg && body.cfg[k] !== undefined && body.cfg[k] !== '') cfg[k] = Number(body.cfg[k]);
+      if (!(cfg.cap > 0 && cfg.min >= 1 && cfg.max >= cfg.min && cfg.max <= 30)) throw bad('Configuração inválida (teto, mínimo e máximo).');
+      let items = body.boardText ? parseBoardText(body.boardText) : body.items;
+      let formatId = null;
+      if (body.formatId) {
+        const F = await db.getFormat(String(body.formatId));
+        if (!F) throw bad('Formato não encontrado.');
+        items = formatToItems(F);
+        formatId = F.id;
+        if (!items.length) throw bad('Esse formato ainda não tem Pokémon com preço.');
+      }
+      if (ctx.loadDex) setDexMap(await ctx.loadDex());
+      const { board, dupes } = buildBoard(items);
+      let coaches = (body.coaches || []).map((c) => String(c).trim()).filter(Boolean);
+      coaches = [...new Set(coaches)];
+      if (coaches.length === 1) throw bad('A liga precisa de pelo menos 2 coaches (ou nenhum, para eles entrarem pelo link).');
+      if (coaches.length > 64) throw bad('Máximo de 64 coaches.');
+      if (body.shuffle) for (let i = coaches.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [coaches[i], coaches[j]] = [coaches[j], coaches[i]]; }
+      const d = new Draft(cfg, board, newState());
+      let leftovers = [];
+      const rosters = body.rosters || {};
+      const hasPicks = Object.values(rosters).some((r) => r && r.length);
+      try {
+        if (hasPicks) leftovers = d.importRosters(coaches, rosters, now);
+        else if (coaches.length) d.start(coaches, now);
+      } catch (e) { throw bad('Erro ao importar os picks: ' + e.message); }
+      if (body.startPaused && coaches.length) { d.s.status = 'paused'; d.s.pausedLeft = null; d.s.deadline = null; }
+      const slug = slugify(name) + '-' + randomToken(4);
+      const hostKey = randomToken(24);
+      const tokens = Object.fromEntries(coaches.map((c) => [c, randomToken(16)]));
+      let host_pw_hash = null;
+      if (body.hostPassword) {
+        if (String(body.hostPassword).length < 6) throw bad('A senha de admin precisa ter pelo menos 6 caracteres.');
+        host_pw_hash = await hashPin(slug + ':host', String(body.hostPassword));
+      }
+      const leagueId = await db.createLeague({ slug, name, format: String(body.format || ''), cfg, board, state: d.s, host_key: hostKey, host_pw_hash, format_id: formatId }, tokens);
+      if (creator) await db.addLeagueHost(leagueId, creator.id);
+      return { slug, hostKey, tokens, dupes, leftovers, picks: d.s.picks.length, current: d.current() };
+    }
+
+    case 'view': {
+      let L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (L.state.status === 'running' && L.state.deadline && now >= L.state.deadline) {
+        await tickLeague(db, L.slug, now);
+        L = await db.getLeague(body.slug);
+      }
+      if (body.v && body.v === L.version) return { same: true, v: L.version, now };
+      const user = await userOf(db, body.session);
+      const isHost = (!!body.hostKey && body.hostKey === L.host_key) || !!(user && (await db.isLeagueHost(L.id, user.id)));
+      let me = null, queue = null;
+      if (user) me = await db.coachByUser(L.id, user.id);
+      if (me) queue = await db.getQueue(L.id, me);
+      const out = viewOf(L, me, isHost, queue, now, { noBoard: body.board === false });
+      out.hasHostPw = !!L.host_pw_hash;
+      if (user) {
+        out.user = { username: user.username };
+        if (!me) { out.claim = await db.claimByUser(L.id, user.id); await db.touchVisitor(L.id, user.id); }
+      }
+      const links = await db.coachLinks(L.id);
+      out.taken = Object.fromEntries(Object.entries(links).filter(([, x]) => x.user).map(([c]) => [c, true]));
+      if (isHost) { out.hostKey = L.host_key; out.links = links; out.hosts = await db.leagueHosts(L.id);
+        const linked = new Set(Object.values(links).map((x) => x.user).filter(Boolean));
+        out.visitors = (await db.leagueVisitors(L.id)).filter((u) => !linked.has(u) && out.hosts.indexOf(u) < 0); }
+      return out;
+    }
+
+    case 'signup': {
+      const username = String(body.username || '').trim();
+      if (!/^[\p{L}\p{N}_.\- ]{2,24}$/u.test(username)) throw bad('Nome de usuário: 2 a 24 letras, números, espaço, ponto, - ou _.');
+      if (String(body.password || '').length < 6) throw bad('A senha precisa ter pelo menos 6 caracteres.');
+      if (await db.userByName(unameOf(username))) throw bad('Esse nome de usuário já existe. Escolha outro ou entre na conta.');
+      const salt = randomToken(16);
+      const user = await db.createUser({ username, uname: unameOf(username), salt, pw_hash: await hashPassword(body.password, salt) });
+      const session = randomToken(32);
+      await db.createSession(session, user.id);
+      return { session, user: { username } };
+    }
+
+    case 'signin': {
+      const u = await db.userByName(unameOf(body.username));
+      if (!u) throw new HttpError(401, 'Usuário ou senha errados.');
+      if (u.locked_until && now < u.locked_until) throw new HttpError(429, 'Muitas tentativas erradas. Tente de novo em alguns minutos.');
+      if ((await hashPassword(body.password || '', u.salt)) !== u.pw_hash) {
+        const fails = (u.fails || 0) + 1;
+        await db.setUser(u.id, fails >= MAX_FAILS ? { fails: 0, locked_until: now + LOCK_MS } : { fails });
+        throw new HttpError(401, 'Usuário ou senha errados.');
+      }
+      if (u.fails) await db.setUser(u.id, { fails: 0, locked_until: null });
+      const session = randomToken(32);
+      await db.createSession(session, u.id);
+      return { session, user: { username: u.username } };
+    }
+
+    case 'signout':
+      if (body.session) await db.deleteSession(String(body.session));
+      return { message: 'Até mais!' };
+
+    case 'me': {
+      const u = await needUser(db, body.session);
+      return { user: { username: u.username }, leagues: await db.leaguesOfUser(u.id) };
+    }
+
+    case 'claim': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const u = await needUser(db, body.session);
+      const coach = String(body.coach || '');
+      if (!L.state.order.includes(coach)) throw bad('Coach não encontrado nesta liga.');
+      if (await db.coachByUser(L.id, u.id)) throw bad('Sua conta já está ligada a um coach desta liga.');
+      const links = await db.coachLinks(L.id);
+      if (links[coach] && links[coach].user) throw bad(coach + ' já está ligado a outra conta. Fale com o admin.');
+      await db.clearClaims(L.id, u.id);
+      if (await db.isLeagueHost(L.id, u.id)) {
+        await db.setAuth(L.id, coach, { user_id: u.id, claim_user_id: null });
+        return { message: 'Pronto, você é ' + coach + '.', linked: true };
+      }
+      await db.setAuth(L.id, coach, { claim_user_id: u.id });
+      return { message: 'Pedido enviado. Assim que o admin aprovar, você já pode pickar como ' + coach + '.' };
+    }
+
+    case 'formats': {
+      const u = await userOf(db, body.session);
+      return { formats: await db.listFormats(), me: u ? u.username : null };
+    }
+
+    case 'format': {
+      const F = await db.getFormat(String(body.id || ''));
+      if (!F) throw new HttpError(404, 'Formato não encontrado.');
+      const u = await userOf(db, body.session);
+      return { id: F.id, name: F.name, owner: F.owner, items: F.items, ladder: F.ladder, canEdit: !!(u && F.owner_id === u.id), updated_at: F.updated_at };
+    }
+
+    case 'saveFormat': {
+      const u = await needUser(db, body.session);
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!name) throw bad('Dê um nome ao formato.');
+      const items = cleanFormatItems(body.items);
+      const ladder = (body.ladder || []).map(Number).filter((x) => x >= 0 && x <= 999).slice(0, 40);
+      if (body.id) {
+        const F = await db.getFormat(String(body.id));
+        if (!F) throw new HttpError(404, 'Formato não encontrado.');
+        if (F.owner_id !== u.id) throw new HttpError(403, 'Só o dono pode editar este formato. Duplique para ter o seu.');
+        await db.updateFormat(F.id, { name, items, ladder, updated_at: new Date().toISOString() });
+        return { id: F.id, message: 'Formato salvo.' };
+      }
+      const id = await db.insertFormat({ name, items, ladder, owner_id: u.id, based_on: body.basedOn || null });
+      return { id, message: 'Formato criado.' };
+    }
+
+    case 'deleteFormat': {
+      const u = await needUser(db, body.session);
+      const F = await db.getFormat(String(body.id || ''));
+      if (!F) throw new HttpError(404, 'Formato não encontrado.');
+      if (F.owner_id !== u.id) throw new HttpError(403, 'Só o dono pode apagar este formato.');
+      await db.deleteFormat(F.id);
+      return { message: 'Formato apagado.' };
+    }
+
+    case 'join': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const u = await needUser(db, body.session);
+      const mine = await db.coachByUser(L.id, u.id);
+      if (mine) return { message: 'Você já está na liga como ' + mine + '.', coach: mine };
+      if (L.state.status !== 'setup') {
+        await db.touchVisitor(L.id, u.id);
+        return { message: 'O draft já começou. O admin vai te colocar na sua vaga.', waiting: true };
+      }
+      if (L.state.order.length >= 64) throw bad('A liga está cheia.');
+      let coach = u.username, k = 2;
+      while (L.state.order.includes(coach)) coach = u.username + ' ' + k++;
+      await mutate(db, body.slug, (d) => {
+        if (d.s.status !== 'setup') throw bad('O draft acabou de começar. Peça ao admin para te colocar.');
+        d.s.order.push(coach);
+        return 'ok';
+      }, now);
+      await db.addCoach(L.id, coach, randomToken(16), u.id);
+      return { message: 'Você entrou na liga como ' + coach + '!', coach };
+    }
+
+    case 'leave': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const u = await needUser(db, body.session);
+      const coach = await db.coachByUser(L.id, u.id);
+      if (!coach) throw bad('Você não está nesta liga.');
+      if (L.state.status !== 'setup') throw bad('O draft já começou. Fale com o admin.');
+      await mutate(db, body.slug, (d) => { d.s.order = d.s.order.filter((c) => c !== coach); return 'ok'; }, now);
+      await db.removeCoach(L.id, coach);
+      return { message: 'Você saiu da liga.' };
+    }
+
+    case 'hostLogin': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (!L.host_pw_hash) throw bad('Esta liga ainda não tem senha de admin. Use o link de host e crie uma no painel.');
+      if (L.host_lock && now < L.host_lock) throw new HttpError(429, 'Muitas tentativas erradas. Tente de novo em alguns minutos.');
+      const h = await hashPin(L.slug + ':host', String(body.password || ''));
+      if (h !== L.host_pw_hash) {
+        const fails = (L.host_fails || 0) + 1;
+        await db.setLeagueMeta(L.id, fails >= MAX_FAILS ? { host_fails: 0, host_lock: now + LOCK_MS } : { host_fails: fails });
+        throw new HttpError(401, 'Senha errada.');
+      }
+      await db.setLeagueMeta(L.id, { host_fails: 0, host_lock: null });
+      const u = await userOf(db, body.session);
+      if (u) await db.addLeagueHost(L.id, u.id);
+      return { hostKey: L.host_key };
+    }
+
+    case 'pick': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const coach = await coachOf(db, L, body);
+      return mutate(db, body.slug, (d) => {
+        const makeup = d.current() !== coach && d.s.skipped.includes(coach);
+        const e = d.pick(coach, String(body.mon || ''), { how: 'site', makeup, now });
+        return '✅ ' + e.mon + ' é seu!';
+      }, now);
+    }
+
+    case 'saveQueue': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const coach = await coachOf(db, L, body);
+      return mutate(db, body.slug, (d, queues, touched) => {
+        // Fila por rodada: { "1": [...], "2": [...] }. Lista simples (site antigo) vai para a próxima rodada do coach.
+        const rounds = {};
+        let total = 0;
+        if (body.rounds && typeof body.rounds === 'object' && !Array.isArray(body.rounds)) {
+          for (const k of Object.keys(body.rounds)) {
+            const r = Number(k);
+            if (!Number.isInteger(r) || r < 1 || r > d.cfg.max) continue;
+            const list = (Array.isArray(body.rounds[k]) ? body.rounds[k] : []).map(String).slice(0, 40);
+            if (list.length) { rounds[String(r)] = list; total += list.length; }
+          }
+        } else {
+          const items = (body.items || []).map(String).slice(0, 40);
+          const r = d.nextRoundOf(coach);
+          if (items.length && r) { rounds[String(r)] = items; total = items.length; }
+        }
+        queues[coach] = { rounds };
+        touched.add(coach);
+        return 'Fila salva (' + total + ').';
+      }, now);
+    }
+
+    case 'finish': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const coach = await coachOf(db, L, body);
+      return mutate(db, body.slug, (d) => { d.finishEarly(coach, now); return 'Roster encerrado.'; }, now);
+    }
+
+    case 'host': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga pode fazer isso.');
+      const args = body.args || {};
+      if (body.op === 'editMon' && ctx.loadDex) setDexMap(await ctx.loadDex());
+      if (body.op === 'delete') { await db.deleteLeague(L.id); return { message: 'Liga apagada.' }; }
+      if (body.op === 'approve' || body.op === 'reject' || body.op === 'unlink') {
+        const coach = String(args.coach || '');
+        const links = await db.coachLinks(L.id);
+        if (!links[coach]) throw bad('Coach não encontrado.');
+        if (body.op === 'approve') {
+          if (!links[coach].claimId) throw bad('Não há pedido para ' + coach + '.');
+          await db.clearClaims(L.id, links[coach].claimId);
+          await db.setAuth(L.id, coach, { user_id: links[coach].claimId, claim_user_id: null });
+          return { message: '✅ ' + links[coach].claim + ' agora é ' + coach + '.' };
+        }
+        if (body.op === 'reject') { await db.setAuth(L.id, coach, { claim_user_id: null }); return { message: 'Pedido recusado.' }; }
+        await db.setAuth(L.id, coach, { user_id: null });
+        return { message: coach + ' foi desligado da conta. Alguém pode pedir a vaga de novo.' };
+      }
+      if (body.op === 'link') {
+        const coach = String(args.coach || '');
+        const u = await db.userByName(unameOf(args.username));
+        if (!u) throw bad('Usuário ' + args.username + ' não existe.');
+        if (await db.coachByUser(L.id, u.id)) throw bad(u.username + ' já está ligado a outro coach.');
+        await db.clearClaims(L.id, u.id);
+        await db.setAuth(L.id, coach, { user_id: u.id, claim_user_id: null });
+        return { message: u.username + ' agora é ' + coach + '.' };
+      }
+      if (body.op === 'addHost') {
+        const u = await db.userByName(unameOf(args.username));
+        if (!u) throw bad('Usuário ' + args.username + ' não existe.');
+        await db.addLeagueHost(L.id, u.id);
+        return { message: u.username + ' agora é admin da liga.' };
+      }
+      if (body.op === 'setHostPassword') {
+        if (String(args.password || '').length < 6) throw bad('A senha de admin precisa ter pelo menos 6 caracteres.');
+        await db.setLeagueMeta(L.id, { host_pw_hash: await hashPin(L.slug + ':host', String(args.password)), host_fails: 0, host_lock: null });
+        return { message: 'Senha de admin salva. Agora dá para entrar como admin pelo link da liga.' };
+      }
+      if (body.op === 'addSlot' || body.op === 'removeCoach') {
+        const name = String(args.coach || '').trim().slice(0, 40);
+        if (!name) throw bad('Nome inválido.');
+        if (L.state.status !== 'setup') throw bad('Só dá para ' + (body.op === 'addSlot' ? 'criar' : 'tirar') + ' vagas antes do draft começar.');
+        if (body.op === 'addSlot') {
+          if (L.state.order.includes(name)) throw bad('Já existe uma vaga com esse nome.');
+          await mutate(db, body.slug, (d) => { d.s.order.push(name); return 'ok'; }, now);
+          await db.addCoach(L.id, name, randomToken(16), null);
+          return { message: 'Vaga ' + name + ' criada.' };
+        }
+        if (!L.state.order.includes(name)) throw bad('Coach não encontrado.');
+        await mutate(db, body.slug, (d) => { d.s.order = d.s.order.filter((c) => c !== name); return 'ok'; }, now);
+        await db.removeCoach(L.id, name);
+        return { message: name + ' saiu da liga.' };
+      }
+      if (body.op === 'setBoard') {
+        if (ctx.loadDex) setDexMap(await ctx.loadDex());
+        const { board, dupes } = buildBoard(formatToItems({ items: cleanFormatItems(args.items) }));
+        const keys = new Set(board.map((b) => b.key));
+        const lost = L.state.picks.filter((p) => !keys.has(normName(p.mon))).map((p) => p.mon);
+        if (lost.length) throw bad('Esses Pokémon já foram draftados e não podem sair do board: ' + lost.join(', ') + '.');
+        return mutate(db, body.slug, (d, q, t, Lnow) => {
+          d.board = board; Lnow.board = board; Lnow._boardChanged = true;
+          d.s.picks.forEach((p) => { const b = board.find((x) => x.key === normName(p.mon)); if (b) p.pts = b.pts; });
+          return 'Board atualizado (' + board.length + ' Pokémon)' + (dupes.length ? '. Repetidos ignorados: ' + dupes.join(', ') : '') + '.';
+        }, now);
+      }
+      if (body.op === 'renameCoach') {
+        const from = String(args.from || ''), to = String(args.to || '').trim();
+        if (!L.state.order.includes(from)) throw bad('Coach não encontrado.');
+        if (!to || L.state.order.includes(to)) throw bad('Nome novo inválido ou já usado.');
+        const res = await mutate(db, body.slug, (d) => { renameInState(d.s, from, to); return 'ok'; }, now);
+        await db.renameCoach(L.id, from, to);
+        return { message: from + ' agora se chama ' + to + '.', auto: res.auto };
+      }
+      return mutate(db, body.slug, (d, queues, touched, Lnow) => {
+        switch (body.op) {
+          case 'config':
+            for (const k of ['cap', 'min', 'max', 'timerMin']) if (args[k] !== undefined && args[k] !== '') d.cfg[k] = Number(args[k]);
+            Lnow.cfg = d.cfg;
+            if (d.s.status === 'running') d.resetTimer(now);
+            return 'Configuração salva.';
+          case 'start': {
+            if (d.s.status !== 'setup') throw bad('O draft já começou.');
+            let order = d.s.order.slice();
+            if (Array.isArray(args.order) && args.order.length) {
+              const o = args.order.map(String);
+              if (o.length !== order.length || o.some((c) => !order.includes(c))) throw bad('A ordem precisa ter exatamente os coaches da liga.');
+              order = o;
+            }
+            if (order.length < 2) throw bad('Precisa de pelo menos 2 coaches para começar.');
+            if (args.shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+            d.start(order, now);
+            return '🏁 Draft começou! Primeiro: ' + order[0] + '.';
+          }
+          case 'pause':
+            if (d.s.status !== 'running') throw bad('O draft não está rodando.');
+            d.s.status = 'paused';
+            d.s.pausedLeft = d.s.deadline ? Math.max(0, d.s.deadline - now) : null;
+            d.s.deadline = null;
+            return '⏸️ Draft pausado.';
+          case 'resume':
+            if (d.s.status !== 'paused') throw bad('O draft não está pausado.');
+            d.s.status = 'running';
+            if (d.s.pausedLeft != null && d.cfg.timerMin) d.s.deadline = now + d.s.pausedLeft; else d.resetTimer(now);
+            delete d.s.pausedLeft;
+            return '▶️ Draft retomado.';
+          case 'skip':
+            return '⏩ ' + d.skipCurrent(now) + ' foi pulado (pode compensar depois).';
+          case 'undo': {
+            const last = d.undo(now);
+            return '↩️ Desfeito: ' + last.mon + ' de ' + last.coach + '.';
+          }
+          case 'force': {
+            const coach = String(args.coach || '');
+            const onTurn = d.current() === coach;
+            const err = d.validate(coach, args.mon, { host: true });
+            if (err && !args.ignoreRules) throw bad(err);
+            if (err) {
+              const mon = d.find(args.mon);
+              if (!mon) throw bad(args.mon + ' não está no board.');
+              if (d.ownerOf(mon.key)) throw bad(mon.name + ' já foi draftado.');
+              d.s.picks.push({ n: d.s.picks.length + 1, round: onTurn ? d.roundOf(d.s.turn) : null, turn: onTurn ? d.s.turn : null, coach, mon: mon.name, pts: mon.pts, dex: mon.dex, how: 'host', makeup: !onTurn, at: now });
+              if (onTurn) d.advance(now);
+            } else {
+              d.pick(coach, args.mon, { how: 'host', host: true, makeup: !onTurn, now });
+            }
+            return '🛠️ ' + args.mon + ' registrado para ' + coach + '.';
+          }
+          case 'removePick': {
+            const n = Number(args.n);
+            const i = d.s.picks.findIndex((p) => p.n === n);
+            if (i < 0) throw bad('Pick não encontrado.');
+            if (i === d.s.picks.length - 1 && !d.s.picks[i].makeup) { const last = d.undo(now); return '↩️ Desfeito: ' + last.mon + ' de ' + last.coach + '.'; }
+            const [p] = d.s.picks.splice(i, 1);
+            d.s.picks.forEach((x, j) => { x.n = j + 1; });
+            if (!d.s.skipped.includes(p.coach)) d.s.skipped.push(p.coach);
+            d.s.finished = d.s.finished.filter((c) => c !== p.coach);
+            if (d.s.status === 'finished') { d.s.status = 'running'; d.resetTimer(now); }
+            return '🗑️ ' + p.mon + ' removido de ' + p.coach + '. Ele ganhou um pick atrasado para repor.';
+          }
+          case 'editPick': {
+            const p = d.s.picks.find((x) => x.n === Number(args.n));
+            if (!p) throw bad('Pick não encontrado.');
+            const mon = d.find(args.mon);
+            if (!mon) throw bad(args.mon + ' não está no board.');
+            const owner = d.ownerOf(mon.key);
+            if (owner && mon.key !== normName(p.mon)) throw bad(mon.name + ' já é de ' + owner + '.');
+            if (!args.ignoreRules) {
+              if (mon.banned) throw bad(mon.name + ' está banido.');
+              const others = d.s.picks.filter((x) => x.coach === p.coach && x !== p);
+              const clash = mon.dex && others.find((x) => x.dex === mon.dex);
+              if (clash) throw bad(mon.name + ' tem o mesmo nº de dex que ' + clash.mon + '.');
+              const spent = others.reduce((a, x) => a + x.pts, 0);
+              if (spent + mon.pts > d.cfg.cap) throw bad('Com ' + mon.name + ', ' + p.coach + ' passaria do teto.');
+            }
+            const old = p.mon;
+            p.mon = mon.name; p.pts = mon.pts; p.dex = mon.dex || null; p.how = 'host';
+            d._taken = null;
+            return '✏️ Pick #' + p.n + ' de ' + p.coach + ': ' + old + ' → ' + mon.name + '.';
+          }
+          case 'movePick': {
+            const p = d.s.picks.find((x) => x.n === Number(args.n));
+            if (!p) throw bad('Pick não encontrado.');
+            const to = String(args.coach || '');
+            if (!d.s.order.includes(to)) throw bad('Coach não encontrado.');
+            const from = p.coach;
+            p.coach = to; p.how = 'host';
+            d._taken = null;
+            return '🔀 ' + p.mon + ' passou de ' + from + ' para ' + to + '.';
+          }
+          case 'setTurn': {
+            const coach = String(args.coach || '');
+            if (!d.s.order.includes(coach)) throw bad('Coach não encontrado.');
+            const n = d.n(), start = Math.floor(d.s.turn / n) * n;
+            let t = -1;
+            for (let k = start; k < Math.min(start + 2 * n, d.totalTurns()) && t < 0; k++) if (d.coachAt(k) === coach) t = k;
+            if (t < 0) throw bad('Não achei a vez de ' + coach + ' nesta rodada.');
+            d.s.turn = t;
+            if (d.s.status === 'finished') d.s.status = 'running';
+            d.s.skipped = d.s.skipped.filter((c) => c !== coach);
+            if (d.s.status === 'running') d.resetTimer(now);
+            return '👉 Agora é a vez de ' + coach + ' (rodada ' + d.roundOf(t) + ').';
+          }
+          case 'setOrder': {
+            const order = (args.order || []).map(String);
+            if (order.length !== d.s.order.length || order.some((c) => !d.s.order.includes(c))) throw bad('A nova ordem precisa ter exatamente os mesmos coaches.');
+            d.s.order = order;
+            return 'Ordem do draft atualizada.';
+          }
+          case 'editMon': {
+            const mon = d.find(args.name);
+            const pts = Number(args.pts);
+            const banned = !!args.banned;
+            if (!(pts >= 0) && !banned) throw bad('Preço inválido.');
+            if (mon) {
+              mon.pts = banned ? 0 : pts; mon.banned = banned;
+              if (args.rank) mon.rank = String(args.rank);
+              d.s.picks.forEach((p) => { if (normName(p.mon) === mon.key) p.pts = mon.pts; });
+            } else {
+              const nm = String(args.name || '').trim();
+              if (!nm) throw bad('Nome inválido.');
+              const nb = { name: nm, key: normName(nm), pts: banned ? 0 : pts, banned, rank: String(args.rank || (banned ? 'BANIDOS' : pts + ' pts')), dex: dexOf(nm), sprite: spriteOf(nm) };
+              d.board.push(nb); d.byKey[nb.key] = nb;
+            }
+            d._taken = null;
+            Lnow._boardChanged = true;
+            Lnow.board = d.board;
+            return (mon ? 'Atualizado: ' : 'Adicionado: ') + args.name + (banned ? ' (banido)' : ' por ' + pts + ' pts') + '.';
+          }
+          case 'finishCoach':
+            d.finishEarly(String(args.coach || ''), now);
+            return 'Roster de ' + args.coach + ' encerrado.';
+          default:
+            throw bad('Ação desconhecida.');
+        }
+      }, now);
+    }
+
+    case 'tick': {
+      const due = await db.dueLeagues(now);
+      for (const slug of due) await tickLeague(db, slug, now).catch(() => {});
+      return { ticked: due.length };
+    }
+
+    default:
+      throw bad('Ação desconhecida.');
+  }
+}
+
+async function tickLeague(db, slug, now) {
+  return mutate(db, slug, (d) => {
+    if (d.s.status === 'running' && d.s.deadline && now >= d.s.deadline) d.skipCurrent(now);
+    return 'tick';
+  }, now);
+}

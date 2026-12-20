@@ -1,0 +1,258 @@
+let DEX_MAP = {};
+function setDexMap(m) { DEX_MAP = m || {}; }
+
+function normName(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function dexOf(name) {
+  var raw = String(name || '').trim();
+  var direct = DEX_MAP[normName(raw)];
+  if (direct) return direct;
+  var s = raw;
+  var prev;
+  do {
+    prev = s;
+    s = s.replace(/^(mega|primal|alolan|galarian|hisuian|paldean|eternamax|ultra)\s+/i, '');
+  } while (s !== prev);
+  s = s.replace(/\s+(x|y|z)$/i, '');
+  s = s.replace(/[\s-]*female$/i, 'f').replace(/[\s-]*male$/i, 'm');
+  if (DEX_MAP[normName(s)]) return DEX_MAP[normName(s)];
+  var parts = s.split(/[\s-]+/);
+  for (var i = parts.length - 1; i >= 1; i--) {
+    var k = normName(parts.slice(0, i).join(' '));
+    if (DEX_MAP[k]) return DEX_MAP[k];
+  }
+  return null;
+}
+
+function newState() {
+  return { status: 'setup', order: [], picks: [], turn: 0, skipped: [], finished: [], deadline: null, reminded: false };
+}
+
+function Draft(cfg, board, state) {
+  this.cfg = cfg;
+  this.board = board;
+  this.byKey = {};
+  for (var i = 0; i < board.length; i++) this.byKey[board[i].key] = board[i];
+  this.s = state || newState();
+}
+
+Draft.prototype.n = function () { return this.s.order.length; };
+Draft.prototype.totalTurns = function () { return this.n() * this.cfg.max; };
+Draft.prototype.coachAt = function (t) {
+  var n = this.n(), r = Math.floor(t / n), p = t % n;
+  return r % 2 === 0 ? this.s.order[p] : this.s.order[n - 1 - p];
+};
+Draft.prototype.roundOf = function (t) { return Math.floor(t / this.n()) + 1; };
+Draft.prototype.current = function () {
+  return this.s.status === 'running' || this.s.status === 'paused' ? this.coachAt(this.s.turn) : null;
+};
+Draft.prototype.find = function (name) { return this.byKey[normName(name)] || null; };
+Draft.prototype.roster = function (c) { return this.s.picks.filter(function (p) { return p.coach === c; }); };
+Draft.prototype.spent = function (c) { return this.roster(c).reduce(function (a, p) { return a + p.pts; }, 0); };
+Draft.prototype.remaining = function (c) { return this.cfg.cap - this.spent(c); };
+Draft.prototype.takenMap = function () {
+  if (!this._taken || this._takenLen !== this.s.picks.length) {
+    var m = {};
+    for (var i = 0; i < this.s.picks.length; i++) m[normName(this.s.picks[i].mon)] = this.s.picks[i].coach;
+    this._taken = m;
+    this._takenLen = this.s.picks.length;
+    this._cheap = {};
+  }
+  return this._taken;
+};
+Draft.prototype.ownerOf = function (key) { return this.takenMap()[key] || null; };
+Draft.prototype.isDone = function (c) {
+  var size = this.roster(c).length;
+  if (size >= this.cfg.max) return true;
+  if (size < this.cfg.min) return false;
+  return this.s.finished.indexOf(c) >= 0 || this.remaining(c) < this.cheapest('');
+};
+Draft.prototype.cheapest = function (exceptKey) {
+  var taken = this.takenMap();
+  if (this._cheap[exceptKey] != null) return this._cheap[exceptKey];
+  var min = Infinity;
+  for (var i = 0; i < this.board.length; i++) {
+    var b = this.board[i];
+    if (!b.banned && b.key !== exceptKey && !taken[b.key] && b.pts < min) min = b.pts;
+  }
+  this._cheap[exceptKey] = min === Infinity ? 0 : min;
+  return this._cheap[exceptKey];
+};
+
+Draft.prototype.validate = function (coach, name, opts) {
+  opts = opts || {};
+  var s = this.s;
+  if (s.status === 'setup') return 'O draft ainda não começou.';
+  if (s.status === 'finished') return 'O draft já terminou.';
+  if (s.status === 'paused' && !opts.host) return 'O draft está pausado pelos hosts.';
+  if (s.order.indexOf(coach) < 0) return coach + ' não é coach deste draft.';
+  if (!opts.host) {
+    if (opts.makeup) {
+      if (s.skipped.indexOf(coach) < 0) return 'Você não tem pick atrasado.';
+    } else if (this.current() !== coach) {
+      return 'Não é sua vez. Agora é a vez de ' + this.current() + '.';
+    }
+  }
+  if (this.isDone(coach)) return 'O roster de ' + coach + ' já está completo.';
+  var mon = this.find(name);
+  if (!mon) return name + ' não está no board.';
+  if (mon.banned) return mon.name + ' está banido.';
+  var owner = this.ownerOf(mon.key);
+  if (owner) return mon.name + ' já foi draftado por ' + owner + '.';
+  if (mon.dex) {
+    var clash = this.roster(coach).filter(function (p) { return p.dex === mon.dex; })[0];
+    if (clash) return mon.name + ' tem o mesmo nº de dex que ' + clash.mon + ' (regra da liga).';
+  }
+  var left = this.remaining(coach) - mon.pts;
+  if (left < 0) return mon.name + ' custa ' + mon.pts + ' e restam só ' + this.remaining(coach) + ' pontos.';
+  var missing = Math.max(0, this.cfg.min - (this.roster(coach).length + 1));
+  var floor = this.cfg.minPrice != null ? this.cfg.minPrice : this.cheapest(mon.key);
+  if (left < missing * floor)
+    return 'Depois de ' + mon.name + ' sobrariam ' + left + ' pontos, mas é preciso guardar ' + missing * floor + ' para chegar a ' + this.cfg.min + ' Pokémon.';
+  return null;
+};
+
+Draft.prototype.start = function (order, now) {
+  this.s.order = order.slice();
+  this.s.status = 'running';
+  this.s.turn = 0;
+  this.resetTimer(now);
+};
+
+Draft.prototype.pick = function (coach, name, opts) {
+  opts = opts || {};
+  var err = this.validate(coach, name, opts);
+  if (err) throw new Error(err);
+  var mon = this.find(name);
+  var onTurn = this.current() === coach && !opts.makeup;
+  var entry = {
+    n: this.s.picks.length + 1,
+    round: onTurn ? this.roundOf(this.s.turn) : null,
+    turn: onTurn ? this.s.turn : null,
+    coach: coach,
+    mon: mon.name,
+    pts: mon.pts,
+    dex: mon.dex || null,
+    how: opts.how || 'site',
+    makeup: !onTurn,
+    at: opts.now || Date.now(),
+  };
+  this.s.picks.push(entry);
+  if (!onTurn) this.s.skipped = this.s.skipped.filter(function (c) { return c !== coach; });
+  if (onTurn) this.advance(opts.now);
+  return entry;
+};
+
+Draft.prototype.advance = function (now) {
+  var s = this.s;
+  s.turn++;
+  while (s.turn < this.totalTurns() && this.isDone(this.coachAt(s.turn))) s.turn++;
+  var self = this;
+  if (s.turn >= this.totalTurns() || s.order.every(function (c) { return self.isDone(c); })) {
+    s.status = 'finished';
+    s.deadline = null;
+    return null;
+  }
+  this.resetTimer(now);
+  return this.current();
+};
+
+Draft.prototype.skipCurrent = function (now) {
+  var c = this.current();
+  if (!c) throw new Error('Não há pick em andamento.');
+  if (this.s.skipped.indexOf(c) < 0) this.s.skipped.push(c);
+  this.advance(now);
+  return c;
+};
+
+Draft.prototype.finishEarly = function (coach, now) {
+  var size = this.roster(coach).length;
+  if (size < this.cfg.min) throw new Error('É preciso ter pelo menos ' + this.cfg.min + ' Pokémon para encerrar (tem ' + size + ').');
+  if (this.s.finished.indexOf(coach) < 0) this.s.finished.push(coach);
+  this.s.skipped = this.s.skipped.filter(function (c) { return c !== coach; });
+  if (this.current() === coach) this.advance(now);
+};
+
+Draft.prototype.undo = function (now) {
+  var last = this.s.picks.pop();
+  if (!last) throw new Error('Nenhum pick para desfazer.');
+  if (last.makeup) {
+    if (this.s.skipped.indexOf(last.coach) < 0) this.s.skipped.push(last.coach);
+  } else {
+    this.s.turn = last.turn;
+    if (this.s.status === 'finished') this.s.status = 'running';
+    this.resetTimer(now);
+  }
+  return last;
+};
+
+Draft.prototype.resetTimer = function (now) {
+  this.s.deadline = this.cfg.timerMin ? (now || Date.now()) + this.cfg.timerMin * 60000 : null;
+  this.s.reminded = false;
+};
+
+// Rodada da próxima vez de um coach (ou null se ele não pica mais).
+Draft.prototype.nextRoundOf = function (c) {
+  for (var t = this.s.turn; t < this.totalTurns(); t++) if (this.coachAt(t) === c) return this.roundOf(t);
+  return null;
+};
+
+// Fila por rodada: queues[c] = { rounds: { "1": [...], "2": [...] } }. Na vez da rodada N só vale a lista de N
+// (sem reserva). Uma lista simples (formato antigo) ainda funciona para qualquer rodada.
+function queueFor(entry, round) {
+  if (Array.isArray(entry)) return entry;
+  return (entry && entry.rounds && entry.rounds[String(round)]) || [];
+}
+function dropFromQueue(entry, name) {
+  var k = normName(name);
+  var keep = function (x) { return normName(x) !== k; };
+  if (Array.isArray(entry)) return entry.filter(keep);
+  if (!entry || !entry.rounds) return entry;
+  var r = {};
+  Object.keys(entry.rounds).forEach(function (key) { r[key] = (entry.rounds[key] || []).filter(keep); });
+  return { rounds: r };
+}
+
+Draft.prototype.runQueues = function (queues, now) {
+  var made = [];
+  var guard = 0;
+  while (this.s.status === 'running' && guard++ < 500) {
+    var c = this.current();
+    var q = queueFor(queues[c], this.roundOf(this.s.turn));
+    var chosen = null;
+    for (var i = 0; i < q.length; i++) {
+      if (!this.validate(c, q[i])) { chosen = q[i]; break; }
+    }
+    if (!chosen) break;
+    made.push(this.pick(c, chosen, { how: 'fila', now: now }));
+    queues[c] = dropFromQueue(queues[c], chosen);
+  }
+  return made;
+};
+
+Draft.prototype.importRosters = function (order, rosters, now) {
+  this.start(order, now);
+  var idx = {};
+  order.forEach(function (c) { idx[c] = 0; });
+  var guard = 0;
+  while (this.s.status === 'running' && guard++ < 10000) {
+    var c = this.current();
+    var list = rosters[c] || [];
+    if (idx[c] >= list.length) break;
+    this.pick(c, list[idx[c]++], { how: 'import', now: now });
+  }
+  var leftovers = [];
+  order.forEach(function (c) {
+    var list = rosters[c] || [];
+    for (var i = idx[c]; i < list.length; i++) leftovers.push(c + ': ' + list[i]);
+  });
+  return leftovers;
+};
+
+export { Draft, newState, normName, dexOf, setDexMap };
