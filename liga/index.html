@@ -270,6 +270,29 @@
   button.ic { padding:6px 8px; }
   .agrid > .card { break-inside:avoid; }
   @media (min-width:1000px) { .agrid { columns:2; column-gap:14px; } .agrid > .card { display:inline-block; width:100%; } }
+  /* escolha de rodada: uma faixa rolável */
+  .rpick { display:flex; flex-direction:column; gap:4px; min-width:0; }
+  .rstrip { display:flex; overflow-x:auto; scrollbar-width:thin; -webkit-overflow-scrolling:touch; max-width:100%; }
+  .rstrip button { flex:0 0 auto; font:700 12px/1 var(--mono); letter-spacing:.04em; padding:11px 12px; min-height:40px; border:1.5px solid var(--ink); background:transparent; color:var(--ink); }
+  .rstrip button + button { border-left:0; } .rstrip button.on { background:var(--ink); color:var(--paper); }
+  details summary { cursor:pointer; padding:4px 0; }
+  /* celular */
+  @media (max-width:640px) {
+    #tabs button { padding:12px 10px 11px; font-size:11px; letter-spacing:.03em; }
+    .tabbar { position:sticky; } .tabbar::after { content:""; position:absolute; right:0; top:14px; bottom:2px; width:28px; pointer-events:none; background:linear-gradient(to right, transparent, var(--paper)); }
+    .sbn { padding:10px 12px; gap:8px; } .sbn b { font-size:18px; } .sbn .sp > div { font-size:13px; }
+    .sbn.mine:not([style]) { flex-wrap:nowrap; } .sbn.mine:not([style]) .sp > div { display:none; }
+    .sbn button { min-height:40px; }
+    .bpick { padding:10px 12px; }
+    .card { padding:14px 12px; }
+    .bcard .bact button { padding:11px 10px; font-size:11px; min-height:40px; }
+    button.g, button.b { min-height:40px; }
+    .mon button.g { min-width:40px; }
+    .seg button { padding:11px 12px; }
+    .dlg { padding:16px 14px 14px; } .dlg .acts button { flex:1 1 auto; min-height:44px; }
+    .upl button { min-height:44px; }
+    input, select, textarea { font-size:16px; }
+  }
   /* busca de usuário ao digitar */
   .upk { position:relative; display:inline-block; min-width:200px; }
   .upk input { width:100%; }
@@ -1030,6 +1053,7 @@ function render() {
   if (tab === 'draft' && document.activeElement && document.activeElement.id === 'cmd' && $('cmd').value) return;
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
+  document.body.className = document.body.className.replace(/\btab-\w+/g, '').trim() + ' tab-' + tab;
   $('main').innerHTML = topBanner() + fn();
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
@@ -1099,7 +1123,7 @@ function vDraft() {
   var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: '🏁 Terminou' }[V.status] || V.status;
   var mine = V.me && V.current === V.me.coach && V.status === 'running', ahead = -1;
   var out = mine ? '<div class="sbn mine" style="display:block">' : '<div class="card' + (V.status === 'running' ? ' turn-wait' : '') + '">';
-  out += '<div class="mut">' + h(V.format || '') + ' · ' + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
+  out += '<div class="mut">' + (V.format ? h(V.format) + ' · ' : '') + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
   if (V.current) {
     if (V.me && !mine) V.upcoming.forEach(function (u, i) { if (ahead < 0 && u.coach === V.me.coach) ahead = i; });
     out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="sp"><div class="big">' + (mine ? '🔥 Sua vez!' : 'Vez de ' + h(V.current)) + '</div>' +
@@ -1110,7 +1134,7 @@ function vDraft() {
     var turn = myTurn();
     out += '<div class="card ' + (turn ? 'pickme' : '') + '"><b>' + (turn ? '🔥 Escreva o Pokémon que você quer' : 'Escreva um Pokémon para pôr na sua fila') + '</b>' +
       '<div class="row" style="margin-top:8px"><input id="cmd" class="sp" autocomplete="off" autocapitalize="words" placeholder="' + (turn ? 'ex.: Garchomp' : 'ex.: Garchomp (vai para a fila)') + '" oninput="cmdSuggest()" onkeydown="if(event.key===\'Enter\')cmdGo()">' +
-      '<button class="b" onclick="cmdGo()">' + (turn ? 'Pickar' : '+ fila') + '</button></div>' + (turn ? '' : '<div class="row wrap" style="margin-top:8px">' + roundPicker('vai para a fila da') + '</div>') + '<div id="cmdList"></div>' + queueSummary() + '</div>';
+      '<button class="b" onclick="cmdGo()">' + (turn ? 'Pickar' : '+ fila') + '</button></div>' + (turn ? '' : '<div style="margin-top:8px">' + roundPicker('vai para a fila da rodada:') + '</div>') + '<div id="cmdList"></div>' + queueSummary() + '</div>';
   }
   if (V.me) {
     out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
@@ -1181,7 +1205,7 @@ function pickLine(p) {
 var FILT_SET = false;
 function vBoard() {
   if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
-  var out = (myTurn() ? '<div class="card pickme"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
+  var out = (myTurn() ? '<div class="card pickme bpick"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
   return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
@@ -1189,7 +1213,7 @@ function drawBoard() { $('boardList').innerHTML = boardHtml(); }
 function boardHtml() {
   var s = norm(search), out = '', inQ = {}, shown = 0;
   (q || []).forEach(function (x) { inQ[norm(x)] = true; });
-  if (V.me && V.status !== 'finished') out += '<div class="row wrap" style="margin:-2px 0 10px">' + roundPicker('+ fila vai para') + '</div>';
+  if (V.me && V.status !== 'finished') out += '<div style="margin:-2px 0 10px">' + roundPicker('+ fila vai para a rodada:') + '</div>';
   RANKS.forEach(function (rk) {
     if (shown > 600) return;
     var items = BOARD.filter(function (m) {
@@ -1218,7 +1242,7 @@ function boardHtml() {
   return out || '<div class="card mut">Nada encontrado.</div>';
 }
 function vFila() {
-  var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Uma lista para cada rodada, em ordem de preferência. Na sua vez da rodada N, o site pega o primeiro da lista da R N que estiver livre e for válido. Se nenhum servir, ele espera você escolher. O mesmo Pokémon pode estar em várias rodadas; quando for escolhido, sai de todas.</p>';
+  var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Na sua vez da rodada N, o site picka o 1º livre e válido da lista da R N. Se nenhum servir, ele espera você.</p><details class="mut" style="margin:-4px 0 10px"><summary>Como funciona</summary>Uma lista por rodada, em ordem de preferência. O mesmo Pokémon pode estar em várias rodadas; quando alguém o pega, ele sai de todas. Use ⇄ R para copiar ou mover entre rodadas.</details>';
   out += roundTabs();
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
   if (!q.length) out += '<p class="mut">A fila da R' + QR + ' está vazia. Adicione pelo Board (+ fila) com a R' + QR + ' escolhida. Sem nada aqui, o site não picka sozinho nessa rodada.</p>';
@@ -1242,9 +1266,9 @@ function setQR(r) { QR = String(r); if (!QS[QR]) QS[QR] = []; q = QS[QR]; }
 function myRounds() { var a = []; if (!V.me) return a; var from = V.me.nextRound || 0, mx = V.cfg.max; if (!from) return a; for (var r = from; r <= mx; r++) a.push(r); return a; }
 function roundPicker(label) {
   var rs = myRounds(); if (!rs.length) return '';
-  return '<span class="mut">' + h(label) + '</span><div class="seg">' + rs.slice(0, 8).map(function (r) { return '<button class="' + (String(r) === QR ? 'on' : '') + '" title="Rodada ' + r + ((QS[r] || []).length ? ': ' + QS[r].length + ' na fila' : ': fila vazia') + '" onclick="setQR(' + r + ');render()">R' + r + ((QS[r] || []).length ? ' (' + QS[r].length + ')' : '') + '</button>'; }).join('') + '</div>' + (rs.length > 8 ? '<select onchange="setQR(this.value);render()"><option value="">mais…</option>' + rs.slice(8).map(function (r) { return '<option value="' + r + '"' + (String(r) === QR ? ' selected' : '') + '>R' + r + '</option>'; }).join('') + '</select>' : '');
+  return '<div class="rpick"><span class="mut">' + h(label) + '</span><div class="rstrip">' + rs.map(function (r) { var n = (QS[r] || []).length; return '<button class="' + (String(r) === QR ? 'on' : '') + '" title="Rodada ' + r + (n ? ': ' + n + ' na fila' : ': fila vazia') + '" onclick="setQR(' + r + ');render()">R' + r + (n ? ' (' + n + ')' : '') + '</button>'; }).join('') + '</div></div>';
 }
-function roundTabs() { var p = roundPicker('Rodada:'); return p ? '<div class="row wrap" style="margin:0 0 10px">' + p + (V.me.nextRound ? '<span class="mut">sua próxima: R' + V.me.nextRound + '</span>' : '') + '</div>' : ''; }
+function roundTabs() { var p = roundPicker('Rodada' + (V.me.nextRound ? ' (sua próxima: R' + V.me.nextRound + ')' : '') + ':'); return p ? '<div style="margin:0 0 10px">' + p + '</div>' : ''; }
 function queueSummary() {
   if (!V.me || !V.me.nextRound) return '';
   var l = QS[String(V.me.nextRound)] || [];
