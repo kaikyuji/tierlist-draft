@@ -206,6 +206,16 @@
   .hc.lt { box-shadow:inset 3px 0 0 var(--gold); }
   .hc.pk { cursor:pointer; } .hc.pk:hover { background:var(--field); }
   .hc .ha { display:flex; gap:3px; margin-top:4px; } .hc .ha button { padding:4px 5px; font-size:11px; }
+  /* busca de usuário ao digitar */
+  .upk { position:relative; display:inline-block; min-width:200px; }
+  .upk input { width:100%; }
+  .upl { position:absolute; left:0; right:0; top:calc(100% + 2px); z-index:30; display:none; background:var(--card); border:1.5px solid var(--ink); box-shadow:4px 4px 0 var(--rule); max-height:300px; overflow-y:auto; }
+  .upl.on { display:block; }
+  .upl button { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; background:none; border:0; border-bottom:1px solid var(--row); color:var(--ink); font:600 13.5px/1.2 var(--tx); text-align:left; }
+  .upl button:last-child { border-bottom:0; }
+  .upl button:hover, .upl button.act { background:var(--field); color:var(--accent); }
+  .upl .mut { padding:9px 10px; font-size:12px; }
+  .assign { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0 12px 6px; border-bottom:1px solid var(--row); }
   /* aba Draft em duas colunas em telas largas */
   @media (min-width:1000px) { .dgrid { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:14px; align-items:start; } }
   @media (max-width:640px) { .bgrid { grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; } .roster { grid-template-columns:repeat(4, 1fr); } }
@@ -732,6 +742,47 @@ function doReset(user) {
   }, function (e) { busy = false; toast('❌ ' + e.message, 7000); });
 }
 
+// =============== busca de usuário ao digitar ===============
+// Mostra poucos resultados do servidor conforme a pessoa digita; nunca a lista inteira.
+var UPCB = {}, UPST = {};
+function userPicker(id, placeholder, cb, sugg) {
+  UPCB[id] = cb; UPST[id] = { sugg: sugg || [], list: [], act: -1, t: null, q: null };
+  return '<span class="upk"><input id="' + id + '" placeholder="' + h(placeholder || 'buscar usuário…') + '" autocomplete="off" autocapitalize="none" spellcheck="false" oninput="upSearch(\'' + id + '\')" onfocus="upSearch(\'' + id + '\')" onkeydown="upKey(event,\'' + id + '\')"><span class="upl" id="' + id + '_l"></span></span>';
+}
+function upDraw(id) {
+  var st = UPST[id], l = $(id + '_l'); if (!l) return;
+  if (!st.list.length) { l.innerHTML = st.q ? '<div class="mut">Ninguém com esse nome.</div>' : ''; l.classList.toggle('on', !!st.q); return; }
+  l.innerHTML = (st.q ? '' : '<div class="mut">Entraram na liga sem time</div>') + st.list.map(function (u, i) {
+    return '<button type="button" class="' + (i === st.act ? 'act' : '') + '" onmousedown="event.preventDefault()" onclick="upPick(\'' + id + '\',' + i + ')">' + avatarHtml(u.avatar, u.username, 'sm') + '@' + h(u.username) + '</button>';
+  }).join('');
+  l.classList.add('on');
+}
+function upSearch(id) {
+  var st = UPST[id], q = $(id).value.trim().replace(/^@/, '');
+  clearTimeout(st.t);
+  if (!q) { st.q = ''; st.list = st.sugg.map(function (u) { return { username: u, avatar: null }; }); st.act = -1; upDraw(id); return; }
+  st.t = setTimeout(function () {
+    rpc('dl_search_users', { p_session: SESSION || null, p_q: q, p_slug: SLUG || null, p_host_key: HOST || null }).then(function (r) {
+      if ($(id).value.trim().replace(/^@/, '') !== q) return;
+      st.q = q; st.list = r || []; st.act = st.list.length ? 0 : -1; upDraw(id);
+    }, function (e) { st.q = q; st.list = []; upDraw(id); toast(e.message); });
+  }, 200);
+}
+function upKey(e, id) {
+  var st = UPST[id];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!st.list.length) return; st.act = (st.act + (e.key === 'ArrowDown' ? 1 : -1) + st.list.length) % st.list.length; upDraw(id); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (st.act >= 0 && st.list[st.act]) upPick(id, st.act); }
+  else if (e.key === 'Escape') { $(id + '_l').classList.remove('on'); }
+}
+function upPick(id, i) {
+  var u = UPST[id].list[i]; if (!u) return;
+  $(id).value = '@' + u.username; $(id + '_l').classList.remove('on');
+  UPCB[id](u.username);
+}
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('.upl.on').forEach(function (l) { if (!l.parentNode.contains(e.target)) l.classList.remove('on'); });
+});
+
 // =============== página da liga ===============
 function load(first) {
   var body = { action: 'view', slug: SLUG, hostKey: HOST };
@@ -992,7 +1043,7 @@ function vTimes() {
 function editPick(n) { var m = prompt('Trocar o Pokémon do pick #' + n + ' por:'); if (!m) return; var ig = confirm('Ignorar as regras (teto, dex, banidos)? OK = ignorar, Cancelar = checar regras'); host('editPick', { n: n, mon: m, ignoreRules: ig }); }
 function movePick(n) { var c = prompt('Passar o pick #' + n + ' para qual coach? (' + V.coaches.map(function (x) { return x.name; }).join(', ') + ')'); if (c) host('movePick', { n: n, coach: c }); }
 function removePick(n) { if (confirm('Remover o pick #' + n + '? O coach ganha um pick atrasado para repor.')) host('removePick', { n: n }); }
-var HVIEW = 'grade', HSEL = null;
+var HVIEW = 'grade', HSEL = null, ASSIGN = null;
 function vHist() {
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
     '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
@@ -1035,23 +1086,22 @@ function vHost() {
   var L = V.links || {};
   var vis = V.visitors || [];
   var vac = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
-  var dl = '<datalist id="visDl">' + vis.map(function (u) { return '<option value="' + h(u) + '">'; }).join('') + '</datalist>';
   var top = '';
-  if (vac.length) top += '<div class="card now"><b>Times sem usuário (' + vac.length + ')</b><p class="mut">Coloque uma conta em cada time. O time fica com os picks, a fila e o nome; a conta só passa a pickar por ele.' + (vis.length ? ' Quem entrou na liga sem time aparece como sugestão.' : '') + '</p>' + dl +
+  if (vac.length) top += '<div class="card now"><b>Times sem usuário (' + vac.length + ')</b><p class="mut">Coloque uma conta em cada time: digite parte do nome e escolha na lista. O time fica com os picks, a fila e o nome; a conta só passa a pickar por ele.</p>' +
     vac.map(function (c, i) {
-      return '<div class="mon"><span class="sp nm">' + h(c.name) + '</span><input id="vu' + i + '" list="visDl" placeholder="usuário" autocapitalize="none" style="width:150px">' +
-        '<button class="b" onclick="var u=$(\'vu' + i + '\').value.trim().replace(/^@/,\'\');if(!u){toast(\'Escreva o usuário.\');return;}host(\'link\',{coach:\'' + js(c.name) + '\',username:u})">Colocar</button></div>';
+      return '<div class="mon"><span class="sp nm">' + h(c.name) + '</span>' + userPicker('vu' + i, 'buscar usuário…', function (u) { host('link', { coach: c.name, username: u }); }, vis) + '</div>';
     }).join('') + '</div>';
   if (vis.length) top += '<div class="card"><b>Contas sem time (' + vis.length + ')</b><p class="mut">Entraram na liga e ainda não estão em nenhum time.</p>' + vis.map(function (u) { return '<span class="pill">@' + h(u) + '</span> '; }).join('') + '</div>';
   out = top + out;
-  out += '<div class="card"><b>Times e usuários</b><p class="mut">Se alguém sair do torneio, troque o usuário do time: os picks, o nome e o histórico continuam no time.</p>' + (vac.length ? '' : dl) + V.coaches.map(function (c) {
+  out += '<div class="card"><b>Times e usuários</b><p class="mut">Se alguém sair do torneio, troque o usuário do time: os picks, o nome e o histórico continuam no time.</p>' + V.coaches.map(function (c, ci) {
     var l = L[c.name] || {};
     return '<div class="mon"><span class="sp"><span class="nm">' + h(c.name) + '</span> ' + (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem usuário</span>') + '</span>' +
       '<button class="g" onclick="renameTeam(\'' + js(c.name) + '\')">Renomear</button>' +
-      '<button class="g" onclick="var u=prompt(\'' + (l.user ? 'Trocar o usuário de ' + js(c.name) + ' (hoje @' + js(l.user) + ') por:' : 'Usuário para o time ' + js(c.name) + ':') + '\');if(u)host(\'link\',{coach:\'' + js(c.name) + '\',username:u.trim().replace(/^@/,\'\')})">' + (l.user ? 'Trocar usuário' : 'Colocar usuário') + '</button>' +
-      (l.user ? '<button class="g" onclick="if(confirm(\'Tirar @' + js(l.user) + ' do time ' + js(c.name) + '? Os picks continuam no time.\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Tirar usuário</button>' : '') + '</div>';
+      '<button class="g" onclick="ASSIGN=ASSIGN===\'' + js(c.name) + '\'?null:\'' + js(c.name) + '\';render();var i=$(\'as' + ci + '\');if(i)i.focus()">' + (l.user ? 'Trocar usuário' : 'Colocar usuário') + '</button>' +
+      (l.user ? '<button class="g" onclick="if(confirm(\'Tirar @' + js(l.user) + ' do time ' + js(c.name) + '? Os picks continuam no time.\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Tirar usuário</button>' : '') + '</div>' +
+      (ASSIGN === c.name ? '<div class="assign"><span class="mut">' + (l.user ? 'Novo usuário de ' : 'Usuário para ') + h(c.name) + ':</span>' + userPicker('as' + ci, 'buscar usuário…', function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis) + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>' : '');
   }).join('') + '</div>';
-  out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><input id="ah" placeholder="usuário"><button class="g" onclick="host(\'addHost\',{username:$(\'ah\').value})">Adicionar admin</button></div></div>';
+  out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><span class="mut">Adicionar admin:</span>' + userPicker('ah', 'buscar usuário…', function (u) { host('addHost', { username: u }); }) + '</div></div>';
   out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="if(confirm(\'Mudar a ordem do draft?\'))host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})">Salvar ordem</button></div>';
   out += '<div class="card"><b>Board</b> <span class="mut">' + BOARD.filter(function (m) { return !m.banned; }).length + ' Pokémon com preço, ' + BOARD.filter(function (m) { return m.banned; }).length + ' banidos</span><div class="row wrap" style="margin-top:8px"><button class="b" onclick="editLeagueBoard()">🧩 Editar board no montador</button>' + (V.formatId ? '<button class="g" onclick="openFormat(\'' + js(V.formatId) + '\')">Ver formato de origem</button>' : '') + '</div><p class="mut">Mexer aqui muda só esta liga. Quem já foi draftado não pode sair do board.</p></div>';
   out += '<div class="card"><b>Link da liga</b> <span class="mut">(o mesmo para todo mundo)</span><textarea readonly style="min-height:50px">' + h(leagueUrl()) + '</textarea></div>';
