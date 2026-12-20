@@ -13,7 +13,7 @@ f.onload = function () {
     var b = w.document.querySelectorAll('#tjs button');
     if (!b.length && ++n < 60) return;
     clearInterval(t);
-    if (p.get('j')) { var k = p.get('j') === 'last' ? b[b.length - 1] : [].filter.call(b, function (x) { return x.firstChild.nodeValue === p.get('j'); })[0]; if (k) k.click(); }
+    if (p.get('j')) setTimeout(function () { var k = p.get('j') === 'last' ? b[b.length - 1] : [].filter.call(b, function (x) { return x.firstChild.nodeValue === p.get('j'); })[0]; if (k) k.click(); }, 2500);
     if (p.get('y')) w.scrollTo(0, +p.get('y'));
   }, 250);
 };
