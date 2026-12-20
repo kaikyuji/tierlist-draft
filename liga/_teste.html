@@ -46,7 +46,7 @@ async function league() {
   log('== Liga de teste');
   var pw = crypto.getRandomValues(new Uint32Array(4)).join('x'), U2 = 'zzc' + Math.floor(Math.random() * 1e6);
   var s2 = (await api({ action: 'signup', username: U2, password: pw })).session;
-  var fm = (await api({ action: 'formats', session: S1 })).formats || [];
+  var fm = ((await api({ action: 'formats', session: S1 })).formats || []).sort(function (a, b) { return (b.priced || 0) - (a.priced || 0); });
   var fid = null;
   for (var i = 0; i < fm.length && !fid; i++) { try { var cr = await api({ action: 'create', session: S1, name: 'zz teste celular', formatId: fm[i].id, cfg: { timerMin: 600 } }); fid = fm[i].id; var slug = cr.slug; } catch (e) {} }
   log('   liga ' + slug);
