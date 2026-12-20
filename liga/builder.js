@@ -100,7 +100,7 @@ function drawBuilder() {
     '<input id="impSheet" class="sp" placeholder="ou link de planilha Google pública (aba DRAFT)"><button class="g" onclick="importSheet()">Importar planilha</button></div></details></div>';
   // filtros + visão
   out += '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (B.view === 'tiers' ? 'on' : '') + '" onclick="B.view=\'tiers\';drawBuilder()">Tiers</button><button class="' + (B.view === 'table' ? 'on' : '') + '" onclick="B.view=\'table\';drawBuilder()">Tabela</button></div>' +
-    '<span class="mut sp">Toque nos Pokémon para selecionar. No computador, Shift+clique seleciona um intervalo.</span></div>' +
+    '<span class="mut sp">Toque nos Pokémon para selecionar. Para uma faixa: Shift+clique no computador, ou "Selecionar faixa" e toque no primeiro e no último.</span><button class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;drawBuilder()">' + (B.range ? (B.rangeFrom == null ? 'Faixa: toque no primeiro' : 'Faixa: toque no último') + ' ✕' : '↔ Selecionar faixa') + '</button></div>' +
     '<div class="row wrap" style="margin-top:10px"><input id="bq" class="sp" placeholder="Buscar…" value="' + h(B.f.q) + '" oninput="B.f.q=this.value;drawBList()">' +
     sel('type', [['', 'Todos os tipos']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
     sel('gen', [['', 'Todas as gerações']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
@@ -170,11 +170,15 @@ function chip(m) {
 }
 function selCount() { return Object.keys(B.sel).length; }
 function tapMon(ev, i) {
-  if (ev.shiftKey && B.last != null) {
-    var a = VIS.indexOf(B.last), b = VIS.indexOf(i);
+  var from = null;
+  if (B.range) { if (B.rangeFrom == null) { B.rangeFrom = i; B.sel[i] = true; drawBuilder(); return; } from = B.rangeFrom; }
+  else if (ev.shiftKey && B.last != null) from = B.last;
+  if (from != null) {
+    var a = VIS.indexOf(from), b = VIS.indexOf(i);
     if (a >= 0 && b >= 0) { var lo = Math.min(a, b), hi = Math.max(a, b); for (var k = lo; k <= hi; k++) B.sel[VIS[k]] = true; }
   } else if (B.sel[i]) delete B.sel[i]; else B.sel[i] = true;
   B.last = i;
+  if (B.range) { B.range = false; B.rangeFrom = null; drawBuilder(); return; }
   if (ev.shiftKey && window.getSelection) window.getSelection().removeAllRanges();
   drawBList();
 }
@@ -186,7 +190,7 @@ function drawBar() {
   $('bBar').innerHTML = '<div class="bar"><b>' + n + ' selecionado' + (n > 1 ? 's' : '') + '</b>' +
     '<select id="barPts"><option value="">Preço…</option>' + B.ladder.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select><button class="b" onclick="applyPts($(\'barPts\').value)">Definir preço</button>' +
     '<button class="g" onclick="applyFlag(1)">🚫 Banir</button><button class="g" onclick="applyFlag(2)">Tirar do board</button><button class="g" onclick="applyFlag(0,true)">Sem preço</button>' +
-    '<button class="g" onclick="B.sel={};drawBList()">Limpar seleção</button></div>';
+    '<button class="g" onclick="B.sel={};drawBList()">Limpar seleção</button></div><div class="barsp"></div>';
 }
 function eachSel(fn) { Object.keys(B.sel).forEach(function (i) { fn(B.mons[i]); }); B.sel = {}; B.dirty = true; drawBuilder(); }
 function applyPts(p) {
