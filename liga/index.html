@@ -156,7 +156,7 @@ function load(first) {
     if (TOKEN && !V.me) saveAuth({ token: null, coach: null });
     if (HOST && !V.isHost) saveAuth({ hostKey: null });
     if (V.me && (!qDirty || q === null)) q = V.me.queue.slice();
-    if (first && V.me && V.current === V.me.coach && V.status === 'running') tab = 'board';
+
     render();
   }, function (e) { $('main').innerHTML = '<div class="card">Erro: ' + h(e.message) + ' <a href="./">voltar</a></div>'; });
 }
@@ -187,10 +187,12 @@ function render() {
   if (V.isHost) tabs.push(['host', 'Host']);
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
   var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, hist: vHist, host: vHost }[tab] || vDraft;
+  if (tab === 'draft' && document.activeElement && document.activeElement.id === 'cmd' && $('cmd').value) return;
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
   $('main').innerHTML = fn();
   if (tab === 'board' && $('q')) $('q').value = search;
+  if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
 function go(t) { tab = t; render(); window.scrollTo(0, 0); }
 function countdown() {
@@ -206,6 +208,12 @@ function vDraft() {
   out += '<div class="mut">' + h(V.format || '') + ' · ' + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
   if (V.current) out += '<div class="big">Vez de ' + h(V.current) + '</div><div class="mut">' + h(countdown()) + '</div>';
   out += '</div>';
+  if (V.me && V.status !== 'finished') {
+    var turn = myTurn();
+    out += '<div class="card ' + (turn ? 'now' : '') + '"><b>' + (turn ? '🔥 Sua vez! Escreva o Pokémon' : 'Escreva um Pokémon para pôr na sua fila') + '</b>' +
+      '<div class="row" style="margin-top:8px"><input id="cmd" class="sp" autocomplete="off" autocapitalize="words" placeholder="' + (turn ? 'ex.: Garchomp' : 'ex.: Garchomp (vai para a fila)') + '" oninput="cmdSuggest()" onkeydown="if(event.key===\'Enter\')cmdGo()">' +
+      '<button class="b" onclick="cmdGo()">' + (turn ? 'Pickar' : '+ fila') + '</button></div><div id="cmdList"></div></div>';
+  }
   if (V.me) {
     out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
     if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
@@ -222,6 +230,34 @@ function vDraft() {
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
   out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? ' <button class="g" onclick="logout()">Sair</button>' : '') + '</div>';
   return out;
+}
+function cmdMatches(txt) {
+  var k = norm(String(txt || '').replace(/^!?\s*(pick|fila)\s+/i, ''));
+  if (!k) return [];
+  var exact = [], starts = [], has = [];
+  BOARD.forEach(function (m) {
+    if (m.banned || m.owner) return;
+    var n = norm(m.name);
+    if (n === k) exact.push(m); else if (n.indexOf(k) === 0) starts.push(m); else if (n.indexOf(k) >= 0) has.push(m);
+  });
+  return exact.concat(starts, has).slice(0, 6);
+}
+function cmdSuggest() {
+  var list = cmdMatches($('cmd').value), turn = myTurn();
+  $('cmdList').innerHTML = list.map(function (m) {
+    var why = reason(m);
+    return '<div class="mon">' + img(m) + '<div class="sp"><div class="nm">' + h(m.name) + '</div><div class="mut">' + m.pts + ' pts' + (why ? ' · ' + h(why) : '') + '</div></div>' +
+      (turn && !why ? '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\',true)">+ fila</button>') + '</div>';
+  }).join('');
+}
+function cmdGo() {
+  var txt = $('cmd').value, list = cmdMatches(txt);
+  if (!list.length) { toast('Não achei esse Pokémon disponível.'); return; }
+  var m = list[0];
+  if (/^!?\s*fila\s/i.test(txt) || !myTurn()) { addQ(m.name, true); return; }
+  var why = reason(m);
+  if (why) { toast(m.name + ': ' + why); return; }
+  doPick(m.name);
 }
 function loginCard() {
   var opts = '<option value="">Escolha seu nome…</option>' + V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
@@ -294,7 +330,12 @@ function vFila() {
   if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="if(confirm(\'Encerrar seu roster? Você não pickará mais.\'))call({action:\'finish\',slug:SLUG,token:TOKEN},function(r){toast(r.message);refresh();})">Encerrar meu roster</button></div>';
   return out;
 }
-function addQ(n) { if (q.some(function (x) { return norm(x) === norm(n); })) return; q.push(n); qDirty = true; toast(n + ' na fila (lembre de salvar)'); render(); }
+function addQ(n, save) {
+  if (q.some(function (x) { return norm(x) === norm(n); })) { toast(n + ' já está na sua fila.'); return; }
+  q.push(n); qDirty = true;
+  if (save) { saveQ(); return; }
+  toast(n + ' na fila (lembre de salvar)'); render();
+}
 function mvQ(i, d) { var j = i + d; if (j < 0 || j >= q.length) return; var t = q[i]; q[i] = q[j]; q[j] = t; qDirty = true; render(); }
 function rmQ(i) { q.splice(i, 1); qDirty = true; render(); }
 function saveQ() { call({ action: 'saveQueue', slug: SLUG, token: TOKEN, items: q }, function (r) { qDirty = false; toast(r.message); refresh(); }); }
