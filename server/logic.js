@@ -197,7 +197,7 @@ Draft.prototype.resetTimer = function (now) {
   this.s.reminded = false;
 };
 
-// Rodada da próxima vez de um coach (ou null se ele não pica mais).
+// Rodada da próxima vez de um coach (ou null se ele não picka mais).
 Draft.prototype.nextRoundOf = function (c) {
   for (var t = this.s.turn; t < this.totalTurns(); t++) if (this.coachAt(t) === c) return this.roundOf(t);
   return null;

@@ -1032,7 +1032,7 @@ function tickCd() { if (!V) return; var t = V.deadline && V.status === 'running'
 setInterval(tickCd, 1000);
 function topBanner() {
   if (!V || V.status === 'setup') return '';
-  if (V.status === 'paused') return '<div class="sbn paused"><div class="sp"><b>⏸️ Draft pausado</b><div>Ninguém pica até um admin retomar.' + (V.current ? ' A vez continua com ' + h(V.current) + '.' : '') + '</div></div>' + (V.isHost ? '<button class="b" onclick="host(\'resume\')">▶️ Retomar</button>' : '') + '</div>';
+  if (V.status === 'paused') return '<div class="sbn paused"><div class="sp"><b>⏸️ Draft pausado</b><div>Ninguém picka até um admin retomar.' + (V.current ? ' A vez continua com ' + h(V.current) + '.' : '') + '</div></div>' + (V.isHost ? '<button class="b" onclick="host(\'resume\')">▶️ Retomar</button>' : '') + '</div>';
   if (myTurn() && tab !== 'draft') return '<div class="sbn mine"><div class="sp"><b>🔥 É a sua vez!</b><div>' + h(budgetLine()) + ' <span class="cd"></span></div></div><button class="g" onclick="go(\'draft\')">Pickar agora</button></div>';
   return '';
 }
@@ -1202,7 +1202,7 @@ function vFila() {
   var out = '<div class="card"><b>Minha fila por rodada</b><p class="mut">Uma lista para cada rodada, em ordem de preferência. Na sua vez da rodada N, o site pega o primeiro da lista da R N que estiver livre e for válido. Se nenhum servir, ele espera você escolher. O mesmo Pokémon pode estar em várias rodadas; quando for escolhido, sai de todas.</p>';
   out += roundTabs();
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
-  if (!q.length) out += '<p class="mut">A fila da R' + QR + ' está vazia. Adicione pelo Board (+ fila) com a R' + QR + ' escolhida. Sem nada aqui, o site não pica sozinho nessa rodada.</p>';
+  if (!q.length) out += '<p class="mut">A fila da R' + QR + ' está vazia. Adicione pelo Board (+ fila) com a R' + QR + ' escolhida. Sem nada aqui, o site não picka sozinho nessa rodada.</p>';
   else out += '<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="g" onclick="clearQ()">🗑️ Remover todos da R' + QR + '</button></div>';
   q.forEach(function (name, i) {
     var m = findMon(name) || { name: name };
@@ -1210,7 +1210,7 @@ function vFila() {
     out += '<div class="mon' + (m.owner ? ' taken' : '') + (QNEW && norm(QNEW) === norm(name) ? ' qnew' : '') + '"><b>' + (i + 1) + '</b>' + img(m) + '<div class="sp"><div class="nm">' + h(name) + '</div><div class="mut">' + (m.pts != null ? m.pts + ' pts' : '') + (why ? ' · ' + h(why) : ' · ok') + '</div></div>' +
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" title="Copiar ou mover para outra rodada" onclick="copyQ(' + i + ')">⇄ R</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
-  if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já pica o 1º válido da fila.</span></div></div>';
+  if (myTurn() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
   else out += '<div class="row" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila salva · R' + QR + ': ' + q.length + ' Pokémon</span><span class="mut">Salva sozinha a cada mudança.</span>') + '</div></div>';
   if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="ask({title:\'Encerrar seu roster?\',msg:\'Você não pickará mais neste draft.\',ok:\'Encerrar\',danger:true},function(){call({action:\'finish\',slug:SLUG},function(r){toast(r.message);refresh();})})">Encerrar meu roster</button></div>';
   return out;
@@ -1219,17 +1219,17 @@ function vFila() {
 var QNEW = null, QSAVED = false, QGONE = [], QS = {}, QR = null;
 function qAll() { var a = []; Object.keys(QS).forEach(function (k) { (QS[k] || []).forEach(function (x) { if (!a.some(function (y) { return norm(y) === norm(x); })) a.push(x); }); }); return a; }
 function setQR(r) { QR = String(r); if (!QS[QR]) QS[QR] = []; q = QS[QR]; }
-// Rodadas em que o coach ainda pica: da próxima até o máximo.
+// Rodadas em que o coach ainda picka: da próxima até o máximo.
 function myRounds() { var a = []; if (!V.me) return a; var from = V.me.nextRound || 0, mx = V.cfg.max; if (!from) return a; for (var r = from; r <= mx; r++) a.push(r); return a; }
 function roundPicker(label) {
   var rs = myRounds(); if (!rs.length) return '';
-  return '<span class="mut">' + h(label) + '</span><div class="seg">' + rs.slice(0, 8).map(function (r) { return '<button class="' + (String(r) === QR ? 'on' : '') + '" onclick="setQR(' + r + ');render()">R' + r + ((QS[r] || []).length ? ' · ' + QS[r].length : '') + '</button>'; }).join('') + '</div>' + (rs.length > 8 ? '<select onchange="setQR(this.value);render()"><option value="">mais…</option>' + rs.slice(8).map(function (r) { return '<option value="' + r + '"' + (String(r) === QR ? ' selected' : '') + '>R' + r + '</option>'; }).join('') + '</select>' : '');
+  return '<span class="mut">' + h(label) + '</span><div class="seg">' + rs.slice(0, 8).map(function (r) { return '<button class="' + (String(r) === QR ? 'on' : '') + '" title="Rodada ' + r + ((QS[r] || []).length ? ': ' + QS[r].length + ' na fila' : ': fila vazia') + '" onclick="setQR(' + r + ');render()">R' + r + ((QS[r] || []).length ? ' (' + QS[r].length + ' na fila)' : '') + '</button>'; }).join('') + '</div>' + (rs.length > 8 ? '<select onchange="setQR(this.value);render()"><option value="">mais…</option>' + rs.slice(8).map(function (r) { return '<option value="' + r + '"' + (String(r) === QR ? ' selected' : '') + '>R' + r + '</option>'; }).join('') + '</select>' : '');
 }
 function roundTabs() { var p = roundPicker('Rodada:'); return p ? '<div class="row wrap" style="margin:0 0 10px">' + p + (V.me.nextRound ? '<span class="mut">sua próxima: R' + V.me.nextRound + '</span>' : '') + '</div>' : ''; }
 function queueSummary() {
   if (!V.me || !V.me.nextRound) return '';
   var l = QS[String(V.me.nextRound)] || [];
-  return '<p class="mut" style="margin:8px 0 0">Fila da sua próxima vez (R' + V.me.nextRound + '): ' + (l.length ? l.slice(0, 5).map(h).join(', ') + (l.length > 5 ? ' +' + (l.length - 5) : '') : 'vazia, o site não pica sozinho') + ' · <a href="#" onclick="setQR(' + V.me.nextRound + ');go(\'fila\');return false">editar</a></p>';
+  return '<p class="mut" style="margin:8px 0 0">Fila da sua próxima vez (R' + V.me.nextRound + '): ' + (l.length ? l.slice(0, 5).map(h).join(', ') + (l.length > 5 ? ' +' + (l.length - 5) : '') : 'vazia, o site não picka sozinho') + ' · <a href="#" onclick="setQR(' + V.me.nextRound + ');go(\'fila\');return false">editar</a></p>';
 }
 function copyQ(i) {
   var name = q[i]; if (!name) return; var rs = myRounds().filter(function (r) { return String(r) !== QR; });
