@@ -1417,7 +1417,7 @@ function stuckH() {
 }
 function jumpRank(id) {
   var el = $(id); if (!el) return;
-  var off = stuckH() + 8;
+  var off = stuckH() + 8; JUMPED = id;
   window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - off, behavior: 'smooth' });
   markRank(id);
 }
@@ -1428,7 +1428,7 @@ function markRank(id) {
   if (on) { var l = on.offsetLeft - tjs.offsetLeft, w = tjs.clientWidth; if (l < tjs.scrollLeft + 8 || l + on.offsetWidth > tjs.scrollLeft + w - 8) tjs.scrollLeft = l - (w - on.offsetWidth) / 2; }
 }
 // Marca o tier que está na tela e mostra o botão de voltar ao topo.
-var RK_T = 0;
+var RK_T = 0, JUMPED = null;
 function fixTjTop() {
   var tb = document.querySelector('.tabbar'), tj = $('tjump');
   if (tb && tj) tj.style.top = (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight + 'px';
@@ -1444,6 +1444,11 @@ function onBoardScroll() {
     var line = stuckH() + 40, cur = null;
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-sec]'), function (r) { if (r.getBoundingClientRect().top <= line) cur = r.id; });
     var first = document.querySelector('#main [data-sec]');
+    // No fim da página o último tier não chega no topo: vale o atalho tocado (se está na tela) ou o último.
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+      var secs = document.querySelectorAll('#main [data-sec]'), j = JUMPED && $(JUMPED);
+      cur = j && j.getBoundingClientRect().top < window.innerHeight ? JUMPED : secs.length ? secs[secs.length - 1].id : cur;
+    }
     markRank(cur || (first && first.id));
   }, 80);
 }
