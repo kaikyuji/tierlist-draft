@@ -149,6 +149,8 @@
   .avhead { display:flex; align-items:center; gap:18px; }
   .avhead [onclick] .uav { cursor:pointer; } .avhead [onclick] .uav:hover { outline:2.5px solid var(--accent); outline-offset:2px; }
   .avpick { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start; }
+  .prow .pnm { display:flex; align-items:center; gap:6px; flex-wrap:wrap; } .prow .pnm .pill { margin:0; } .prow .pact { display:flex; gap:8px; align-items:center; }
+  @media (max-width:640px) { .prow { flex-wrap:wrap; } .prow .pact { flex:1 1 100%; } .prow .pact > * { flex:1 1 0; min-width:0; } }
   .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
   .avgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); grid-auto-rows:auto; gap:6px; padding:2px; }
   .avgrid button { position:relative; display:block; height:auto; min-height:0; padding:0; border:1px solid var(--line); background:var(--sunk); overflow:hidden; }
@@ -802,9 +804,10 @@ function loadPerms() {
       if (iOwn) act = '<select onchange="setRole(\'' + js(u.username) + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
         return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
       if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + js(u.username) + '\')">Nova senha</button>';
-      return '<div class="mon">' + avatarHtml(u.avatar, u.username, 'md') + '<div class="sp"><a class="nm" style="color:var(--ink)" href="?u=' + encodeURIComponent(u.username) + '">@' + h(u.username) + '</a>' + (me ? ' <span class="mut">(você)</span>' : '') +
+      return '<div class="mon prow">' + avatarHtml(u.avatar, u.username, 'md') + '<div class="sp"><div class="pnm"><a class="nm" style="color:var(--ink)" href="?u=' + encodeURIComponent(u.username) + '">@' + h(u.username) + '</a>' + (me ? '<span class="mut">(você)</span>' : '') +
+        (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + '</div>' +
         '<div class="mut">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div></div>' +
-        (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + act + '</div>';
+        (act ? '<div class="pact">' + act + '</div>' : '') + '</div>';
     }).join('') : '<p class="mut">Ninguém encontrado.</p>');
   }, function (e) {
     if (/admins do site/.test(e.message)) setSiteAdmin(false);
