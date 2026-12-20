@@ -3,7 +3,7 @@
 var DEX = null;
 function loadDexList() {
   if (DEX) return Promise.resolve(DEX);
-  return fetch('dex.json?v=4').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
+  return fetch('dex.json?v=5').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
 }
 // Chave canônica: "Mega Charizard X" e "Charizard-Mega-X" viram a mesma coisa.
 function canon(name) {
