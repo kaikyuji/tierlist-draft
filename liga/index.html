@@ -156,6 +156,14 @@
   @media (max-width:640px) { .tier .chips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; } .mchip { width:auto; } .mchip span:last-child { max-width:100%; } }
   @media (max-width:640px) { .qrow { gap:6px; } .qrow button.g { min-width:34px; min-height:36px; padding:6px 4px; } .qrow .nm { font-size:14px; line-height:1.15; } }
   @media (max-width:640px) { .nfields { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .nfields input, .nfields select { width:100% !important; } }
+  .onhover { display:none; } @media (hover:hover) { .onhover { display:inline; } .ontouch { display:none; } }
+  .row.wrap > .sp, .minok > .sp { flex:1 1 160px; } .row.wrap > .sp:empty { flex-basis:0; }
+  .tier .thd > b.sp { flex:1 1 110px; white-space:nowrap; }
+  @media (max-width:640px) {
+    .bview > .sp { display:none; } .bview > .seg, .bview > #rgBtn { flex:1 1 0; } .bview > .seg { display:flex; } .bview .seg button { flex:1; }
+    .bfilt { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .bfilt > #bq { grid-column:1 / -1; } .bfilt > * { width:100% !important; min-width:0; }
+    .row > .sp { min-width:0; }
+  }
   .qstat { min-height:48px; align-content:flex-start; }
   .tedit { font-size:14px; padding:4px 7px; margin-left:8px; vertical-align:middle; }
   .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
@@ -386,7 +394,7 @@
 <div id="fx"></div>
 <div id="dlg" class="dlgw" onmousedown="if(event.target===this)dlgClose(false)"></div>
 
-<script src="builder.js?v=20261220e"></script>
+<script src="builder.js?v=20261220f"></script>
 <script>
 var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api2';
 var P = new URLSearchParams(location.search);
@@ -1358,7 +1366,7 @@ function vFila() {
     out += '<div class="mon qrow' + (m.owner ? ' taken' : '') + (QNEW && norm(QNEW) === norm(name) ? ' qnew' : '') + '"><b>' + (i + 1) + '</b>' + img(m) + '<div class="sp"><div class="nm">' + h(name) + '</div><div class="mut">' + (m.pts != null ? m.pts + ' pts' : '') + (why ? ' · ' + h(why) : ' · ok') + '</div></div>' +
       '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" title="Copiar ou mover para outra rodada" onclick="copyQ(' + i + ')">⇄ R</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
   });
-  if (onTurnNow() && qDirty) out += '<div class="row" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
+  if (onTurnNow() && qDirty) out += '<div class="row wrap" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
   else out += '<div class="row wrap qstat" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
   if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= V.cfg.min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
   return out;

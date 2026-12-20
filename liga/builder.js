@@ -106,9 +106,10 @@ function drawBuilder() {
     '<textarea id="impTxt" placeholder="RANK S - 18\nGreat Tusk\nKingambit\nBANNED\nZacian"></textarea><div class="row wrap" style="margin-top:8px"><button class="g" onclick="importText()">Aplicar texto</button>' +
     '<input id="impSheet" class="sp" placeholder="ou link de planilha Google pública (aba DRAFT)"><button class="g" onclick="importSheet()">Importar planilha</button></div></details></div>';
   // filtros + visão
-  out += '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (B.view === 'tiers' ? 'on' : '') + '" onclick="B.view=\'tiers\';drawBuilder()">Tiers</button><button class="' + (B.view === 'table' ? 'on' : '') + '" onclick="B.view=\'table\';drawBuilder()">Tabela</button></div>' +
-    '<span class="mut sp">Toque nos Pokémon para selecionar. Para uma faixa: Shift+clique no computador, ou "Selecionar faixa" e toque no primeiro e no último.</span><button id="rgBtn" class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;syncSel()">' + rgLabel() + '</button></div>' +
-    '<div class="row wrap" style="margin-top:10px"><input id="bq" class="sp" placeholder="Buscar…" value="' + h(B.f.q) + '" oninput="B.f.q=this.value;drawBList()">' +
+  out += '<div class="card"><div class="row wrap bview"><div class="seg"><button class="' + (B.view === 'tiers' ? 'on' : '') + '" onclick="B.view=\'tiers\';drawBuilder()">Tiers</button><button class="' + (B.view === 'table' ? 'on' : '') + '" onclick="B.view=\'table\';drawBuilder()">Tabela</button></div>' +
+    '<span class="sp"></span><button id="rgBtn" class="g' + (B.range ? ' on' : '') + '" onclick="B.range=!B.range;B.rangeFrom=null;syncSel()">' + rgLabel() + '</button></div>' +
+    '<p class="mut" style="margin:8px 0 0">Toque nos Pokémon para selecionar.<span class="onhover"> Para uma faixa: Shift+clique, ou "Selecionar faixa" e clique no primeiro e no último.</span><span class="ontouch"> Para uma faixa: toque em "Selecionar faixa", depois no primeiro e no último.</span></p>' +
+    '<div class="row wrap bfilt" style="margin-top:10px"><input id="bq" class="sp" placeholder="Buscar…" value="' + h(B.f.q) + '" oninput="B.f.q=this.value;drawBList()">' +
     sel('type', [['', 'Todos os tipos']].concat(TYPES.map(function (t) { return [t, TYPE_PT[t]]; }))) +
     sel('gen', [['', 'Todas as gerações']].concat([1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (g) { return [String(g), 'Geração ' + g]; }))) +
     sel('st', [['', 'Qualquer situação'], ['priced', 'Com preço'], ['none', 'Sem preço'], ['ban', 'Banidos'], ['off', 'Fora do board']]) +
@@ -149,7 +150,7 @@ function drawBList(inner) {
     groups().forEach(function (gr) {
       var lim = B.limit[gr.id] || 120, list = gr.list;
       if (!list.length && gr.pts == null) return;
-      out += '<div class="card tier" data-k="tier-' + gr.id + '"><div class="row"><b class="sp">' + h(gr.title) + ' <span class="mut">' + list.length + '</span></b>' +
+      out += '<div class="card tier" data-k="tier-' + gr.id + '"><div class="row wrap thd"><b class="sp">' + h(gr.title) + ' <span class="mut">' + list.length + '</span></b>' +
         (list.length ? '<button class="g" onclick="selGroup(\'' + gr.id + '\')">Selecionar estes</button>' : '') +
         (gr.pts != null ? '<button class="b mvbtn" onclick="applyPts(' + gr.pts + ')">Mover para cá</button>' : '') + '</div><div class="chips">';
       list.slice(0, lim).forEach(function (m) { VIS.push(m.i); out += chip(m); });
