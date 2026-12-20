@@ -254,6 +254,9 @@
   @keyframes fxFlash { 0%,40% { opacity:1; } 100% { opacity:0; } }
   @keyframes fxStamp { 0% { transform:rotate(-4deg) scale(1.6); opacity:0; } 20% { transform:rotate(-4deg) scale(1); opacity:1; } 75% { opacity:1; } 100% { opacity:0; } }
   .bump { animation:bump .6s ease-out; } @keyframes bump { 0% { transform:scale(1); } 30% { transform:scale(1.18); color:var(--accent); } 100% { transform:scale(1); } }
+  .qfly { position:fixed; z-index:36; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px; background:var(--green-bg); border:1.5px solid var(--green); transition:transform .7s cubic-bezier(.5,-.3,.6,1), opacity .7s ease-in; }
+  .qfly .spr { width:44px; height:44px; flex-basis:44px; background:transparent; border:0; } .qfly .spr img { width:42px; height:42px; }
+  .qfly span { font:700 9px/1 var(--mono); color:var(--green); text-transform:uppercase; letter-spacing:.06em; }
   .qsaved { color:var(--green); font:700 12px/1 var(--mono); letter-spacing:.04em; }
   .qnew { animation:qnew 1.2s ease-out; } @keyframes qnew { 0% { background:var(--green-bg); transform:translateX(-8px); } 100% { background:transparent; transform:none; } }
   @media (prefers-reduced-motion:reduce) { .fxpop, .fxbit, .fxflash, .fxstamp, .bump, .qnew { animation-duration:.01s !important; } .fxbit { display:none; } }
@@ -369,7 +372,7 @@ function api(body) {
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json().then(function (j) {
       if (r.status === 401 && /Entre na sua conta/.test(j.error || '') && SESSION) setSession(null);
-      if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
+      if (!r.ok || j.error) throw new Error(String(j.error || ('HTTP ' + r.status)).replace(/^Erro interno: (Regra da reserva: )/, '$1')); return j; }); });
 }
 function call(body, ok) {
   if (busy) return; busy = true;
@@ -847,6 +850,19 @@ function fx(kind, o) {
   else x = '<div class="fxstamp" style="' + (o.color ? 'color:' + o.color : '') + '">' + h(o.text || '') + '</div>';
   w.innerHTML = x; clearTimeout(w._t); w._t = setTimeout(function () { w.innerHTML = ''; }, RM ? 900 : 1700);
 }
+// + fila: o retrato encolhe e voa até a aba Minha fila (verde, sem estouro, para não parecer um pick).
+function flyToQueue(name, fromEl) {
+  var tabB = document.querySelector('#tabs button[onclick*="\'fila\'"]'), m = findMon(name);
+  if (!tabB || RM) { bumpTab('fila'); return; }
+  var src = fromEl && fromEl.closest ? (fromEl.closest('.bcard, .mon') || fromEl) : null;
+  var a = src ? src.getBoundingClientRect() : { left: innerWidth / 2 - 30, top: innerHeight / 2 - 30, width: 60, height: 60 }, b = tabB.getBoundingClientRect();
+  var el = document.createElement('div'); el.className = 'qfly'; el.innerHTML = img(m || { name: name }) + '<span>+ fila</span>';
+  el.style.left = (a.left + a.width / 2 - 26) + 'px'; el.style.top = (a.top + Math.min(a.height, 80) / 2 - 26) + 'px';
+  document.body.appendChild(el);
+  var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + Math.min(a.height, 80) / 2);
+  requestAnimationFrame(function () { el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.35)'; el.style.opacity = '.2'; });
+  setTimeout(function () { el.remove(); bumpTab('fila'); }, 750);
+}
 function bumpTab(t) { var b = document.querySelector('#tabs button[onclick*="\'' + t + '\'"]'); if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
 
 // =============== busca de Pokémon ao digitar (no board da liga) ===============
@@ -1180,6 +1196,7 @@ function vFila() {
   var out = '<div class="card"><b>Minha fila</b><p class="mut">Em ordem de preferência. Quando for sua vez, o site pega o primeiro que estiver livre e for válido para você. Se nenhum servir, ele espera você escolher. Se já for sua vez quando você salvar, o pick acontece na hora.</p>';
   if (QGONE.length) out += '<div class="row wrap" style="margin:0 0 10px;padding:8px 10px;background:var(--gold-bg);border:1px solid var(--gold)"><span class="sp">Saíram da sua fila sozinhos: ' + QGONE.map(function (g) { return '<b>' + h(g.name) + '</b> (' + h(g.why) + ')'; }).join(', ') + '. A fila só guarda o que você ainda pode pegar.</span><button class="g" onclick="QGONE=[];render()">Ok</button></div>';
   if (!q.length) out += '<p class="mut">Vazia. Adicione Pokémon pelo Board (+ fila).</p>';
+  else out += '<div class="row" style="justify-content:flex-end;margin:-4px 0 6px"><button class="g" onclick="clearQ()">🗑️ Remover todos</button></div>';
   q.forEach(function (name, i) {
     var m = findMon(name) || { name: name };
     var why = m.pts != null ? reason(m) : 'não está no board';
@@ -1198,20 +1215,23 @@ function addQ(n) {
   var bm = findMon(n); if (!bm) { toast(n + ' não está no board.'); return; }
   if (!canQueue(bm)) { toast(bm.name + ' não pode entrar na fila: ' + reason(bm) + '.'); return; }
   n = bm.name;
+  var ev = window.event; flyToQueue(n, ev && ev.target);
   q.push(n); qDirty = true; QNEW = n;
   if (myTurn()) { toast(n + ' entrou na fila. Na sua vez, salvar a fila já faz o pick.'); render(); bumpTab('fila'); return; }
   saveQ(n);
 }
 function mvQ(i, d) { var j = i + d; if (j < 0 || j >= q.length) return; var t = q[i]; q[i] = q[j]; q[j] = t; qDirty = true; QNEW = q[j]; autoSaveQ(); }
 function rmQ(i) { q.splice(i, 1); qDirty = true; QNEW = null; autoSaveQ(); }
+function clearQ() {
+  ask({ title: 'Esvaziar a fila?', msg: 'Os ' + q.length + ' Pokémon saem da sua fila. O draft não muda.', ok: 'Remover todos', danger: true }, function () { q = []; qDirty = true; QNEW = null; QGONE = []; if (myTurn()) { saveQ(); return; } autoSaveQ(); });
+}
 function autoSaveQ() { if (myTurn()) { render(); return; } QSAVED = false; render(); clearTimeout(autoSaveQ.t); autoSaveQ.t = setTimeout(function () { saveQ(); }, 500); }
 function saveQ(added) {
   var sent = q.slice();
   if (busy) { setTimeout(function () { saveQ(added); }, 300); return; }
   call({ action: 'saveQueue', slug: SLUG, items: sent }, function (r) {
     qDirty = false; QSAVED = true;
-    if (added) { fx('stamp', { text: '✓ ' + added + ' na fila (' + sent.length + 'º)', color: 'var(--green)' }); }
-    else toast(r.message || 'Fila salva.');
+    toast(added ? '✓ ' + added + ' salvo na fila (' + sent.length + 'º)' : (r.message || 'Fila salva.'));
     refresh(); setTimeout(function () { bumpTab('fila'); }, 300);
   });
 }
@@ -1245,6 +1265,8 @@ function moveProblem(p, to) {
   var mine = V.picks.filter(function (x) { return x.coach === to; }), m = findMon(p.mon) || {};
   if (mine.length >= V.cfg.max) return to + ' já tem ' + V.cfg.max + ' Pokémon.';
   if (c.remaining - p.pts < 0) return 'Com ' + p.mon + ' (' + p.pts + ' pts), ' + to + ' passaria do teto (' + c.remaining + ' pts restantes).';
+  var miss = Math.max(0, V.cfg.min - (mine.length + 1)), need = miss * cheapest(null);
+  if (c.remaining - p.pts < need) return 'Com ' + p.mon + ', ' + to + ' ficaria com ' + (c.remaining - p.pts) + ' pts e ainda precisa guardar ' + need + ' pts para chegar a ' + V.cfg.min + ' Pokémon.';
   for (var i = 0; i < mine.length; i++) { var b = findMon(mine[i].mon); if (m.dex && b && b.dex === m.dex) return to + ' já tem ' + mine[i].mon + ', da mesma dex.'; }
   return null;
 }
