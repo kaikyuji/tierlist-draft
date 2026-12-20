@@ -1032,17 +1032,23 @@ function vHost() {
     '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
   out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
-  var freeC = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
   var vis = V.visitors || [];
-  if (vis.length) out = '<div class="card now"><b>Entraram na liga e ainda não têm time (' + vis.length + ')</b><p class="mut">Escolha o time de cada um. Daí em diante a pessoa picka direto pela conta.</p>' + vis.map(function (u, i) {
-    return '<div class="mon"><span class="sp"><b>@' + h(u) + '</b></span><select id="vc' + i + '"><option value="">time…</option>' + freeC.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('') + '</select>' +
-      '<button class="b" onclick="var c=$(\'vc' + i + '\').value;if(!c){toast(\'Escolha o time.\');return;}host(\'link\',{coach:c,username:\'' + js(u) + '\'})">Colocar</button></div>';
-  }).join('') + '</div>' + out;
-  out += '<div class="card"><b>Coaches e contas</b>' + V.coaches.map(function (c) {
+  var vac = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
+  var dl = '<datalist id="visDl">' + vis.map(function (u) { return '<option value="' + h(u) + '">'; }).join('') + '</datalist>';
+  var top = '';
+  if (vac.length) top += '<div class="card now"><b>Times sem usuário (' + vac.length + ')</b><p class="mut">Coloque uma conta em cada time. O time fica com os picks, a fila e o nome; a conta só passa a pickar por ele.' + (vis.length ? ' Quem entrou na liga sem time aparece como sugestão.' : '') + '</p>' + dl +
+    vac.map(function (c, i) {
+      return '<div class="mon"><span class="sp nm">' + h(c.name) + '</span><input id="vu' + i + '" list="visDl" placeholder="usuário" autocapitalize="none" style="width:150px">' +
+        '<button class="b" onclick="var u=$(\'vu' + i + '\').value.trim().replace(/^@/,\'\');if(!u){toast(\'Escreva o usuário.\');return;}host(\'link\',{coach:\'' + js(c.name) + '\',username:u})">Colocar</button></div>';
+    }).join('') + '</div>';
+  if (vis.length) top += '<div class="card"><b>Contas sem time (' + vis.length + ')</b><p class="mut">Entraram na liga e ainda não estão em nenhum time.</p>' + vis.map(function (u) { return '<span class="pill">@' + h(u) + '</span> '; }).join('') + '</div>';
+  out = top + out;
+  out += '<div class="card"><b>Times e usuários</b><p class="mut">Se alguém sair do torneio, troque o usuário do time: os picks, o nome e o histórico continuam no time.</p>' + (vac.length ? '' : dl) + V.coaches.map(function (c) {
     var l = L[c.name] || {};
-    return '<div class="mon"><span class="sp">' + h(c.name) + ' ' + (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem conta</span>') + '</span>' +
-      (l.user ? '<button class="g" onclick="if(confirm(\'Desligar ' + js(c.name) + ' da conta @' + js(l.user) + '?\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Desligar</button>' : '<button class="g" onclick="var u=prompt(\'Usuário (conta) de ' + js(c.name) + ':\');if(u)host(\'link\',{coach:\'' + js(c.name) + '\',username:u.replace(/^@/,\'\')})">Ligar conta</button>') +
-      '<button class="g" onclick="var t=prompt(\'Novo nome para ' + js(c.name) + ':\');if(t)host(\'renameCoach\',{from:\'' + js(c.name) + '\',to:t})">Renomear</button></div>';
+    return '<div class="mon"><span class="sp"><span class="nm">' + h(c.name) + '</span> ' + (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem usuário</span>') + '</span>' +
+      '<button class="g" onclick="renameTeam(\'' + js(c.name) + '\')">Renomear</button>' +
+      '<button class="g" onclick="var u=prompt(\'' + (l.user ? 'Trocar o usuário de ' + js(c.name) + ' (hoje @' + js(l.user) + ') por:' : 'Usuário para o time ' + js(c.name) + ':') + '\');if(u)host(\'link\',{coach:\'' + js(c.name) + '\',username:u.trim().replace(/^@/,\'\')})">' + (l.user ? 'Trocar usuário' : 'Colocar usuário') + '</button>' +
+      (l.user ? '<button class="g" onclick="if(confirm(\'Tirar @' + js(l.user) + ' do time ' + js(c.name) + '? Os picks continuam no time.\'))host(\'unlink\',{coach:\'' + js(c.name) + '\'})">Tirar usuário</button>' : '') + '</div>';
   }).join('') + '</div>';
   out += '<div class="card"><b>Admins</b> <span class="mut">' + h((V.hosts || []).join(', ') || 'nenhum') + '</span><div class="row wrap" style="margin-top:8px"><input id="ah" placeholder="usuário"><button class="g" onclick="host(\'addHost\',{username:$(\'ah\').value})">Adicionar admin</button></div></div>';
   out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="if(confirm(\'Mudar a ordem do draft?\'))host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})">Salvar ordem</button></div>';
