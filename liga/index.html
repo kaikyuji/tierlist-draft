@@ -351,7 +351,7 @@ if (RESET) history.replaceState(null, '', location.pathname);
 if (SLUG && HOST) { localStorage.setItem('hostKey:' + SLUG, HOST); history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG)); }
 if (SLUG) HOST = localStorage.getItem('hostKey:' + SLUG);
 var SESSION = localStorage.getItem('session'), USERNAME = localStorage.getItem('username');
-var V = null, BOARD = null, RANKS = [], tab = 'draft', q = null, qDirty = false, busy = false, search = '', filt = 'disp';
+var V = null, BOARD = null, RANKS = [], tab = (/^(draft|board|fila|times|hist|host)$/.test(P.get('t') || '') ? P.get('t') : 'draft'), q = null, qDirty = false, busy = false, search = '', filt = 'disp';
 
 function $(id) { return document.getElementById(id); }
 function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
@@ -1028,7 +1028,7 @@ function render() {
   if (tab === 'board' && $('q')) $('q').value = search;
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
-function go(t) { tab = t; render(); window.scrollTo(0, 0); }
+function go(t) { tab = t; try { if (SLUG) history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + (t !== 'draft' ? '&t=' + t : '')); } catch (e) {} render(); window.scrollTo(0, 0); var b = document.querySelector('#tabs button.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function countdown() {
   if (!V.deadline) return '';
   var ms = V.deadline - V.now - (Date.now() - V._loaded);
