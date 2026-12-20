@@ -3,7 +3,7 @@
 var DEX = null;
 function loadDexList() {
   if (DEX) return Promise.resolve(DEX);
-  return fetch('dex.json').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
+  return fetch('dex.json?v=2').then(function (r) { return r.json(); }).then(function (j) { DEX = j; return j; });
 }
 // Chave canônica: "Mega Charizard X" e "Charizard-Mega-X" viram a mesma coisa.
 function canon(name) {
@@ -32,6 +32,9 @@ function openBuilder(opts) {
     });
     DEX.forEach(function (d) {
       var k = norm(d[0]), e = byKey[k];
+      // forma padrão com nome (ex.: "Enamorus-Incarnate" no formato = Enamorus da lista): é o mesmo Pokémon
+      if (!e && d[5]) d[5].forEach(function (a) { if (!e && byKey[canon(a)]) e = byKey[canon(a)]; });
+      if (e && !byKey[k]) byKey[k] = e;
       if (!e) {
         // nome do board sem a forma padrão (ex.: "Urshifu-Single-Strike" -> Urshifu)
         e = { name: d[0], key: k, pts: null, flag: opts.defaultFlag || 0 };
