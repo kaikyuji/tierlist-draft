@@ -8,4 +8,5 @@ if (p.get('t')) localStorage.setItem('theme', p.get('t'));
 if (p.get('logout')) { localStorage.removeItem('session'); localStorage.removeItem('username'); localStorage.removeItem('avatar'); }
 var q = p.get('q') || '';
 document.write(['375', '414'].map(function (w) { return '<div class="f">' + w + 'px<iframe src="./' + q + '" width="' + w + '" height="' + (p.get('h') || 860) + '"></iframe></div>'; }).join(''));
+if (p.get('y')) setInterval(function () { [].forEach.call(document.querySelectorAll('iframe'), function (f) { try { var w = f.contentWindow, el = p.get('sel') && f.contentDocument.querySelector(p.get('sel')); if (!f._done && (el || w.document.body.scrollHeight > Number(p.get('y')) + 900)) { if (el) w.scrollTo(0, el.getBoundingClientRect().top + w.scrollY - 70); else w.scrollTo(0, Number(p.get('y'))); f._done = 1; } } catch (e) {} }); }, 500);
 </script></body></html>
