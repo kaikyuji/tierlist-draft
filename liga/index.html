@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Draft League</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --txt:#e8eaf0; --mut:#9aa3b2; --acc:#e53935; --ok:#43a047; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#12151b; border-bottom:1px solid var(--line); padding:10px 12px 0; }
+  h1 { font-size:16px; margin:0 0 8px; } h1 a { color:var(--txt); text-decoration:none; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  nav { display:flex; gap:4px; overflow-x:auto; }
+  nav button { flex:0 0 auto; background:none; border:0; color:var(--mut); padding:8px 12px; font-size:14px; border-bottom:2px solid transparent; }
+  nav button.on { color:var(--txt); border-color:var(--acc); }
+  main { padding:12px; max-width:900px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .row { display:flex; align-items:center; gap:8px; } .wrap { flex-wrap:wrap; }
+  .sp { flex:1; min-width:0; }
+  .mut { color:var(--mut); font-size:12px; }
+  .big { font-size:20px; font-weight:700; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:99px; background:#262b36; font-size:12px; margin:2px 0; }
+  .pill.red { background:#4a1c1c; color:#ff8a80; } .pill.green { background:#1b3a1e; color:#a5d6a7; } .pill.yel { background:#3d3415; color:#ffe082; }
+  button.b { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 12px; font-size:14px; }
+  button.g { background:#262b36; color:var(--txt); border:0; border-radius:8px; padding:6px 10px; font-size:13px; }
+  button:disabled { opacity:.4; }
+  input, select, textarea { background:#0f1115; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:16px; }
+  textarea { width:100%; min-height:140px; font-size:14px; }
+  label.f { display:block; margin:8px 0 4px; color:var(--mut); font-size:12px; }
+  .mon { display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
+  .mon:last-child { border-bottom:0; }
+  .mon img { width:40px; height:40px; image-rendering:pixelated; flex:0 0 40px; }
+  .mon .nm { font-weight:600; }
+  .mon.taken .nm { text-decoration:line-through; color:var(--mut); }
+  .rank { margin:16px 0 6px; font-weight:700; color:#ff8a80; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .now { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc) inset; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#222; border:1px solid var(--line); padding:10px 14px; border-radius:10px; display:none; max-width:92%; z-index:10; }
+  a { color:#ff8a80; }
+  .lg { display:block; color:var(--txt); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="./" id="title">Draft League</a></h1>
+  <nav id="tabs"></nav>
+</header>
+<main id="main"><div class="card">Carregando…</div></main>
+<div id="toast"></div>
+
+<script>
+var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api';
+var P = new URLSearchParams(location.search);
+var SLUG = P.get('l'), TOKEN = P.get('c'), HOST = P.get('host');
+var V = null, BOARD = null, RANKS = [], tab = 'draft', q = null, qDirty = false, busy = false, search = '', filt = 'disp';
+
+function $(id) { return document.getElementById(id); }
+function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+function js(s) { return h(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+function toast(msg, ms) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._x); t._x = setTimeout(function () { t.style.display = 'none'; }, ms || 3500); }
+function img(m) { return m && m.sprite ? '<img loading="lazy" src="' + h(m.sprite) + '" onerror="this.style.visibility=\'hidden\'">' : '<img style="visibility:hidden">'; }
+function api(body) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.error) throw new Error(j.error || ('HTTP ' + r.status)); return j; }); });
+}
+function call(body, ok) {
+  if (busy) return; busy = true;
+  api(body).then(function (x) { busy = false; ok && ok(x); }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
+}
+function base() { return location.origin + location.pathname; }
+function leagueUrl(extra) { return base() + '?l=' + encodeURIComponent(SLUG) + (extra || ''); }
+
+// =============== página inicial ===============
+function home() {
+  $('tabs').innerHTML = '';
+  var mine = JSON.parse(localStorage.getItem('myLeagues') || '[]');
+  var out = '<div class="card"><h2>Ligas de draft</h2><p class="mut">Draft com snake, teto de pontos, fila privada de picks automáticos e painel do host. O papo continua no grupo do WhatsApp.</p><button class="b" onclick="newLeague()">+ Criar uma liga</button></div>';
+  if (mine.length) out += '<div class="card"><h2>Ligas que você criou neste aparelho</h2>' + mine.map(function (m) { return '<a class="lg mon" href="' + h(m.url) + '"><span class="sp nm">' + h(m.name) + '</span><span class="pill red">host</span></a>'; }).join('') + '</div>';
+  out += '<div class="card"><h2>Todas as ligas</h2><div id="ll" class="mut">Carregando…</div></div>';
+  $('main').innerHTML = out;
+  api({ action: 'list' }).then(function (r) {
+    var st = { setup: 'não começou', running: 'rolando', paused: 'pausado', finished: 'terminou' };
+    $('ll').innerHTML = r.leagues.length ? r.leagues.map(function (l) {
+      return '<a class="lg mon" href="?l=' + encodeURIComponent(l.slug) + '"><div class="sp"><div class="nm">' + h(l.name) + '</div><div class="mut">' + h(l.format || '') + ' · ' + l.coaches + ' coaches</div></div><span class="pill">' + h(st[l.status] || l.status) + '</span></a>';
+    }).join('') : 'Nenhuma liga ainda.';
+    $('ll').className = '';
+  }, function (e) { $('ll').textContent = 'Erro: ' + e.message; });
+}
+
+function newLeague() {
+  $('main').innerHTML = '<div class="card"><h2>Nova liga</h2>' +
+    '<label class="f">Nome da liga</label><input id="nName" style="width:100%" placeholder="Ex.: Liga dos Amigos S1">' +
+    '<label class="f">Formato</label><input id="nFmt" style="width:100%" placeholder="Ex.: National Dex, Gen 9 OU, Ubers…">' +
+    '<div class="row wrap"><div><label class="f">Teto de pontos</label><input id="nCap" type="number" value="110" style="width:90px"></div>' +
+    '<div><label class="f">Mín. Pokémon</label><input id="nMin" type="number" value="8" style="width:80px"></div>' +
+    '<div><label class="f">Máx. Pokémon</label><input id="nMax" type="number" value="12" style="width:80px"></div>' +
+    '<div><label class="f">Timer por pick (min, 0 = sem)</label><input id="nTimer" type="number" value="0" style="width:110px"></div></div>' +
+    '<label class="f">Coaches (um por linha, na ordem do draft)</label><textarea id="nCoaches" placeholder="Ash\nMisty\nBrock"></textarea>' +
+    '<label class="row mut"><input type="checkbox" id="nShuffle"> Sortear a ordem</label>' +
+    '<label class="f">Board: cabeçalho de preço e os nomes embaixo (ou linhas "Nome, pontos")</label>' +
+    '<textarea id="nBoard" style="min-height:220px" placeholder="BANNED\nArceus\nRANK S - 18\nGreat Tusk\nKingambit\nRANK A - 15\nCorviknight\n…"></textarea>' +
+    '<div class="row wrap"><span class="mut sp">Ou importe de uma planilha Google pública com as abas DRAFT e TIMES:</span><input id="nSheet" class="sp" placeholder="link da planilha"><button class="g" onclick="fromSheet()">Importar</button></div>' +
+    '<label class="row mut" style="margin-top:8px"><input type="checkbox" id="nPaused" checked> Criar pausada (você inicia pelo painel do host)</label>' +
+    '<div class="row" style="margin-top:12px"><button class="b" onclick="createLeague()">Criar liga</button><button class="g" onclick="home()">Cancelar</button></div></div>';
+}
+var SHEET = null;
+function fromSheet() {
+  call({ action: 'parseSheet', url: $('nSheet').value }, function (r) {
+    SHEET = r;
+    var byRank = {}, order = [];
+    r.items.forEach(function (it) { var k = it.banned ? 'BANNED' : it.rank; if (!byRank[k]) { byRank[k] = []; order.push(k); } byRank[k].push(it.name); });
+    $('nBoard').value = order.map(function (k) { return k + '\n' + byRank[k].join('\n'); }).join('\n');
+    if (r.coaches.length) $('nCoaches').value = r.coaches.join('\n');
+    toast('Importado: ' + r.items.length + ' Pokémon, ' + r.coaches.length + ' coaches.');
+  });
+}
+function createLeague() {
+  var body = { action: 'create', name: $('nName').value, format: $('nFmt').value,
+    cfg: { cap: $('nCap').value, min: $('nMin').value, max: $('nMax').value, timerMin: $('nTimer').value },
+    coaches: $('nCoaches').value.split('\n'), boardText: $('nBoard').value, shuffle: $('nShuffle').checked, startPaused: $('nPaused').checked };
+  if (SHEET && SHEET.rosters && !body.shuffle) body.rosters = SHEET.rosters;
+  call(body, function (r) {
+    var url = base() + '?l=' + encodeURIComponent(r.slug) + '&host=' + encodeURIComponent(r.hostKey);
+    var mine = JSON.parse(localStorage.getItem('myLeagues') || '[]');
+    mine.unshift({ name: body.name, url: url }); localStorage.setItem('myLeagues', JSON.stringify(mine.slice(0, 30)));
+    var links = Object.keys(r.tokens).map(function (c) { return c + ': ' + base() + '?l=' + encodeURIComponent(r.slug) + '&c=' + r.tokens[c]; }).join('\n');
+    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p><b>Seu link de host</b> (guarde, não compartilhe):</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
+      '<p><b>Links dos coaches</b>: mande cada um só para o próprio coach, no privado.</p><textarea readonly style="min-height:240px">' + h(links) + '</textarea>' +
+      (r.dupes.length ? '<p class="mut">Repetidos ignorados no board: ' + h(r.dupes.join(', ')) + '</p>' : '') +
+      '<a class="b" style="display:inline-block;padding:8px 12px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none" href="' + h(url) + '">Abrir a liga</a></div>';
+  });
+}
+
+// =============== página da liga ===============
+function load(first) {
+  var body = { action: 'view', slug: SLUG, token: TOKEN, hostKey: HOST };
+  if (BOARD) { body.board = false; if (V && !qDirty) body.v = V.v; }
+  api(body).then(function (v) {
+    if (v.same) { V.now = v.now; V._loaded = Date.now(); if (tab === 'draft') render(); return; }
+    if (v.board) { BOARD = v.board; RANKS = v.ranks; }
+    V = v; V._loaded = Date.now();
+    var own = {}; V.picks.forEach(function (p) { own[norm(p.mon)] = p.coach; });
+    BOARD.forEach(function (m) { m.owner = own[norm(m.name)] || null; });
+    if (V.me && (!qDirty || q === null)) q = V.me.queue.slice();
+    if (first && V.me && V.current === V.me.coach && V.status === 'running') tab = 'board';
+    render();
+  }, function (e) { $('main').innerHTML = '<div class="card">Erro: ' + h(e.message) + ' <a href="./">voltar</a></div>'; });
+}
+function refresh() { if (V) V.v = null; load(); }
+function findMon(n) { var k = norm(n); for (var i = 0; i < BOARD.length; i++) if (norm(BOARD[i].name) === k) return BOARD[i]; return null; }
+function myRoster() { return V.picks.filter(function (p) { return p.coach === V.me.coach; }); }
+function cheapest(except) { var c = Infinity; BOARD.forEach(function (x) { if (!x.banned && !x.owner && x !== except && x.pts < c) c = x.pts; }); return c === Infinity ? 0 : c; }
+function reason(m) {
+  if (m.banned) return 'banido';
+  if (m.owner) return 'de ' + m.owner;
+  if (!V.me) return '';
+  var r = myRoster(), rem = V.me.remaining;
+  if (r.length >= V.cfg.max) return 'roster cheio';
+  if (m.dex) for (var i = 0; i < r.length; i++) { var b = findMon(r[i].mon); if (b && b.dex === m.dex) return 'mesma dex que ' + r[i].mon; }
+  if (m.pts > rem) return 'sem pontos';
+  var missing = Math.max(0, V.cfg.min - (r.length + 1)), need = missing * cheapest(m);
+  if (rem - m.pts < need) return 'precisa guardar ' + need + ' pts';
+  return '';
+}
+function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
+
+function render() {
+  document.title = V.name + ' · Draft';
+  $('title').textContent = V.name;
+  var tabs = [['draft', 'Draft'], ['board', 'Board']];
+  if (V.me) tabs.push(['fila', 'Minha fila' + (q && q.length ? ' (' + q.length + ')' : '')]);
+  tabs.push(['times', 'Times'], ['hist', 'Histórico']);
+  if (V.isHost) tabs.push(['host', 'Host']);
+  $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
+  var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, hist: vHist, host: vHost }[tab] || vDraft;
+  var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
+  if (keep) { drawBoard(); return; }
+  $('main').innerHTML = fn();
+  if (tab === 'board' && $('q')) $('q').value = search;
+}
+function go(t) { tab = t; render(); window.scrollTo(0, 0); }
+function countdown() {
+  if (!V.deadline) return '';
+  var ms = V.deadline - V.now - (Date.now() - V._loaded);
+  if (ms <= 0) return 'prazo esgotado';
+  var m = Math.floor(ms / 60000), hh = Math.floor(m / 60);
+  return (hh ? hh + 'h ' : '') + (m % 60) + 'min restantes';
+}
+function vDraft() {
+  var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: '🏁 Terminou' }[V.status] || V.status;
+  var out = '<div class="card ' + (V.me && V.current === V.me.coach ? 'now' : '') + '">';
+  out += '<div class="mut">' + h(V.format || '') + ' · ' + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
+  if (V.current) out += '<div class="big">Vez de ' + h(V.current) + '</div><div class="mut">' + h(countdown()) + '</div>';
+  out += '</div>';
+  if (V.me) {
+    out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
+    if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
+    else if (V.me.canMakeup) out += '<span class="pill yel">pick atrasado</span>';
+    out += '</div>';
+    if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
+    else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
+    out += '<div>' + myRoster().map(function (p) { return '<span class="pill">' + h(p.mon) + ' · ' + p.pts + '</span> '; }).join('') + '</div></div>';
+  } else if (!V.isHost) {
+    out += '<div class="card mut">Você está só olhando. Para pickar, use o link pessoal que o host te mandou.</div>';
+  }
+  if (V.upcoming.length) out += '<div class="card"><b>Próximos</b><div class="mut">' + V.upcoming.map(function (u, i) { return (i ? i + '. ' : '👉 ') + h(u.coach) + ' (R' + u.round + ')'; }).join('<br>') + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
+  var last = V.picks.slice(-8).reverse();
+  if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
+  out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button></div>';
+  return out;
+}
+function pickLine(p) {
+  var b = findMon(p.mon) || {};
+  return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">#' + p.n + (p.round ? ' · R' + p.round : ' · atrasado') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') + '</div></div></div>';
+}
+function vBoard() {
+  var out = '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
+  out += '<select onchange="filt=this.value;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Que eu posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
+  return out + '<div id="boardList">' + boardHtml() + '</div>';
+}
+function drawBoard() { $('boardList').innerHTML = boardHtml(); }
+function boardHtml() {
+  var s = norm(search), out = '', inQ = {}, shown = 0;
+  (q || []).forEach(function (x) { inQ[norm(x)] = true; });
+  RANKS.forEach(function (rk) {
+    if (shown > 600) return;
+    var items = BOARD.filter(function (m) {
+      if (m.rank !== rk) return false;
+      if (s && norm(m.name).indexOf(s) < 0) return false;
+      if (filt === 'disp' && (m.owner || m.banned)) return false;
+      if (filt === 'pode' && reason(m)) return false;
+      return true;
+    });
+    if (!items.length) return;
+    out += '<div class="rank">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="card">';
+    items.slice(0, 300).forEach(function (m) {
+      shown++;
+      var why = reason(m), btn = '';
+      if (V.me && !m.owner && !m.banned) {
+        if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button> ';
+        btn += inQ[norm(m.name)] ? '<span class="pill green">na fila</span>' : '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>';
+      }
+      out += '<div class="mon' + (m.owner ? ' taken' : '') + '">' + img(m) + '<div class="sp"><div class="nm">' + h(m.name) + '</div><div class="mut">' + (m.banned ? 'banido' : m.pts + ' pts') + (why && !m.banned ? ' · ' + h(why) : '') + '</div></div>' + btn + '</div>';
+    });
+    out += '</div>';
+  });
+  return out || '<div class="card mut">Nada encontrado.</div>';
+}
+function vFila() {
+  var out = '<div class="card"><b>Minha fila</b><p class="mut">Em ordem de preferência. Quando for sua vez, o site pega o primeiro que estiver livre e for válido para você. Se nenhum servir, ele espera você escolher. Se já for sua vez quando você salvar, o pick acontece na hora.</p>';
+  if (!q.length) out += '<p class="mut">Vazia. Adicione Pokémon pelo Board (+ fila).</p>';
+  q.forEach(function (name, i) {
+    var m = findMon(name) || { name: name };
+    var why = m.pts != null ? reason(m) : 'não está no board';
+    out += '<div class="mon' + (m.owner ? ' taken' : '') + '"><b>' + (i + 1) + '</b>' + img(m) + '<div class="sp"><div class="nm">' + h(name) + '</div><div class="mut">' + (m.pts != null ? m.pts + ' pts' : '') + (why ? ' · ' + h(why) : ' · ok') + '</div></div>' +
+      '<button class="g" onclick="mvQ(' + i + ',-1)">↑</button><button class="g" onclick="mvQ(' + i + ',1)">↓</button><button class="g" onclick="rmQ(' + i + ')">✕</button></div>';
+  });
+  out += '<div class="row" style="margin-top:10px"><button class="b" ' + (qDirty ? '' : 'disabled') + ' onclick="saveQ()">Salvar fila</button>' + (qDirty ? '<span class="mut">alterações não salvas</span>' : '<span class="mut">salva</span>') + '</div></div>';
+  if (V.me && myRoster().length >= V.cfg.min) out += '<div class="card"><button class="g" onclick="if(confirm(\'Encerrar seu roster? Você não pickará mais.\'))call({action:\'finish\',slug:SLUG,token:TOKEN},function(r){toast(r.message);refresh();})">Encerrar meu roster</button></div>';
+  return out;
+}
+function addQ(n) { if (q.some(function (x) { return norm(x) === norm(n); })) return; q.push(n); qDirty = true; toast(n + ' na fila (lembre de salvar)'); render(); }
+function mvQ(i, d) { var j = i + d; if (j < 0 || j >= q.length) return; var t = q[i]; q[i] = q[j]; q[j] = t; qDirty = true; render(); }
+function rmQ(i) { q.splice(i, 1); qDirty = true; render(); }
+function saveQ() { call({ action: 'saveQueue', slug: SLUG, token: TOKEN, items: q }, function (r) { qDirty = false; toast(r.message); refresh(); }); }
+function doPick(n) { if (!confirm('Pickar ' + n + '?')) return; call({ action: 'pick', slug: SLUG, token: TOKEN, mon: n }, function (r) { toast(r.message); refresh(); }); }
+function vTimes() {
+  var out = '<div class="grid">';
+  V.coaches.forEach(function (c) {
+    var ps = V.picks.filter(function (p) { return p.coach === c.name; });
+    out += '<div class="card' + (c.name === V.current ? ' now' : '') + '"><div class="row"><b class="sp">' + h(c.name) + '</b><span class="pill">' + c.remaining + ' pts</span></div><div class="mut">' + c.count + '/' + V.cfg.max + (c.done ? ' · completo' : '') + '</div>';
+    ps.forEach(function (p) { out += '<div class="mon">' + img(findMon(p.mon)) + '<span class="sp">' + h(p.mon) + '</span><span class="mut">' + p.pts + '</span></div>'; });
+    out += '</div>';
+  });
+  return out + '</div>';
+}
+function vHist() { return '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>'; }
+function vHost() {
+  var opts = V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
+  var out = '<div class="card"><b>Controle</b><div class="row wrap" style="margin-top:8px">' +
+    (V.status === 'paused' ? '<button class="b" onclick="host(\'resume\')">▶️ Iniciar / retomar</button>' : '<button class="g" onclick="host(\'pause\')">⏸️ Pausar</button>') +
+    '<button class="g" onclick="if(confirm(\'Pular ' + js(V.current || '') + '?\'))host(\'skip\')">⏩ Pular vez</button>' +
+    '<button class="g" onclick="if(confirm(\'Desfazer o último pick?\'))host(\'undo\')">↩️ Desfazer último</button></div></div>';
+  out += '<div class="card"><b>Registrar pick por um coach</b><div class="row wrap" style="margin-top:8px"><select id="fc">' + opts + '</select><input id="fm" placeholder="Pokémon" list="dl"><datalist id="dl">' + BOARD.filter(function (m) { return !m.owner && !m.banned; }).map(function (m) { return '<option value="' + h(m.name) + '">'; }).join('') + '</datalist>' +
+    '<label class="mut"><input type="checkbox" id="fi"> ignorar regras</label><button class="b" onclick="host(\'force\',{coach:$(\'fc\').value,mon:$(\'fm\').value,ignoreRules:$(\'fi\').checked})">Registrar</button></div>' +
+    '<div class="row wrap" style="margin-top:8px"><button class="g" onclick="if(confirm(\'Encerrar o roster de \'+$(\'fc\').value+\'?\'))host(\'finishCoach\',{coach:$(\'fc\').value})">Encerrar roster deste coach</button></div></div>';
+  out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
+    'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
+    '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
+  out += '<div class="card"><b>Links dos coaches</b> <button class="g" onclick="links()">Mostrar</button><div id="lk" class="mut"></div></div>';
+  out += '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
+  return out;
+}
+function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) { toast(r.message || 'ok'); refresh(); }); }
+function links() {
+  call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'links' }, function (r) {
+    var txt = Object.keys(r.tokens).map(function (c) { return c + ': ' + leagueUrl('&c=' + r.tokens[c]); }).join('\n');
+    $('lk').innerHTML = '<p>Mande cada link só para o próprio coach, no privado.</p><textarea readonly style="min-height:240px">' + h(txt) + '</textarea>';
+  });
+}
+function delLeague() {
+  if (prompt('Isso apaga a liga para sempre. Digite APAGAR para confirmar.') !== 'APAGAR') return;
+  call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'delete' }, function () { location.href = base(); });
+}
+function copySummary() {
+  var last = V.picks.slice(-6);
+  var t = '🎲 *' + V.name + '*' + (V.round ? ' · Rodada ' + V.round : '') + '\n\n';
+  if (last.length) t += last.map(function (p) { return '#' + p.n + ' ' + p.coach + ' → *' + p.mon + '* (' + p.pts + ')' + (p.how === 'fila' ? ' 🤖' : ''); }).join('\n') + '\n\n';
+  if (V.current) t += '👉 Vez de *' + V.current + '*' + (V.deadline ? ' (' + countdown() + ')' : '') + '\n';
+  if (V.upcoming.length > 1) t += 'Depois: ' + V.upcoming.slice(1, 4).map(function (u) { return u.coach; }).join(', ') + '\n';
+  t += '\n' + leagueUrl();
+  var done = function () { toast('Resumo copiado. Cole no grupo.'); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () { prompt('Copie:', t); });
+  else prompt('Copie:', t);
+}
+
+if (!SLUG) home();
+else {
+  load(true);
+  setInterval(function () {
+    var typing = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+    if (!busy && document.visibilityState === 'visible' && !typing) load();
+  }, 20000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && V) load(); });
+}
+</script>
+</body>
+</html>
