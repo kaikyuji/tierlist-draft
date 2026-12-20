@@ -53,6 +53,14 @@
 var API = 'https://osfilhwjtansfggrnwbl.supabase.co/functions/v1/api';
 var P = new URLSearchParams(location.search);
 var SLUG = P.get('l'), TOKEN = P.get('c'), HOST = P.get('host');
+var AUTHK = 'auth:' + SLUG;
+if (SLUG) {
+  var saved = JSON.parse(localStorage.getItem(AUTHK) || '{}');
+  if (TOKEN) saved.token = TOKEN; if (HOST) saved.hostKey = HOST;
+  if (TOKEN || HOST) { localStorage.setItem(AUTHK, JSON.stringify(saved)); history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG)); }
+  TOKEN = saved.token || null; HOST = saved.hostKey || null;
+}
+function saveAuth(patch) { var a = JSON.parse(localStorage.getItem(AUTHK) || '{}'); for (var k in patch) { if (patch[k] == null) delete a[k]; else a[k] = patch[k]; } localStorage.setItem(AUTHK, JSON.stringify(a)); TOKEN = a.token || null; HOST = a.hostKey || null; }
 var V = null, BOARD = null, RANKS = [], tab = 'draft', q = null, qDirty = false, busy = false, search = '', filt = 'disp';
 
 function $(id) { return document.getElementById(id); }
@@ -102,6 +110,7 @@ function newLeague() {
     '<label class="f">Board: cabeçalho de preço e os nomes embaixo (ou linhas "Nome, pontos")</label>' +
     '<textarea id="nBoard" style="min-height:220px" placeholder="BANNED\nArceus\nRANK S - 18\nGreat Tusk\nKingambit\nRANK A - 15\nCorviknight\n…"></textarea>' +
     '<div class="row wrap"><span class="mut sp">Ou importe de uma planilha Google pública com as abas DRAFT e TIMES:</span><input id="nSheet" class="sp" placeholder="link da planilha"><button class="g" onclick="fromSheet()">Importar</button></div>' +
+    '<label class="f">Senha de admin (mín. 6 caracteres). Com ela você e os outros hosts entram no painel pelo link da liga.</label><input id="nPw" type="password" style="width:100%">' +
     '<label class="row mut" style="margin-top:8px"><input type="checkbox" id="nPaused" checked> Criar pausada (você inicia pelo painel do host)</label>' +
     '<div class="row" style="margin-top:12px"><button class="b" onclick="createLeague()">Criar liga</button><button class="g" onclick="home()">Cancelar</button></div></div>';
 }
@@ -119,15 +128,16 @@ function fromSheet() {
 function createLeague() {
   var body = { action: 'create', name: $('nName').value, format: $('nFmt').value,
     cfg: { cap: $('nCap').value, min: $('nMin').value, max: $('nMax').value, timerMin: $('nTimer').value },
-    coaches: $('nCoaches').value.split('\n'), boardText: $('nBoard').value, shuffle: $('nShuffle').checked, startPaused: $('nPaused').checked };
+    hostPassword: $('nPw').value, coaches: $('nCoaches').value.split('\n'), boardText: $('nBoard').value, shuffle: $('nShuffle').checked, startPaused: $('nPaused').checked };
   if (SHEET && SHEET.rosters && !body.shuffle) body.rosters = SHEET.rosters;
+  if (String(body.hostPassword).length < 6) { toast('Crie uma senha de admin com pelo menos 6 caracteres.'); return; }
   call(body, function (r) {
-    var url = base() + '?l=' + encodeURIComponent(r.slug) + '&host=' + encodeURIComponent(r.hostKey);
+    var url = base() + '?l=' + encodeURIComponent(r.slug);
+    localStorage.setItem('auth:' + r.slug, JSON.stringify({ hostKey: r.hostKey }));
     var mine = JSON.parse(localStorage.getItem('myLeagues') || '[]');
     mine.unshift({ name: body.name, url: url }); localStorage.setItem('myLeagues', JSON.stringify(mine.slice(0, 30)));
-    var links = Object.keys(r.tokens).map(function (c) { return c + ': ' + base() + '?l=' + encodeURIComponent(r.slug) + '&c=' + r.tokens[c]; }).join('\n');
-    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p><b>Seu link de host</b> (guarde, não compartilhe):</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
-      '<p><b>Links dos coaches</b>: mande cada um só para o próprio coach, no privado.</p><textarea readonly style="min-height:240px">' + h(links) + '</textarea>' +
+    $('main').innerHTML = '<div class="card"><h2>✅ Liga criada</h2><p>Mande este link no grupo. Cada coach entra escolhendo o próprio nome e criando um PIN no primeiro acesso:</p><textarea readonly style="min-height:60px">' + h(url) + '</textarea>' +
+      '<p class="mut">Você já está como admin neste aparelho. Em outro aparelho, entre com a senha de admin.</p>' +
       (r.dupes.length ? '<p class="mut">Repetidos ignorados no board: ' + h(r.dupes.join(', ')) + '</p>' : '') +
       '<a class="b" style="display:inline-block;padding:8px 12px;border-radius:8px;background:var(--acc);color:#fff;text-decoration:none" href="' + h(url) + '">Abrir a liga</a></div>';
   });
@@ -143,6 +153,8 @@ function load(first) {
     V = v; V._loaded = Date.now();
     var own = {}; V.picks.forEach(function (p) { own[norm(p.mon)] = p.coach; });
     BOARD.forEach(function (m) { m.owner = own[norm(m.name)] || null; });
+    if (TOKEN && !V.me) saveAuth({ token: null, coach: null });
+    if (HOST && !V.isHost) saveAuth({ hostKey: null });
     if (V.me && (!qDirty || q === null)) q = V.me.queue.slice();
     if (first && V.me && V.current === V.me.coach && V.status === 'running') tab = 'board';
     render();
@@ -202,18 +214,39 @@ function vDraft() {
     if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? 'Você perdeu a vez e pode compensar agora.' : '') + '</p>';
     else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
     out += '<div>' + myRoster().map(function (p) { return '<span class="pill">' + h(p.mon) + ' · ' + p.pts + '</span> '; }).join('') + '</div></div>';
-  } else if (!V.isHost) {
-    out += '<div class="card mut">Você está só olhando. Para pickar, use o link pessoal que o host te mandou.</div>';
+  } else {
+    out += loginCard();
   }
   if (V.upcoming.length) out += '<div class="card"><b>Próximos</b><div class="mut">' + V.upcoming.map(function (u, i) { return (i ? i + '. ' : '👉 ') + h(u.coach) + ' (R' + u.round + ')'; }).join('<br>') + '</div>' + (V.skipped.length ? '<p class="mut">Atrasados: ' + V.skipped.map(h).join(', ') + '</p>' : '') + '</div>';
   var last = V.picks.slice(-8).reverse();
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
-  out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button></div>';
+  out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? ' <button class="g" onclick="logout()">Sair</button>' : '') + '</div>';
   return out;
 }
+function loginCard() {
+  var opts = '<option value="">Escolha seu nome…</option>' + V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
+  var out = '<div class="card"><b>Entrar como coach</b><p class="mut">No primeiro acesso, o PIN que você digitar vira o seu. Não esquece! Se esquecer, o admin zera.</p>' +
+    '<div class="row wrap"><select id="lgC">' + opts + '</select><input id="lgP" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="PIN (4 a 8 números)" style="width:170px"><button class="b" onclick="login()">Entrar</button></div></div>';
+  if (!V.isHost) out += '<div class="card"><details><summary class="mut">Sou admin da liga</summary><div class="row wrap" style="margin-top:8px"><input id="lgH" type="password" placeholder="Senha de admin"><button class="g" onclick="hostLogin()">Entrar como admin</button></div></details></div>';
+  return out;
+}
+function login() {
+  var c = $('lgC').value, pin = $('lgP').value;
+  if (!c) { toast('Escolha seu nome.'); return; }
+  call({ action: 'login', slug: SLUG, coach: c, pin: pin }, function (r) {
+    saveAuth({ token: r.token, coach: r.coach });
+    toast(r.created ? 'PIN criado. Bem-vindo, ' + r.coach + '!' : 'Oi, ' + r.coach + '!');
+    BOARD = null; load(true);
+  });
+}
+function hostLogin() {
+  call({ action: 'hostLogin', slug: SLUG, password: $('lgH').value }, function (r) { saveAuth({ hostKey: r.hostKey }); toast('Modo admin ativado.'); BOARD = null; tab = 'host'; load(); });
+}
+function logout() { saveAuth({ token: null, coach: null, hostKey: null }); BOARD = null; tab = 'draft'; load(); }
 function pickLine(p) {
   var b = findMon(p.mon) || {};
-  return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">#' + p.n + (p.round ? ' · R' + p.round : ' · atrasado') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') + '</div></div></div>';
+  return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">#' + p.n + (p.round ? ' · R' + p.round : ' · atrasado') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') + '</div></div>' +
+    (V.isHost && tab === 'hist' ? '<button class="g" onclick="editPick(' + p.n + ')">✏️</button><button class="g" onclick="movePick(' + p.n + ')">🔀</button><button class="g" onclick="removePick(' + p.n + ')">🗑️</button>' : '') + '</div>';
 }
 function vBoard() {
   var out = '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
@@ -276,7 +309,10 @@ function vTimes() {
   });
   return out + '</div>';
 }
-function vHist() { return '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>'; }
+function editPick(n) { var m = prompt('Trocar o Pokémon do pick #' + n + ' por:'); if (!m) return; var ig = confirm('Ignorar as regras (teto, dex, banidos)? OK = ignorar, Cancelar = checar regras'); host('editPick', { n: n, mon: m, ignoreRules: ig }); }
+function movePick(n) { var c = prompt('Passar o pick #' + n + ' para qual coach? (' + V.coaches.map(function (x) { return x.name; }).join(', ') + ')'); if (c) host('movePick', { n: n, coach: c }); }
+function removePick(n) { if (confirm('Remover o pick #' + n + '? O coach ganha um pick atrasado para repor.')) host('removePick', { n: n }); }
+function vHist() { return (V.isHost ? '<div class="card mut">Admin: ✏️ troca o Pokémon, 🔀 passa para outro coach, 🗑️ remove o pick.</div>' : '') + '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>'; }
 function vHost() {
   var opts = V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
   var out = '<div class="card"><b>Controle</b><div class="row wrap" style="margin-top:8px">' +
@@ -289,17 +325,23 @@ function vHost() {
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
     'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
     '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
-  out += '<div class="card"><b>Links dos coaches</b> <button class="g" onclick="links()">Mostrar</button><div id="lk" class="mut"></div></div>';
+  out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
+  out += '<div class="card"><b>Coaches e PINs</b>' + V.coaches.map(function (c) {
+    var has = V.pins && V.pins[c.name];
+    return '<div class="mon"><span class="sp">' + h(c.name) + ' <span class="pill ' + (has ? 'green' : 'yel') + '">' + (has ? 'PIN criado' : 'sem PIN') + '</span></span>' +
+      (has ? '<button class="g" onclick="if(confirm(\'Zerar o PIN de ' + js(c.name) + '?\'))host(\'resetPin\',{coach:\'' + js(c.name) + '\'})">Zerar PIN</button>' : '') +
+      '<button class="g" onclick="var t=prompt(\'Novo nome para ' + js(c.name) + ':\');if(t)host(\'renameCoach\',{from:\'' + js(c.name) + '\',to:t})">Renomear</button></div>';
+  }).join('') + '</div>';
+  out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="if(confirm(\'Mudar a ordem do draft?\'))host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})">Salvar ordem</button></div>';
+  out += '<div class="card"><b>Board</b> <span class="mut">mudar preço, banir ou adicionar Pokémon</span><div class="row wrap" style="margin-top:8px"><input id="bm" placeholder="Pokémon" list="dlAll"><datalist id="dlAll">' + BOARD.map(function (m) { return '<option value="' + h(m.name) + '">'; }).join('') + '</datalist>' +
+    '<input id="bp" type="number" placeholder="pts" style="width:80px"><select id="br"><option value="">mesmo rank</option>' + RANKS.map(function (r) { return '<option>' + h(r) + '</option>'; }).join('') + '</select><label class="mut"><input type="checkbox" id="bb"> banido</label>' +
+    '<button class="g" onclick="host(\'editMon\',{name:$(\'bm\').value,pts:$(\'bp\').value,banned:$(\'bb\').checked,rank:$(\'br\').value})">Salvar</button></div></div>';
+  out += '<div class="card"><b>Senha de admin</b> <span class="mut">' + (V.hasHostPw ? '(já tem; trocar)' : '(ainda não tem)') + '</span><div class="row wrap" style="margin-top:8px"><input id="hp" type="password" placeholder="mín. 6 caracteres"><button class="g" onclick="host(\'setHostPassword\',{password:$(\'hp\').value})">Salvar senha</button></div><p class="mut">Com ela, outros hosts entram como admin pelo link da liga (Draft → Sou admin).</p></div>';
+  out += '<div class="card"><b>Link da liga</b> <span class="mut">(o mesmo para todo mundo)</span><textarea readonly style="min-height:50px">' + h(leagueUrl()) + '</textarea></div>';
   out += '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
   return out;
 }
-function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) { toast(r.message || 'ok'); refresh(); }); }
-function links() {
-  call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'links' }, function (r) {
-    var txt = Object.keys(r.tokens).map(function (c) { return c + ': ' + leagueUrl('&c=' + r.tokens[c]); }).join('\n');
-    $('lk').innerHTML = '<p>Mande cada link só para o próprio coach, no privado.</p><textarea readonly style="min-height:240px">' + h(txt) + '</textarea>';
-  });
-}
+function host(op, args) { call({ action: 'host', slug: SLUG, hostKey: HOST, op: op, args: args || {} }, function (r) { toast(r.message || 'ok'); if (op === 'editMon') BOARD = null; refresh(); }); }
 function delLeague() {
   if (prompt('Isso apaga a liga para sempre. Digite APAGAR para confirmar.') !== 'APAGAR') return;
   call({ action: 'host', slug: SLUG, hostKey: HOST, op: 'delete' }, function () { location.href = base(); });
