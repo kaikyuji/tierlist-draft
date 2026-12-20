@@ -1,4 +1,4 @@
-import { Draft, newState, normName, dexOf, setDexMap } from './logic.js';
+import { Draft, newState, normName, dexOf, setDexMap, addActive, activeBetween } from './logic.js';
 
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -6,6 +6,16 @@ export class HttpError extends Error {
 const bad = (m) => new HttpError(400, m);
 
 const DEFAULT_CFG = { cap: 110, min: 8, max: 12, timerMin: 0, minPrice: null };
+// Faixa de horário do timer (winFrom/winTo em horas, 0 a 24). Iguais = sem faixa.
+function setWindow(cfg, src) {
+  if (!src) return;
+  for (const k of ['winFrom', 'winTo']) {
+    if (src[k] === undefined || src[k] === '' || src[k] === null) continue;
+    const n = Number(src[k]);
+    if (!(Number.isInteger(n) && n >= 0 && n <= 24)) throw bad('Faixa do timer: use horas inteiras de 0 a 24.');
+    cfg[k] = n;
+  }
+}
 
 export function slugify(s) {
   return String(s || 'liga').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -182,7 +192,7 @@ export function viewOf(L, me, isHost, queue, now, opts) {
   const taken = d.takenMap();
   return {
     slug: L.slug, name: L.name, format: L.format, formatId: L.format_id || null, v: L.version,
-    cfg: { cap: L.cfg.cap, min: L.cfg.min, max: L.cfg.max, timerMin: L.cfg.timerMin },
+    cfg: { cap: L.cfg.cap, min: L.cfg.min, max: L.cfg.max, timerMin: L.cfg.timerMin, winFrom: L.cfg.winFrom ?? null, winTo: L.cfg.winTo ?? null, winTz: L.cfg.winTz ?? null },
     status: s.status, current: d.current(), round: s.order.length ? d.roundOf(s.turn) : 0,
     deadline: s.deadline, now, skipped: s.skipped.map((o) => o.coach), owed: s.skipped.map((o) => ({ coach: o.coach, round: o.round })),
     coaches: s.order.map((c) => ({ name: c, remaining: d.remaining(c), count: d.roster(c).length, done: d.isDone(c) })),
@@ -292,6 +302,7 @@ export async function handle(db, body, ctx = {}) {
       if (!name) throw bad('Dê um nome à liga.');
       const cfg = { ...DEFAULT_CFG };
       for (const k of ['cap', 'min', 'max', 'timerMin']) if (body.cfg && body.cfg[k] !== undefined && body.cfg[k] !== '') cfg[k] = Number(body.cfg[k]);
+      setWindow(cfg, body.cfg);
       if (!(cfg.cap > 0 && cfg.min >= 1 && cfg.max >= cfg.min && cfg.max <= 30)) throw bad('Configuração inválida (teto, mínimo e máximo).');
       let items = body.boardText ? parseBoardText(body.boardText) : body.items;
       let formatId = null;
@@ -661,6 +672,7 @@ export async function handle(db, body, ctx = {}) {
         switch (body.op) {
           case 'config':
             for (const k of ['cap', 'min', 'max', 'timerMin']) if (args[k] !== undefined && args[k] !== '') d.cfg[k] = Number(args[k]);
+            setWindow(d.cfg, args);
             Lnow.cfg = d.cfg;
             if (d.s.status === 'running') d.resetTimer(now);
             return 'Configuração salva.';
@@ -680,13 +692,13 @@ export async function handle(db, body, ctx = {}) {
           case 'pause':
             if (d.s.status !== 'running') throw bad('O draft não está rodando.');
             d.s.status = 'paused';
-            d.s.pausedLeft = d.s.deadline ? Math.max(0, d.s.deadline - now) : null;
+            d.s.pausedLeft = d.s.deadline ? activeBetween(now, d.s.deadline, d.cfg) : null;
             d.s.deadline = null;
             return '⏸️ Draft pausado.';
           case 'resume':
             if (d.s.status !== 'paused') throw bad('O draft não está pausado.');
             d.s.status = 'running';
-            if (d.s.pausedLeft != null && d.cfg.timerMin) d.s.deadline = now + d.s.pausedLeft; else d.resetTimer(now);
+            if (d.s.pausedLeft != null && d.cfg.timerMin) d.s.deadline = addActive(now, d.s.pausedLeft, d.cfg); else d.resetTimer(now);
             delete d.s.pausedLeft;
             return '▶️ Draft retomado.';
           case 'skip':

@@ -30,6 +30,56 @@ function dexOf(name) {
   return null;
 }
 
+// Faixa de horário do timer (opcional). Com cfg.winFrom e cfg.winTo (horas, 0 a 24), o prazo de cada vez
+// só corre dentro dessa faixa, no fuso cfg.winTz (minutos em relação ao UTC; padrão -180, horário de Brasília).
+// Ex.: winFrom 8, winTo 24 e timer de 180 min: um pick às 23h deixa 1h hoje e 2h a partir das 8h (prazo 10h).
+// Sem faixa (campos vazios, ou início igual ao fim), o timer corre direto como antes.
+var DAY_MS = 86400000, HOUR_MS = 3600000;
+function timerWindow(cfg) {
+  if (!cfg || cfg.winFrom == null || cfg.winTo == null || cfg.winFrom === '' || cfg.winTo === '') return null;
+  var a = Number(cfg.winFrom), b = Number(cfg.winTo);
+  if (!(a >= 0 && a <= 24 && b >= 0 && b <= 24) || a % 24 === b % 24) return null;
+  var tz = cfg.winTz == null || cfg.winTz === '' ? -180 : Number(cfg.winTz);
+  return { from: (a % 24) * HOUR_MS, to: b === 0 ? DAY_MS : b * HOUR_MS, off: (isFinite(tz) ? tz : -180) * 60000 };
+}
+// Onde o instante t cai: dentro ou fora da faixa, e quantos ms até a próxima borda.
+function windowStep(t, w) {
+  var m = ((t + w.off) % DAY_MS + DAY_MS) % DAY_MS;
+  var inside = w.from < w.to ? m >= w.from && m < w.to : m >= w.from || m < w.to;
+  var next;
+  if (inside) next = w.from < w.to || m < w.to ? w.to : DAY_MS + w.to;
+  else next = m < w.from ? w.from : DAY_MS + w.from;
+  return { inside: inside, len: next - m };
+}
+// Instante em que se completam ms de tempo dentro da faixa, a partir de start.
+function addActive(start, ms, cfg) {
+  var w = timerWindow(cfg);
+  if (!w) return start + ms;
+  var t = start;
+  for (var i = 0; i < 2000; i++) {
+    var s = windowStep(t, w);
+    if (s.inside) { if (ms <= s.len) return t + ms; ms -= s.len; }
+    t += s.len;
+  }
+  return t;
+}
+// Tempo dentro da faixa entre a e b.
+function activeBetween(a, b, cfg) {
+  var w = timerWindow(cfg);
+  if (!w) return Math.max(0, b - a);
+  var t = a, sum = 0;
+  for (var i = 0; i < 2000 && t < b; i++) {
+    var s = windowStep(t, w), d = Math.min(s.len, b - t);
+    if (s.inside) sum += d;
+    t += d;
+  }
+  return sum;
+}
+function timerOpen(t, cfg) {
+  var w = timerWindow(cfg);
+  return !w || windowStep(t, w).inside;
+}
+
 function newState() {
   return { status: 'setup', order: [], picks: [], turn: 0, skipped: [], finished: [], deadline: null, reminded: false };
 }
@@ -212,7 +262,7 @@ Draft.prototype.undo = function (now) {
 };
 
 Draft.prototype.resetTimer = function (now) {
-  this.s.deadline = this.cfg.timerMin ? (now || Date.now()) + this.cfg.timerMin * 60000 : null;
+  this.s.deadline = this.cfg.timerMin ? addActive(now || Date.now(), this.cfg.timerMin * 60000, this.cfg) : null;
   this.s.reminded = false;
 };
 
@@ -293,4 +343,4 @@ Draft.prototype.importRosters = function (order, rosters, now) {
   return leftovers;
 };
 
-export { Draft, newState, normName, dexOf, setDexMap };
+export { Draft, newState, normName, dexOf, setDexMap, timerWindow, addActive, activeBetween, timerOpen };

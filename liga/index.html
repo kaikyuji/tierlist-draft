@@ -1169,13 +1169,67 @@ function render() {
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
 function go(t) { tab = t; try { if (SLUG) history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + (t !== 'draft' ? '&t=' + t : '')); } catch (e) {} render(); window.scrollTo(0, 0); var b = document.querySelector('#tabs button.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+// Mesmas contas do servidor (server/logic.js) para a faixa de horário do timer.
+// Faixa de horário do timer (opcional). Com cfg.winFrom e cfg.winTo (horas, 0 a 24), o prazo de cada vez
+// só corre dentro dessa faixa, no fuso cfg.winTz (minutos em relação ao UTC; padrão -180, horário de Brasília).
+// Ex.: winFrom 8, winTo 24 e timer de 180 min: um pick às 23h deixa 1h hoje e 2h a partir das 8h (prazo 10h).
+// Sem faixa (campos vazios, ou início igual ao fim), o timer corre direto como antes.
+var DAY_MS = 86400000, HOUR_MS = 3600000;
+function timerWindow(cfg) {
+  if (!cfg || cfg.winFrom == null || cfg.winTo == null || cfg.winFrom === '' || cfg.winTo === '') return null;
+  var a = Number(cfg.winFrom), b = Number(cfg.winTo);
+  if (!(a >= 0 && a <= 24 && b >= 0 && b <= 24) || a % 24 === b % 24) return null;
+  var tz = cfg.winTz == null || cfg.winTz === '' ? -180 : Number(cfg.winTz);
+  return { from: (a % 24) * HOUR_MS, to: b === 0 ? DAY_MS : b * HOUR_MS, off: (isFinite(tz) ? tz : -180) * 60000 };
+}
+// Onde o instante t cai: dentro ou fora da faixa, e quantos ms até a próxima borda.
+function windowStep(t, w) {
+  var m = ((t + w.off) % DAY_MS + DAY_MS) % DAY_MS;
+  var inside = w.from < w.to ? m >= w.from && m < w.to : m >= w.from || m < w.to;
+  var next;
+  if (inside) next = w.from < w.to || m < w.to ? w.to : DAY_MS + w.to;
+  else next = m < w.from ? w.from : DAY_MS + w.from;
+  return { inside: inside, len: next - m };
+}
+// Instante em que se completam ms de tempo dentro da faixa, a partir de start.
+function addActive(start, ms, cfg) {
+  var w = timerWindow(cfg);
+  if (!w) return start + ms;
+  var t = start;
+  for (var i = 0; i < 2000; i++) {
+    var s = windowStep(t, w);
+    if (s.inside) { if (ms <= s.len) return t + ms; ms -= s.len; }
+    t += s.len;
+  }
+  return t;
+}
+// Tempo dentro da faixa entre a e b.
+function activeBetween(a, b, cfg) {
+  var w = timerWindow(cfg);
+  if (!w) return Math.max(0, b - a);
+  var t = a, sum = 0;
+  for (var i = 0; i < 2000 && t < b; i++) {
+    var s = windowStep(t, w), d = Math.min(s.len, b - t);
+    if (s.inside) sum += d;
+    t += d;
+  }
+  return sum;
+}
+function timerOpen(t, cfg) {
+  var w = timerWindow(cfg);
+  return !w || windowStep(t, w).inside;
+}
 function countdown() {
   if (!V.deadline) return '';
-  var ms = V.deadline - V.now - (Date.now() - V._loaded);
+  var nowS = V.now + (Date.now() - V._loaded), ms = V.deadline - nowS;
   if (ms <= 0) return 'tempo esgotado, o site resolve em instantes';
-  var sec = Math.ceil(ms / 1000), m = Math.floor(sec / 60), hh = Math.floor(m / 60);
-  if (hh) return hh + 'h ' + (m % 60) + 'min restantes';
-  return m + ':' + ('0' + sec % 60).slice(-2) + ' restantes';
+  var win = timerWindow(V.cfg), left = win ? activeBetween(nowS, V.deadline, V.cfg) : ms;
+  var sec = Math.ceil(left / 1000), m = Math.floor(sec / 60), hh = Math.floor(m / 60);
+  var t = hh ? hh + 'h ' + (m % 60) + 'min restantes' : m + ':' + ('0' + sec % 60).slice(-2) + ' restantes';
+  if (!win) return t;
+  var hr = function (x) { return ('0' + Math.floor(x / HOUR_MS)).slice(-2) + 'h'; };
+  var due = new Date(V.deadline + win.off), dueTxt = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][due.getUTCDay()] + ' ' + ('0' + due.getUTCHours()).slice(-2) + ':' + ('0' + due.getUTCMinutes()).slice(-2);
+  return (timerOpen(nowS, V.cfg) ? '' : '⏸️ timer parado até as ' + hr(win.from) + ' · ') + t + ' · prazo ' + dueTxt;
 }
 // Atualiza o relógio a cada segundo sem redesenhar a página.
 function tickCd() { if (!V) return; var t = V.deadline && V.status === 'running' ? countdown() : ''; document.querySelectorAll('.cd').forEach(function (e) { e.textContent = t; }); }
@@ -1524,7 +1578,9 @@ function vHost() {
   out += '<div class="card"><div class="row"><b class="sp">Nome da liga</b></div><div class="row wrap" style="margin-top:8px"><span class="sp nm">' + h(V.name) + '</span><button class="g" onclick="renameLeague()">✏️ Renomear</button></div><p class="mut" style="margin:6px 0 0">O link e os convites continuam os mesmos.</p></div>';
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
     'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"> Timer (min, 0 = sem) <input id="ct" type="number" style="width:90px" value="' + V.cfg.timerMin + '">' +
-    '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value})">Salvar</button></div></div>';
+    ' Timer só corre das <input id="cw1" type="number" min="0" max="24" style="width:64px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" type="number" min="0" max="24" style="width:64px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '">h' +
+    '<button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button></div>' +
+    '<p class="mut" style="margin:6px 0 0">Faixa no horário de Brasília. Fora dela o timer fica parado e ninguém é pulado. Deixe vazio para o timer correr o dia todo.</p></div>';
   if (live && V.coaches.length) out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
   var vis = V.visitors || [];
