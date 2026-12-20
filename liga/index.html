@@ -1393,7 +1393,7 @@ var SEC_SHORT = { 'Registrar pick por um coach': 'Registrar pick', 'Nome da liga
 function secNav() {
   var cards = [], btns = [];
   if (tab === 'times') cards = document.querySelectorAll('#main .tgrid > .card');
-  else if (tab === 'host') cards = document.querySelectorAll('#main > .card');
+  else if (tab === 'host') cards = document.querySelectorAll('#main > .card, #main > .agrid > .card');
   else return;
   Array.prototype.forEach.call(cards, function (c, i) {
     var b = c.querySelector('b'); if (!b) return;
@@ -1403,7 +1403,7 @@ function secNav() {
     btns.push(jumpBtn(id, SEC_SHORT[t] || t, null, t));
   });
   var bar = jumpBar(btns); if (!bar) return;
-  var first = document.querySelector('#main [data-sec]'), host = tab === 'times' ? first.parentNode : first;
+  var first = document.querySelector('#main [data-sec]'), host = /\b(tgrid|agrid)\b/.test(first.parentNode.className) ? first.parentNode : first;
   host.insertAdjacentHTML('beforebegin', bar);
   fixTjTop();
 }
