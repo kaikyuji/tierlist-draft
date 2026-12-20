@@ -63,8 +63,8 @@
   .phead .ps { color:var(--muted); font-size:13px; margin-top:6px; }
   .tabbar { position:sticky; top:calc(68px + env(safe-area-inset-top)); z-index:4; background:var(--paper); padding:0 16px; }
   .tabbar:has(#tabs:empty) { display:none; }
-  #tabs { max-width:960px; margin:14px auto 0; display:flex; gap:0; overflow-x:auto; border-bottom:1.5px solid var(--ink); scrollbar-width:none; }
-  body.wide #tabs { max-width:1240px; }
+  #tabs { max-width:928px; margin:14px auto 0; display:flex; gap:0; overflow-x:auto; border-bottom:1.5px solid var(--ink); scrollbar-width:none; }
+  body.wide #tabs { max-width:1208px; }
   #tabs:empty { display:none; } #tabs::-webkit-scrollbar { display:none; }
   #tabs button { flex:0 0 auto; font:700 12px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; padding:12px 14px 11px; background:none; color:var(--muted); border:0; border-bottom:3px solid transparent; margin-bottom:-1.5px; cursor:pointer; transition:color .12s, border-color .12s; }
   #tabs button:hover { color:var(--ink); border-bottom-color:var(--rule); }
