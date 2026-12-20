@@ -155,6 +155,7 @@
   @media (max-width:640px) { .bhead > .sp { flex:1 1 100%; } }
   @media (max-width:640px) { .tier .chips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; } .mchip { width:auto; } .mchip span:last-child { max-width:100%; } }
   @media (max-width:640px) { .qrow { gap:6px; } .qrow button.g { min-width:34px; min-height:36px; padding:6px 4px; } .qrow .nm { font-size:14px; line-height:1.15; } }
+  @media (max-width:640px) { .nfields { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .nfields input, .nfields select { width:100% !important; } }
   .qstat { min-height:48px; align-content:flex-start; }
   .tedit { font-size:14px; padding:4px 7px; margin-left:8px; vertical-align:middle; }
   .avscroll { max-height:360px; overflow-y:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
@@ -630,7 +631,7 @@ function newLeague(fid) {
       '<label class="f">Nome da liga</label><input id="nName" style="width:100%" placeholder="Ex.: Liga dos Amigos S1">' +
       '<label class="f">Formato (o board da liga)</label><div class="row wrap"><select id="nFmt" class="sp">' + (opts || '<option value="">Nenhum formato ainda</option>') + '</select><button class="g" onclick="var v=$(\'nFmt\').value;if(v)openFormat(v)">Ver</button><button class="g" onclick="openFormat(\'new\')">+ Criar formato</button></div>' +
       '<p class="mut">A liga leva uma cópia do board. Dá para ajustar depois no Admin sem mexer no formato.</p>' +
-      '<div class="row wrap"><div><label class="f">Teto de pontos</label><input id="nCap" type="number" value="110" style="width:100px"></div>' +
+      '<div class="row wrap nfields"><div><label class="f">Teto de pontos</label><input id="nCap" type="number" value="110" style="width:100px"></div>' +
       '<div><label class="f">Mín. de Pokémon</label><input id="nMin" type="number" value="8" style="width:90px"></div>' +
       '<div><label class="f">Máx. de Pokémon</label><input id="nMax" type="number" value="12" style="width:90px"></div>' +
       '<div><label class="f">Tempo por pick</label><select id="nTimer"><option value="0">Sem limite</option><option value="60">1 hora</option><option value="180">3 horas</option><option value="360">6 horas</option><option value="720">12 horas</option><option value="1440">24 horas</option></select></div></div>' +
