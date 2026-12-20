@@ -792,6 +792,7 @@ function render() {
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
   $('main').innerHTML = fn();
+  if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'); if (nw && sc) sc.scrollLeft = Math.max(0, nw.offsetLeft - sc.clientWidth / 2 + nw.offsetWidth / 2); }
   if (tab === 'board' && $('q')) $('q').value = search;
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
