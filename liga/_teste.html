@@ -28,17 +28,17 @@ async function builder() {
   await open('?f=new&cb=' + Date.now(), S1, U1);
   await until(function () { return D().querySelectorAll('.mchip').length > 100; });
   var c = function (i) { return D().querySelectorAll('#bList .mchip')[i]; }, di = function (el) { var k = el.getAttribute('data-i'); return function () { return D().querySelector('[data-i="' + k + '"]'); }; };
-  var a = c(120); center(a); await wait(300);
+  var a = c(60); center(a); await wait(300);
   await tap('selecionar 1 Pokémon', a, di(a));
-  await tap('selecionar outro', c(125), di(c(125)));
-  await tap('desmarcar', c(125), di(c(125)));
-  await tap('Limpar seleção (barra)', D().querySelector('.bar button:last-child'), di(c(130)));
+  await tap('selecionar outro', c(65), di(c(65)));
+  await tap('desmarcar', c(65), di(c(65)));
+  await tap('Limpar seleção (barra)', D().querySelector('.bar button:last-child'), di(c(70)));
   var rb = D().getElementById('rgBtn'); center(rb); await wait(200); await tap('botão Selecionar faixa', rb, function () { return D().getElementById('rgBtn'); });
-  var b = c(140); center(b); await wait(200);
+  var b = c(80); center(b); await wait(200);
   await tap('faixa: primeiro', b, di(b));
-  await tap('faixa: último', c(152), di(c(152)));
+  await tap('faixa: último', c(92), di(c(92)));
   log('   selecionados: ' + Object.keys(W().B.sel).length);
-  var ref = c(200), k = ref.getAttribute('data-i');
+  var ref = c(110), k = ref.getAttribute('data-i');
   var sel = D().getElementById('barPts'); sel.value = sel.options[1].value;
   await tap('Definir preço (redesenha)', D().querySelector('.bar button.b'), function () { return D().querySelector('[data-i="' + k + '"]'); });
 }
