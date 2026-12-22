@@ -1253,6 +1253,43 @@ function timerOpen(t, cfg) {
   var w = timerWindow(cfg);
   return !w || windowStep(t, w).inside;
 }
+// Prazo por extenso: no horário de Brasília quando há faixa; sem faixa, no horário do aparelho.
+function dueText(t, win) {
+  var two = function (n) { return ('0' + n).slice(-2); };
+  var off = win ? win.off : -new Date(t).getTimezoneOffset() * 60000, d = new Date(t + off);
+  return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + ' às ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+}
+function minText(m) {
+  var hh = Math.floor(m / 60), mm = m % 60;
+  return hh ? hh + 'h' + (mm ? ('0' + mm).slice(-2) : '') : mm + ' min';
+}
+// Admin: o que acontece com o prazo de quem está na vez se a configuração for salva agora (mesma regra do servidor).
+function timerPreview() {
+  var min = Number($('ct').value === '' ? V.cfg.timerMin : $('ct').value);
+  var cfg = { winFrom: $('cw1').value || 0, winTo: $('cw2').value || 0, winTz: V.cfg.winTz };
+  if (!(min >= 0) || !V.current) return '';
+  if (V.status === 'paused') {
+    if (!min) return 'Se salvar agora: ao retomar, ' + V.current + ' fica sem prazo.';
+    if (!V.cfg.timerMin) return 'Se salvar agora: ao retomar, ' + V.current + ' começa com ' + minText(min) + '.';
+    return 'Se salvar agora: o draft está pausado, então ' + V.current + ' continua com o tempo que faltava. O timer de ' + minText(min) + ' vale a partir da próxima vez.';
+  }
+  if (V.status !== 'running') return '';
+  if (!min) return 'Se salvar agora: ' + V.current + ' fica sem prazo.';
+  var win = timerWindow(cfg), nowS = V.now + (Date.now() - V._loaded);
+  return 'Se salvar agora: o prazo de ' + V.current + ' recomeça com ' + minText(min) + ' e vai até ' + dueText(addActive(nowS, min * 60000, cfg), win) + '.' +
+    (V.deadline ? ' O prazo atual é ' + dueText(V.deadline, timerWindow(V.cfg)) + '.' : '');
+}
+function timerHelp() {
+  var li = function (b, t) { return '<li style="margin:6px 0"><b>' + b + '</b> ' + t + '</li>'; };
+  return '<details style="margin-top:10px"><summary>Como funciona o timer</summary><ul style="margin:6px 0 0;padding-left:18px">' +
+    li('Cada vez tem o tempo cheio.', 'O timer começa quando a vez chega no coach. 0 = sem timer.') +
+    li('Faixa de horário (Brasília).', 'Fora dela o timer fica parado e ninguém é pulado. Ex.: das 8 às 24h com 4h de timer, uma vez que começa às 23h vai até as 11h. Vazia = corre o dia todo.') +
+    li('Acabou o tempo:', 'a vez passa para o próximo e o coach fica com um pick atrasado daquela rodada. Cada vez perdida soma mais um.') +
+    li('Compensar o atrasado:', 'o coach picka a qualquer momento com o draft rolando, sem esperar a vez e sem mexer no timer de ninguém. Se deixar Pokémon na fila da rodada perdida, o site compensa sozinho. Nas rodadas seguintes ele joga normal. Quando o draft termina, não dá mais para compensar.') +
+    li('Salvar a configuração recomeça o prazo', 'de quem está na vez, mesmo se você só mudou o teto, o mínimo ou o máximo.') +
+    li('Pausar guarda o tempo que falta.', 'Para mudar o timer sem recomeçar o prazo atual: pause, salve e retome. O novo tempo vale a partir da próxima vez.') +
+    '</ul></details>';
+}
 // Relógio da vez: tempo restante (H:MM:SS, só o tempo dentro da faixa, se houver) e o prazo por extenso.
 function cdInfo() {
   if (!V || !V.deadline || V.status !== 'running') return null;
@@ -1261,9 +1298,7 @@ function cdInfo() {
   var win = timerWindow(V.cfg), left = win ? activeBetween(nowS, V.deadline, V.cfg) : V.deadline - nowS;
   var sec = Math.ceil(left / 1000), two = function (n) { return ('0' + n).slice(-2); };
   var clock = Math.floor(sec / 3600) + ':' + two(Math.floor(sec / 60) % 60) + ':' + two(sec % 60);
-  // Prazo no horário de Brasília quando há faixa; sem faixa, no horário do aparelho.
-  var off = win ? win.off : -new Date(V.deadline).getTimezoneOffset() * 60000, d = new Date(V.deadline + off);
-  var due = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + ' às ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+  var due = dueText(V.deadline, win);
   var stop = win && !timerOpen(nowS, V.cfg) ? 'timer parado até as ' + two(Math.floor(win.from / HOUR_MS)) + 'h' : '';
   return { clock: clock, due: due, stop: stop, win: win };
 }
@@ -1279,6 +1314,7 @@ function cdBox() {
 // Atualiza o relógio a cada segundo sem redesenhar a página.
 function tickCd() {
   if (!V) return;
+  if ($('ctPrev') && $('ct')) $('ctPrev').textContent = timerPreview();
   var c = cdInfo(), t = c ? countdown() : '';
   document.querySelectorAll('.cd').forEach(function (e) { e.textContent = t; });
   document.querySelectorAll('.cdbox').forEach(function (e) {
@@ -1734,8 +1770,8 @@ function vHost() {
   out += '<div class="card"><div class="row"><b class="sp">Nome da liga</b></div><div class="row wrap" style="margin-top:8px"><span class="sp nm">' + h(V.name) + '</span><button class="g" onclick="renameLeague()">✏️ Renomear</button></div><p class="mut" style="margin:6px 0 0">O link e os convites continuam os mesmos.</p></div>';
   out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
     'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"></div>' +
-    '<div class="row" style="margin-top:8px;white-space:nowrap">Timer <input id="ct" type="number" min="0" style="width:76px" value="' + V.cfg.timerMin + '"> min, das <input id="cw1" type="number" min="0" max="24" style="width:56px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" type="number" min="0" max="24" style="width:56px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '"> h</div>' +
-    '<p class="mut" style="margin:6px 0 0">Timer 0 = sem timer. Horário de Brasília: fora da faixa o timer fica parado e ninguém é pulado. Deixe a faixa vazia para o timer correr o dia todo.</p>' +
+    '<div class="row wrap" style="margin-top:8px">Timer <input id="ct" type="number" min="0" style="width:76px" oninput="tickCd()" value="' + V.cfg.timerMin + '"> min, das <input id="cw1" oninput="tickCd()" type="number" min="0" max="24" style="width:56px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" oninput="tickCd()" type="number" min="0" max="24" style="width:56px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '"> h</div>' +
+    '<p id="ctPrev" style="margin:8px 0 0"></p>' + timerHelp() +
     '<div class="row" style="margin-top:10px"><button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button></div></div>';
   if (live && V.coaches.length) out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
