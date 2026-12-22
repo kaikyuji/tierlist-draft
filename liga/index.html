@@ -336,6 +336,21 @@
   .upl .mut { padding:9px 10px; font-size:12px; }
   .assign { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0 12px 6px; border-bottom:1px solid var(--row); }
   /* aba Draft em duas colunas em telas largas */
+  /* Cobertura de tipos (aba Draft) */
+  .covw { overflow-x:auto; margin:10px -4px 0; }
+  table.cov { border-collapse:collapse; font:700 13px/1 var(--mono); min-width:100%; }
+  table.cov th, table.cov td { border:1px solid var(--line); padding:0 4px; text-align:center; height:34px; min-width:34px; }
+  table.cov th.ty { display:table-cell; margin:0; padding:6px 4px; font-size:11px; letter-spacing:.02em; }
+  table.cov td.nm, table.cov th.nm { position:sticky; left:0; z-index:1; background:var(--card); text-align:left; padding:2px 8px 2px 2px; white-space:nowrap; min-width:160px; font-size:13px; }
+  table.cov td.nm .spr { flex-basis:26px; width:26px; height:26px; vertical-align:middle; margin-right:6px; } table.cov td.nm .spr img { width:24px; height:24px; }
+  table.cov tbody td:not(.nm):not(.rm) { font:700 17px/1 var(--tx); }
+  table.cov tr.sim td.nm { font-style:italic; color:var(--muted); } table.cov tr.sim td { border-style:dashed; }
+  table.cov .x4 { background:#c62828; color:#fff; } table.cov .x2 { background:#ef9a8a; color:#3b0d06; }
+  table.cov .h2 { background:#a5d6a7; color:#0d2b0f; } table.cov .h4 { background:#43a047; color:#fff; } table.cov .x0 { background:#5c6bc0; color:#fff; }
+  table.cov .se { background:#a5d6a7; color:#0d2b0f; } table.cov .se4 { background:#43a047; color:#fff; }
+  table.cov tfoot td { background:var(--sunk); height:30px; } table.cov tfoot td.nm { background:var(--sunk); font-weight:700; }
+  table.cov td.bad, table.cov th.bad { box-shadow:inset 0 0 0 2px var(--accent); } table.cov tfoot td.bad { background:var(--red-bg); color:var(--accent); }
+  table.cov td.rm { min-width:24px; } table.cov td.rm button { padding:0 6px; border:0; background:none; color:var(--muted); cursor:pointer; }
   @media (min-width:1000px) { .dgrid { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:14px; align-items:start; } }
   @media (max-width:640px) { .bgrid { grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; } .roster { grid-template-columns:repeat(4, 1fr); } }
   /* montador de board */
@@ -1367,7 +1382,103 @@ function vDraft() {
   var last = V.picks.slice(-8).reverse();
   if (last.length) out += '<div class="card"><b>Últimos picks</b>' + last.map(pickLine).join('') + '</div>';
   out += '<div class="card"><button class="g" onclick="copySummary()">📋 Copiar resumo para o WhatsApp</button> <button class="g" onclick="refresh()">🔄 Atualizar</button>' + (V.me || V.isHost ? '' : '') + '</div>';
-  return '<div class="dgrid"><div>' + out + '</div></div>';
+  return '<div class="dgrid"><div>' + out + '</div></div>' + covCard();
+}
+// =============== cobertura de tipos ===============
+// Tabela de fraquezas/resistências (defesa) e de golpes super efetivos com STAB (ataque) de um time,
+// com Pokémon "simulados" para testar picks. Conta só os tipos: habilidades (Levitate etc.) não entram.
+var TCH = {
+  Normal: { Rock: .5, Ghost: 0, Steel: .5 },
+  Fire: { Fire: .5, Water: .5, Grass: 2, Ice: 2, Bug: 2, Rock: .5, Dragon: .5, Steel: 2 },
+  Water: { Fire: 2, Water: .5, Grass: .5, Ground: 2, Rock: 2, Dragon: .5 },
+  Electric: { Water: 2, Electric: .5, Grass: .5, Ground: 0, Flying: 2, Dragon: .5 },
+  Grass: { Fire: .5, Water: 2, Grass: .5, Poison: .5, Ground: 2, Flying: .5, Bug: .5, Rock: 2, Dragon: .5, Steel: .5 },
+  Ice: { Fire: .5, Water: .5, Grass: 2, Ice: .5, Ground: 2, Flying: 2, Dragon: 2, Steel: .5 },
+  Fighting: { Normal: 2, Ice: 2, Poison: .5, Flying: .5, Psychic: .5, Bug: .5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: .5 },
+  Poison: { Grass: 2, Poison: .5, Ground: .5, Rock: .5, Ghost: .5, Steel: 0, Fairy: 2 },
+  Ground: { Fire: 2, Electric: 2, Grass: .5, Poison: 2, Flying: 0, Bug: .5, Rock: 2, Steel: 2 },
+  Flying: { Electric: .5, Grass: 2, Fighting: 2, Bug: 2, Rock: .5, Steel: .5 },
+  Psychic: { Fighting: 2, Poison: 2, Psychic: .5, Dark: 0, Steel: .5 },
+  Bug: { Fire: .5, Grass: 2, Fighting: .5, Poison: .5, Flying: .5, Psychic: 2, Ghost: .5, Dark: 2, Steel: .5, Fairy: .5 },
+  Rock: { Fire: 2, Ice: 2, Fighting: .5, Ground: .5, Flying: 2, Bug: 2, Steel: .5 },
+  Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: .5 },
+  Dragon: { Dragon: 2, Steel: .5, Fairy: 0 },
+  Dark: { Fighting: .5, Psychic: 2, Ghost: 2, Dark: .5, Fairy: .5 },
+  Steel: { Fire: .5, Water: .5, Electric: .5, Ice: 2, Rock: 2, Steel: .5, Fairy: 2 },
+  Fairy: { Fire: .5, Fighting: 2, Poison: .5, Dragon: 2, Dark: 2, Steel: .5 }
+};
+var COV = { mode: 'def', sim: [] }, TYIX = null;
+function effOf(atk, types) { var m = 1, row = TCH[atk] || {}; types.forEach(function (t) { m *= row[t] == null ? 1 : row[t]; }); return m; }
+function monTypes(name) {
+  if (!DEX) return null;
+  if (!TYIX) {
+    TYIX = {};
+    DEX.forEach(function (d) { var t = d[2].split('/'); TYIX[norm(d[0])] = t; if (d[5]) d[5].forEach(function (a) { if (!TYIX[canon(a)]) TYIX[canon(a)] = t; }); });
+  }
+  var k = canon(name);
+  if (TYIX[k]) return TYIX[k];
+  // nome com sufixo que o dex não tem (ex.: "Urshifu-Single-Strike"): tenta a base
+  var parts = String(name).split(/[\s-]+/);
+  for (var i = parts.length - 1; i >= 1; i--) { var b = TYIX[norm(parts.slice(0, i).join(''))]; if (b) return b; }
+  return null;
+}
+function covSim(name) {
+  var m = findMon(name);
+  if (!m) { toast('Pokémon não encontrado no board.'); return; }
+  if (COV.sim.indexOf(m.name) < 0) COV.sim.push(m.name);
+  render();
+}
+function covCard() {
+  // Só o time de quem está logado: ninguém vê a tabela do outro por aqui.
+  if (!V.me) return '';
+  if (!DEX) { loadDexList().then(function () { if (tab === 'draft') render(); }); return '<div class="card mut">Carregando tipos…</div>'; }
+  var coach = V.me.coach;
+  var rows = V.picks.filter(function (p) { return p.coach === coach; }).map(function (p) { return { name: p.mon, sim: false }; })
+    .concat(COV.sim.map(function (n) { return { name: n, sim: true }; }));
+  rows.forEach(function (r) { r.types = monTypes(r.name) || []; r.m = findMon(r.name); });
+  var def = COV.mode === 'def';
+  var out = '<div class="card"><div class="row wrap"><b class="sp">Cobertura de tipos do seu time</b>' +
+    '<div class="seg"><button class="' + (def ? 'on' : '') + '" onclick="COV.mode=\'def\';render()">Defesa</button><button class="' + (def ? '' : 'on') + '" onclick="COV.mode=\'atk\';render()">Ataque</button></div></div>' +
+    '<p class="mut" style="margin:6px 0 0">' + (def ? 'Quanto cada Pokémon leva de cada tipo de golpe. Coluna marcada: 3 ou mais fracos, ou mais fracos do que resistências.' : 'Tipos que cada Pokémon acerta super efetivo com STAB. Coluna marcada: ninguém do time acerta esse tipo super efetivo.') + ' Conta só os tipos, sem habilidades (Levitate, Water Absorb…).</p>';
+  if (!rows.length) return out + '<p class="mut">Nenhum Pokémon ainda. Use o campo abaixo para simular.</p>' + covSimInput() + '</div>';
+  var cols = TYPES.map(function (t) {
+    var w = 0, r = 0, se = 0;
+    rows.forEach(function (x) {
+      if (def) { var e = effOf(t, x.types); if (e > 1) w++; else if (e < 1) r++; }
+      else { var best = 0; x.types.forEach(function (a) { best = Math.max(best, effOf(a, [t])); }); if (best >= 2) se++; }
+    });
+    return { t: t, w: w, r: r, se: se, bad: def ? (w >= 3 || w > r) : se === 0 };
+  });
+  out += '<div class="covw"><table class="cov"><thead><tr><th class="nm"></th>' + cols.map(function (c) { return '<th class="ty t-' + c.t + (c.bad ? ' bad' : '') + '">' + h(c.t) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
+  rows.forEach(function (x, i) {
+    out += '<tr' + (x.sim ? ' class="sim"' : '') + '><td class="nm">' + img(x.m) + h(x.name) + (x.sim ? ' (simulado)' : '') + '</td>';
+    cols.forEach(function (c) {
+      if (def) {
+        var e = effOf(c.t, x.types), cl = e >= 4 ? 'x4' : e >= 2 ? 'x2' : e === 0 ? 'x0' : e <= .25 ? 'h4' : e < 1 ? 'h2' : '';
+        out += '<td class="' + cl + (c.bad ? ' bad' : '') + '">' + (e === 1 ? '' : e === 0 ? '0' : e === .5 ? '½' : e === .25 ? '¼' : e + '×') + '</td>';
+      } else {
+        var best = 0; x.types.forEach(function (a) { best = Math.max(best, effOf(a, [c.t])); });
+        out += '<td class="' + (best >= 2 ? 'se' : '') + (c.bad ? ' bad' : '') + '">' + (best >= 2 ? '●' : '') + '</td>';
+      }
+    });
+    out += '<td class="rm">' + (x.sim ? '<button title="Tirar da simulação" onclick="COV.sim.splice(' + (i - rows.filter(function (y) { return !y.sim; }).length) + ',1);render()">✕</button>' : '') + '</td></tr>';
+  });
+  out += '</tbody><tfoot>';
+  if (def) {
+    out += '<tr><td class="nm">Fracos</td>' + cols.map(function (c) { return '<td class="' + (c.bad ? 'bad' : '') + '">' + (c.w || '') + '</td>'; }).join('') + '<td></td></tr>';
+    out += '<tr><td class="nm">Resistem</td>' + cols.map(function (c) { return '<td>' + (c.r || '') + '</td>'; }).join('') + '<td></td></tr>';
+  } else {
+    out += '<tr><td class="nm">Acertam SE</td>' + cols.map(function (c) { return '<td class="' + (c.bad ? 'bad' : '') + '">' + c.se + '</td>'; }).join('') + '<td></td></tr>';
+  }
+  out += '</tfoot></table></div>';
+  var bad = cols.filter(function (c) { return c.bad; }).map(function (c) { return c.t; });
+  out += '<p class="mut" style="margin:8px 0 0">' + (bad.length ? (def ? 'Atenção na defesa: ' : 'Sem super efetivo contra: ') + h(bad.join(', ')) + '.' : (def ? 'Nenhuma fraqueza acumulada.' : 'O time acerta todos os tipos super efetivo.')) + '</p>';
+  return out + covSimInput() + '</div>';
+}
+function covSimInput() {
+  return '<div class="row" style="margin-top:10px"><input id="covq" class="sp" list="covdl" autocomplete="off" placeholder="Simular um Pokémon na tabela (ex.: Quagsire)" onkeydown="if(event.key===\'Enter\')covSim(this.value)" onchange="covSim(this.value)">' +
+    (COV.sim.length ? '<button class="g" onclick="COV.sim=[];render()">Limpar simulação</button>' : '') + '</div>' +
+    '<datalist id="covdl">' + BOARD.filter(function (m) { return !m.banned; }).map(function (m) { return '<option value="' + h(m.name) + '">'; }).join('') + '</datalist>';
 }
 function cmdMatches(txt) {
   var k = norm(String(txt || '').replace(/^!?\s*(pick|fila)\s+/i, ''));
