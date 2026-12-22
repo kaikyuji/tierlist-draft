@@ -294,7 +294,10 @@
   .tmh { display:flex; align-items:center; gap:8px; } .tmh .nm { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tmh .sp { min-width:0; }
   button.tmb { width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; min-height:32px; }
-  .tsel { display:block; width:100%; max-width:420px; margin-top:10px; } @media (max-width:640px) { .tsel { max-width:none; } }
+  .tpg { display:grid; grid-template-columns:repeat(auto-fill, minmax(50px, 1fr)); gap:6px 4px; margin-top:10px; } @media (min-width:641px) { .tpg { grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); } }
+  .tp { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:5px 1px; background:none; border:1.5px solid transparent; color:inherit; font:11px/1.2 var(--tx); } .tp > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tp:hover { border-color:var(--rule); } .tp.on { background:var(--sunk); border-color:var(--ink); }
+  .tpa { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
   .cfgf { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; margin-top:12px; } .cfgf label.f { margin:0; white-space:nowrap; } .cfgf input { display:block; width:100%; margin-top:6px; font:400 16px/1.3 var(--tx); letter-spacing:0; }
   .cfgs { margin-top:12px; } @media (max-width:640px) { .cfgs { width:100%; } .agrid .row.wrap > select, .agrid .row.wrap > .upk { flex:1 1 100%; max-width:none; } .tmgrid { gap:6px; } .tm { padding:6px 10px; } }
   .tma, .tmp { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .tmp .upk { flex:1 1 150px; min-width:0; }
@@ -1134,7 +1137,7 @@ function renameTeam(name) {
   });
 }
 var ACC = {};
-function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
+function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft' || (tab === 'host' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)))) render(); }, function () {}); }
 // Índices do board refeitos só quando V ou BOARD mudam: o board tem mais de mil Pokémon e reason() roda
 // para cada um a cada desenho, então buscas lineares aqui deixavam a aba Board lenta.
 var BIX = null;
@@ -1798,7 +1801,7 @@ function vHost() {
   var L = V.links || {};
   var vis = V.visitors || [];
   var vac = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
-  // Só aparecem os times sem usuário. Os já ligados ficam num seletor: escolhe um e as ações dele aparecem.
+  // Só aparecem os times sem usuário. Os já ligados ficam numa grade de fotos: toca num e as ações dele aparecem embaixo.
   var full = !vac.length, linked = V.coaches.filter(function (c) { return vac.indexOf(c) < 0; }), teams = '';
   if (!linked.some(function (c) { return c.name === TSEL; })) TSEL = '';
   if (V.coaches.length) {
@@ -1809,13 +1812,16 @@ function vHost() {
       return '<div class="tm vac"><div class="tmh">' + avatarHtml(ac && ac.avatar, c.name, 'sm') + '<span class="sp nm">' + h(c.name) + '</span><button class="g ic" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button></div><div class="tmp">' + pick(c, 'buscar usuário…') + '</div></div>';
     }).join('') + '</div>';
     if (linked.length) {
-      teams += '<select id="tsel" class="tsel" aria-label="Time para renomear ou trocar o usuário" onchange="TSEL=this.value;ASSIGN=null;render()"><option value="">' + (full ? 'Escolha um time para editar…' : 'Editar um time que já tem usuário…') + '</option>' +
-        linked.map(function (c) { return '<option value="' + h(c.name) + '"' + (c.name === TSEL ? ' selected' : '') + '>' + h(c.name) + ' (@' + h(L[c.name].user) + ')</option>'; }).join('') + '</select>';
+      teams += '<p class="mut" style="margin:10px 0 0">' + (full ? 'Toque num time para editar.' : 'Já têm usuário (toque para editar):') + '</p><div class="tpg">' + linked.map(function (c) {
+        var ac = ACC[c.name], on = c.name === TSEL, q = js(c.name);
+        return '<button class="tp' + (on ? ' on' : '') + '" aria-expanded="' + on + '" title="' + h(c.name + ' (@' + L[c.name].user + ')') + '" onclick="TSEL=TSEL===\'' + q + '\'?\'\':\'' + q + '\';ASSIGN=null;render()">' + avatarHtml(ac && ac.avatar, L[c.name].user, 'md') + '<span>' + h(c.name) + '</span></button>';
+      }).join('') + '</div>';
       var c = linked.filter(function (x) { return x.name === TSEL; })[0];
       if (c) {
         var n = js(c.name), us = L[c.name].user;
+        teams += '<div class="tpa"><b class="nm">' + h(c.name) + '</b> <span class="mut">@' + h(us) + '</span></div>';
         teams += ASSIGN === c.name ? '<div class="tmp" style="margin-top:8px">' + pick(c, 'novo usuário…') + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>'
-          : '<div class="tma" style="margin-top:8px"><button class="g" onclick="ASSIGN=\'' + n + '\';render();var i=$(\'as' + V.coaches.indexOf(c) + '\');if(i)i.focus()">Trocar usuário</button><button class="g" onclick="renameTeam(\'' + n + '\')">Renomear</button><button class="g" onclick="ask({title:\'Tirar @' + js(us) + ' do time?\',msg:\'Os picks continuam no time ' + n + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + n + '\'})})">Tirar usuário</button></div>' +
+          : '<div class="tma" style="margin-top:8px"><button class="g" onclick="ASSIGN=\'' + n + '\';render();var i=$(\'as' + V.coaches.indexOf(c) + '\');if(i)i.focus()">Trocar usuário</button><button class="g" onclick="renameTeam(\'' + n + '\')">Renomear</button><button class="g" onclick="ask({title:\'Tirar @' + js(us) + ' do time?\',msg:\'Os picks continuam no time ' + n + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + n + '\'})})">Tirar</button></div>' +
             '<p class="mut" style="margin:8px 0 0">Os picks e a fila ficam no time, mesmo trocando o usuário.</p>';
       }
     }
