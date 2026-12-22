@@ -294,7 +294,7 @@
   .tmh { display:flex; align-items:center; gap:8px; } .tmh .nm { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tmh .sp { min-width:0; }
   button.tmb { width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; min-height:32px; }
-  .tmu { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:50%; font-size:13px; }
+  .tsel { display:block; width:100%; max-width:420px; margin-top:10px; } @media (max-width:640px) { .tsel { max-width:none; } }
   .cfgf { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; margin-top:12px; } .cfgf label.f { margin:0; white-space:nowrap; } .cfgf input { display:block; width:100%; margin-top:6px; font:400 16px/1.3 var(--tx); letter-spacing:0; }
   .cfgs { margin-top:12px; } @media (max-width:640px) { .cfgs { width:100%; } .agrid .row.wrap > select, .agrid .row.wrap > .upk { flex:1 1 100%; max-width:none; } .tmgrid { gap:6px; } .tm { padding:6px 10px; } }
   .tma, .tmp { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .tmp .upk { flex:1 1 150px; min-width:0; }
@@ -1743,7 +1743,7 @@ function movePick(n) {
     function (r) { host('movePick', { n: n, coach: r.sel }); });
 }
 function removePick(n) { var p = pickByN(n); ask({ title: 'Remover o pick ' + pickTag(p) + (p ? ' (' + p.mon + ')' : '') + '?', msg: 'O coach ganha um pick atrasado para repor.', ok: 'Remover', danger: true }, function () { host('removePick', { n: n }); }); }
-var HVIEW = 'grade', HSEL = null, ASSIGN = null, TFILT = 'vac', TOPEN = false, TSEL = null;
+var HVIEW = 'grade', HSEL = null, ASSIGN = null, TSEL = '';
 function vHist() {
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
     '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
@@ -1798,25 +1798,28 @@ function vHost() {
   var L = V.links || {};
   var vis = V.visitors || [];
   var vac = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
-  // Com time sem usuário, o card fica no topo mostrando só o que falta. Com todos ligados, vira uma linha recolhida no fim.
-  var full = !vac.length, filt2 = full ? 'all' : TFILT;
-  var list = filt2 === 'vac' ? vac : V.coaches;
-  var teams = '';
+  // Só aparecem os times sem usuário. Os já ligados ficam num seletor: escolhe um e as ações dele aparecem.
+  var full = !vac.length, linked = V.coaches.filter(function (c) { return vac.indexOf(c) < 0; }), teams = '';
+  if (!linked.some(function (c) { return c.name === TSEL; })) TSEL = '';
   if (V.coaches.length) {
-    var show = !full || TOPEN;
-    teams = '<div class="card' + (full ? '' : ' now') + '"><div class="row wrap"><b class="sp">Times</b>' +
-      (full ? '<span class="mut">' + V.coaches.length + (V.coaches.length === 1 ? ' time, com usuário' : ' times, todos com usuário') + '</span><button class="g" aria-expanded="' + TOPEN + '" onclick="TOPEN=!TOPEN;TSEL=ASSIGN=null;render()">' + (TOPEN ? 'Fechar' : 'Gerenciar') + '</button>'
-        : '<div class="seg"><button class="' + (filt2 === 'vac' ? 'on' : '') + '" onclick="TFILT=\'vac\';render()">Sem usuário (' + vac.length + ')</button><button class="' + (filt2 === 'all' ? 'on' : '') + '" onclick="TFILT=\'all\';render()">Todos (' + V.coaches.length + ')</button></div>') + '</div>' +
-      (show ? '<p class="mut">' + (full ? 'Toque num time para renomear ou trocar o usuário. ' : 'Coloque uma conta em cada time: digite parte do nome e escolha na lista. ') + 'Os picks e a fila ficam sempre no time.</p><div class="tmgrid">' +
-      list.map(function (c) {
-        var ci = V.coaches.indexOf(c), l = L[c.name] || {}, ac = ACC[c.name], swap = ASSIGN === c.name, sel = TSEL === c.name, n = js(c.name);
-        var head = avatarHtml(ac && ac.avatar, l.user || c.name, 'sm') + '<span class="sp nm">' + h(c.name) + '</span>' + (l.user ? '<span class="mut tmu">@' + h(l.user) + '</span>' : '');
-        var ren = '<button class="g" onclick="renameTeam(\'' + n + '\')">Renomear</button>';
-        if (!l.user) return '<div class="tm vac"><div class="tmh">' + head + '<button class="g ic" title="Renomear o time" onclick="renameTeam(\'' + n + '\')">✏️</button></div><div class="tmp">' + userPicker('as' + ci, 'buscar usuário…', function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis) + '</div></div>';
-        return '<div class="tm"><button class="tmh tmb" aria-expanded="' + sel + '" onclick="TSEL=TSEL===\'' + n + '\'?null:\'' + n + '\';ASSIGN=null;render()">' + head + '<span class="mut">' + (sel ? '▴' : '▾') + '</span></button>' +
-          (!sel ? '' : swap ? '<div class="tmp">' + userPicker('as' + ci, 'novo usuário…', function (u) { ASSIGN = TSEL = null; host('link', { coach: c.name, username: u }); }, vis) + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>'
-            : '<div class="tma"><button class="g" onclick="ASSIGN=\'' + n + '\';render();var i=$(\'as' + ci + '\');if(i)i.focus()">Trocar usuário</button>' + ren + '<button class="g" onclick="ask({title:\'Tirar @' + js(l.user) + ' do time?\',msg:\'Os picks continuam no time ' + n + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + n + '\'})})">Tirar usuário</button></div>') + '</div>';
-      }).join('') + '</div>' : '') + '</div>';
+    var pick = function (c, ph) { return userPicker('as' + V.coaches.indexOf(c), ph, function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis); };
+    teams = '<div class="card' + (full ? '' : ' now') + '"><b>Times</b> <span class="mut">' + (full ? V.coaches.length + ' com usuário' : vac.length + ' de ' + V.coaches.length + ' sem usuário') + '</span>';
+    if (vac.length) teams += '<p class="mut">Coloque uma conta em cada time: digite parte do nome e escolha na lista.</p><div class="tmgrid">' + vac.map(function (c) {
+      var ac = ACC[c.name];
+      return '<div class="tm vac"><div class="tmh">' + avatarHtml(ac && ac.avatar, c.name, 'sm') + '<span class="sp nm">' + h(c.name) + '</span><button class="g ic" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button></div><div class="tmp">' + pick(c, 'buscar usuário…') + '</div></div>';
+    }).join('') + '</div>';
+    if (linked.length) {
+      teams += '<select id="tsel" class="tsel" aria-label="Time para renomear ou trocar o usuário" onchange="TSEL=this.value;ASSIGN=null;render()"><option value="">' + (full ? 'Escolha um time para editar…' : 'Editar um time que já tem usuário…') + '</option>' +
+        linked.map(function (c) { return '<option value="' + h(c.name) + '"' + (c.name === TSEL ? ' selected' : '') + '>' + h(c.name) + ' (@' + h(L[c.name].user) + ')</option>'; }).join('') + '</select>';
+      var c = linked.filter(function (x) { return x.name === TSEL; })[0];
+      if (c) {
+        var n = js(c.name), us = L[c.name].user;
+        teams += ASSIGN === c.name ? '<div class="tmp" style="margin-top:8px">' + pick(c, 'novo usuário…') + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>'
+          : '<div class="tma" style="margin-top:8px"><button class="g" onclick="ASSIGN=\'' + n + '\';render();var i=$(\'as' + V.coaches.indexOf(c) + '\');if(i)i.focus()">Trocar usuário</button><button class="g" onclick="renameTeam(\'' + n + '\')">Renomear</button><button class="g" onclick="ask({title:\'Tirar @' + js(us) + ' do time?\',msg:\'Os picks continuam no time ' + n + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + n + '\'})})">Tirar usuário</button></div>' +
+            '<p class="mut" style="margin:8px 0 0">Os picks e a fila ficam no time, mesmo trocando o usuário.</p>';
+      }
+    }
+    teams += '</div>';
   }
   if (vis.length) out = '<div class="card"><b>Contas sem time (' + vis.length + ')</b><p class="mut">Entraram na liga e ainda não estão em nenhum time. Aparecem como sugestão ao colocar usuário num time.</p>' + vis.map(function (u) { return '<span class="pill">@' + h(u) + '</span> '; }).join('') + '</div>' + out;
   out += '<div class="card"><b>Admins da liga</b><p class="mut">Mexem em tudo desta liga. Admins do site também podem, mas são gerenciados em Permissões.</p><div id="hostsBox" class="mut">Carregando…</div><div class="row wrap" style="margin-top:8px"><span class="mut">Adicionar admin:</span>' + userPicker('ah', 'buscar usuário…', function (u) { host('addHost', { username: u }); }) + '</div></div>';
