@@ -1058,7 +1058,7 @@ function load(first) {
     V = v; V._loaded = Date.now();
     if (!first && !wasMine && myTurn()) setTimeout(function () { fx('turn'); }, 50);
     var own = {}; V.picks.forEach(function (p) { own[norm(p.mon)] = p.coach; });
-    BOARD.forEach(function (m) { m.owner = own[norm(m.name)] || null; });
+    BOARD.forEach(function (m) { m.owner = own[norm(m.name)] || null; }); BIX = null;
     if (HOST && V.hostKey !== HOST && !V.isHost) { localStorage.removeItem('hostKey:' + SLUG); HOST = null; }
     if (V.hostKey) HOST = V.hostKey;
     if (V.me && (!qDirty || q === null)) {
@@ -1102,9 +1102,23 @@ function renameTeam(name) {
 }
 var ACC = {};
 function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
-function findMon(n) { var k = norm(n); for (var i = 0; i < BOARD.length; i++) if (norm(BOARD[i].name) === k) return BOARD[i]; return null; }
-function myRoster() { return V.picks.filter(function (p) { return p.coach === V.me.coach; }); }
-function cheapest(except) { var c = Infinity; BOARD.forEach(function (x) { if (!x.banned && !x.owner && x !== except && x.pts < c) c = x.pts; }); return c === Infinity ? 0 : c; }
+// Índices do board refeitos só quando V ou BOARD mudam: o board tem mais de mil Pokémon e reason() roda
+// para cada um a cada desenho, então buscas lineares aqui deixavam a aba Board lenta.
+var BIX = null;
+function bix() {
+  if (BIX && BIX.V === V && BIX.B === BOARD) return BIX;
+  var by = {}, c1 = Infinity, c2 = Infinity, m1 = null;
+  BOARD.forEach(function (x) {
+    x._k = norm(x.name); by[x._k] = x;
+    if (x.banned || x.owner) return;
+    if (x.pts < c1) { c2 = c1; c1 = x.pts; m1 = x; } else if (x.pts < c2) c2 = x.pts;
+  });
+  BIX = { V: V, B: BOARD, by: by, c1: c1, c2: c2, m1: m1, roster: null };
+  return BIX;
+}
+function findMon(n) { return bix().by[norm(n)] || null; }
+function myRoster() { var x = bix(); if (!x.roster) x.roster = V.picks.filter(function (p) { return p.coach === V.me.coach; }); return x.roster; }
+function cheapest(except) { var x = bix(), c = except && except === x.m1 ? x.c2 : x.c1; return c === Infinity ? 0 : c; }
 function reason(m) {
   if (m.banned) return 'banido';
   if (m.owner) return 'de ' + m.owner;
@@ -1406,35 +1420,39 @@ function pickLine(p) {
 var FILT_SET = false;
 function vBoard() {
   if (!FILT_SET && V.me) filt = myTurn() ? 'pode' : 'disp';
-  var out = (myTurn() ? '<div class="card pickme bpick"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;drawBoard()">';
+  var out = (myTurn() ? '<div class="card pickme bpick"><div class="budget">' + h(budgetLine()) + '</div><div class="mut">' + (filt === 'pode' ? 'Mostrando só o que você pode pegar. Troque o filtro para ver o resto.' : 'Os destacados você pode pickar; os apagados mostram o motivo.') + '</div></div>' : '') + '<div class="card"><div class="row"><input id="q" class="sp" placeholder="Buscar Pokémon…" oninput="search=this.value;clearTimeout(BTMR);BTMR=setTimeout(drawBoard,120)">';
   out += '<select onchange="filt=this.value;FILT_SET=true;drawBoard()"><option value="disp"' + (filt === 'disp' ? ' selected' : '') + '>Disponíveis</option>' + (V.me ? '<option value="pode"' + (filt === 'pode' ? ' selected' : '') + '>Posso pegar</option>' : '') + '<option value="todos"' + (filt === 'todos' ? ' selected' : '') + '>Todos</option></select></div></div>';
   return out + '<div id="boardList">' + boardHtml() + '</div>';
 }
-function drawBoard() { var b = $('boardList'); keepView(b, function () { b.innerHTML = boardHtml(); }); }
+var BTMR = null;
+function drawBoard() { var b = $('boardList'); if (b) keepView(b, function () { b.innerHTML = boardHtml(); }); }
 function boardHtml() {
-  var s = norm(search), out = '', inQ = {}, shown = 0;
+  var s = norm(search), out = '', inQ = {}, shown = 0, byRank = {}, rcache = {};
+  bix();
+  // reason() de cada Pokémon uma vez só por desenho (o filtro, o card e o botão da fila usam o mesmo valor).
+  function rs(m) { return m._k in rcache ? rcache[m._k] : (rcache[m._k] = reason(m)); }
+  BOARD.forEach(function (m) { (byRank[m.rank] = byRank[m.rank] || []).push(m); });
   (q || []).forEach(function (x) { inQ[norm(x)] = true; });
   if (V.me && V.status !== 'finished') out += '<div style="margin:-2px 0 10px">' + roundPicker('+ fila vai para a rodada:') + '</div>';
   RANKS.forEach(function (rk) {
     if (shown > 600) return;
-    var items = BOARD.filter(function (m) {
-      if (m.rank !== rk) return false;
-      if (s && norm(m.name).indexOf(s) < 0) return false;
+    var items = (byRank[rk] || []).filter(function (m) {
+      if (s && m._k.indexOf(s) < 0) return false;
       if (filt === 'disp' && (m.owner || m.banned)) return false;
-      if (filt === 'pode' && reason(m)) return false;
+      if (filt === 'pode' && rs(m)) return false;
       return true;
     });
     if (!items.length) return;
     out += '<div class="rank">' + h(rk) + ' <span class="mut">(' + items.length + ')</span></div><div class="bgrid">';
     items.slice(0, 300).forEach(function (m) {
       shown++;
-      var why = reason(m), btn = '', mine = V.me && m.owner === V.me.coach;
+      var why = rs(m), btn = '', mine = V.me && m.owner === V.me.coach;
       if (V.me && !m.owner && !m.banned) {
         if (myTurn() && !why) btn += '<button class="b" onclick="doPick(\'' + js(m.name) + '\')">Pickar</button>';
-        btn += inQ[norm(m.name)] ? '<span class="pill green">✓ na R' + QR + '</span>' : canQueue(m) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '';
+        btn += inQ[m._k] ? '<span class="pill green">✓ na R' + QR + '</span>' : !why || /^guarde/.test(why) ? '<button class="g" onclick="addQ(\'' + js(m.name) + '\')">+ fila</button>' : '';
       }
       var turnNow = myTurn() && !m.owner && !m.banned;
-      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '" data-k="m-' + h(norm(m.name)) + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
+      out += '<div class="bcard' + (m.owner ? (mine ? ' mine' : ' taken') : '') + (m.banned ? ' ban' : '') + (turnNow ? (why ? ' blk' : ' can') : '') + '" data-k="m-' + h(m._k) + '">' + img(m) + '<div class="nm">' + h(m.name) + '</div><div class="bp">' + (m.banned ? 'banido' : m.pts + ' pts') + '</div>' +
         (m.owner ? '<div class="why">' + (mine ? 'seu' : 'de ' + h(m.owner)) + '</div>' : why && !m.banned ? '<div class="why">' + h(why) + '</div>' : '') +
         (btn ? '<div class="bact">' + btn + '</div>' : '') + '</div>';
     });
