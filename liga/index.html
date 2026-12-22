@@ -848,37 +848,51 @@ function saveAvatar() {
 // =============== permissões (admins do site) ===============
 function setSiteAdmin(on) { try { localStorage.setItem('siteAdmin', on ? '1' : '0'); } catch (e) {} if ($('ub')) userBar(); }
 function setSiteOwner(on) { try { localStorage.setItem('siteOwner', on ? '1' : '0'); } catch (e) {} }
-var PERMQ = '', PERMT = null;
+var PERMQ = '', PERMT = null, PLIST = [], PSEL = null, PALL = false; // PSEL: usuário aberto; PALL: mostra também quem não tem papel
 function permsPage() {
   document.body.classList.remove('wide');
   $('tabs').innerHTML = ''; setNav('perm');
   if (!SESSION) { authScreen('Entre com uma conta de admin do site.'); return; }
-  pageHead('Admin do site', 'Permissões', 'Dono: muda o papel de qualquer pessoa. Admin: é admin de todas as ligas (board, picks, ordem, configurações), mas não mexe em papéis. O admin de uma liga só vale para aquela liga.');
-  $('main').innerHTML = '<div class="card"><input id="pq" style="width:100%" placeholder="Buscar usuário…" autocomplete="off" autocapitalize="none" value="' + h(PERMQ) + '" oninput="PERMQ=this.value;clearTimeout(PERMT);PERMT=setTimeout(loadPerms,250)"></div><div class="card" id="pl"><span class="mut">Carregando…</span></div>';
+  pageHead('Admin do site', 'Permissões');
+  $('main').innerHTML = '<div class="card"><input id="pq" style="width:100%" placeholder="Buscar usuário…" autocomplete="off" autocapitalize="none" value="' + h(PERMQ) + '" oninput="PERMQ=this.value;clearTimeout(PERMT);PERMT=setTimeout(loadPerms,250)"><details style="margin-top:8px"><summary>O que cada papel pode fazer</summary><p class="mut" style="margin:4px 0 0"><b>Dono:</b> muda o papel de qualquer pessoa. O site precisa ter pelo menos um. <b>Admin:</b> edita todas as ligas e gera link de nova senha para quem não tem papel, mas não mexe em papéis. O admin de uma liga só vale para aquela liga.</p></details></div><div id="prl"></div><div class="card" id="pl"><span class="mut">Carregando…</span></div>';
   loadPerms();
 }
 function loadPerms() {
   rpc('dl_admin_users', { p_session: SESSION, p_q: PERMQ }).then(function (list) {
     setSiteAdmin(true);
-    var meRow = list.filter(function (u) { return norm(u.username) === norm(USERNAME); })[0];
-    var iOwn = localStorage.getItem('siteOwner') === '1' || !!(meRow && meRow.owner);
-    var no = list.filter(function (u) { return u.owner; }).length;
-    var lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
-    var head = '<b>Usuários (' + list.length + ')</b><p class="mut" style="margin:4px 0 6px">' + (iOwn ? 'Você é dono: pode mudar o papel de qualquer um. O site precisa ter pelo menos um dono.' : 'Você é admin: edita todas as ligas e gera link de nova senha para quem não tem papel. Só o dono muda papéis.') + '</p>';
-    kv($('pl')).innerHTML = head + (list.length ? list.map(function (u) {
-      var me = norm(u.username) === norm(USERNAME), act = '';
-      if (iOwn) act = '<select onchange="setRole(\'' + js(u.username) + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
-        return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
-      if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + js(u.username) + '\')">Nova senha</button>';
-      return '<div class="mon prow">' + avatarHtml(u.avatar, u.username, 'md') + '<div class="sp"><div class="pnm"><a class="nm" style="color:var(--ink)" href="?u=' + encodeURIComponent(u.username) + '">@' + h(u.username) + '</a>' + (me ? '<span class="mut">(você)</span>' : '') +
-        (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + '</div>' +
-        '<div class="mut">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div></div>' +
-        (act ? '<div class="pact">' + act + '</div>' : '') + '</div>';
-    }).join('') : '<p class="mut">Ninguém encontrado.</p>');
+    PLIST = list; drawPerms();
   }, function (e) {
     if (/admins do site/.test(e.message)) setSiteAdmin(false);
     $('main').innerHTML = '<div class="card"><b>Sem acesso</b><p class="mut">' + h(e.message) + '</p><a href="./">Voltar para as ligas</a></div>';
   });
+}
+// Uma linha por usuário; as ações abrem ao tocar. Quem não tem papel fica recolhido até abrir ou buscar.
+function drawPerms() {
+  if (!$('pl')) return;
+  var list = PLIST, meRow = list.filter(function (u) { return norm(u.username) === norm(USERNAME); })[0];
+  var iOwn = localStorage.getItem('siteOwner') === '1' || !!(meRow && meRow.owner);
+  var no = list.filter(function (u) { return u.owner; }).length, lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
+  var row = function (u) {
+    var me = norm(u.username) === norm(USERNAME), sel = PSEL === u.username, n = js(u.username), act = '';
+    if (sel) {
+      if (iOwn) act = '<select onchange="setRole(\'' + n + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
+        return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
+      if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + n + '\')">Nova senha</button>';
+      act = '<div class="mut" style="margin-top:6px">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div>' +
+        '<div class="tma" style="margin-top:8px">' + act + '<a href="?u=' + encodeURIComponent(u.username) + '">Ver perfil</a></div>';
+    }
+    return '<div class="tm"><button class="tmh tmb" aria-expanded="' + sel + '" onclick="PSEL=PSEL===\'' + n + '\'?null:\'' + n + '\';drawPerms()">' + avatarHtml(u.avatar, u.username, 'sm') + '<span class="sp nm">@' + h(u.username) + (me ? ' <span class="mut">(você)</span>' : '') + '</span>' +
+      (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + '<span class="mut">' + (sel ? '▴' : '▾') + '</span></button>' + (act ? '<div>' + act + '</div>' : '') + '</div>';
+  };
+  var grid = function (l) { return '<div class="tmgrid" style="margin-top:8px">' + l.map(row).join('') + '</div>'; };
+  var out;
+  if (PERMQ.trim()) out = '<b>Resultados (' + list.length + ')</b>' + (list.length ? grid(list) : '<p class="mut">Ninguém encontrado.</p>');
+  else {
+    var top = list.filter(function (u) { return u.role !== 'none'; }), rest = list.filter(function (u) { return u.role === 'none'; });
+    out = '<b>Donos e admins (' + top.length + ')</b>' + grid(top) +
+      (rest.length ? '<div class="row wrap" style="margin-top:14px"><span class="sp mut">' + rest.length + (rest.length === 1 ? ' usuário' : ' usuários') + ' sem papel</span><button class="g" aria-expanded="' + PALL + '" onclick="PALL=!PALL;PSEL=null;drawPerms()">' + (PALL ? 'Fechar' : 'Mostrar') + '</button></div>' + (PALL ? grid(rest) : '') : '');
+  }
+  kv($('pl')).innerHTML = out;
 }
 function setRole(user, role, sel) {
   var self = norm(user) === norm(USERNAME), txt = { none: 'tirar o papel de', admin: 'tornar admin', owner: 'tornar dono' }[role];
@@ -900,7 +914,7 @@ function resetLink(user) {
   rpc('dl_admin_reset_link', { p_session: SESSION, p_username: user }).then(function (r) {
     busy = false;
     var url = base() + '?reset=' + encodeURIComponent(r.token);
-    $('pl').insertAdjacentHTML('afterbegin', '<div class="card now" style="margin:-16px -16px 14px"><b>Link de nova senha para @' + h(r.username) + '</b><p class="mut">Vale por 1 hora e só uma vez. Mande só para a própria pessoa: quem abrir o link escolhe a senha.</p><div class="row"><input id="rl" class="sp" readonly value="' + h(url) + '" onclick="this.select()"><button class="b" onclick="copyText($(\'rl\').value,\'Link copiado.\')">Copiar</button></div></div>');
+    $('prl').innerHTML = '<div class="card now"><b>Link de nova senha para @' + h(r.username) + '</b><p class="mut">Vale por 1 hora e só uma vez. Mande só para a própria pessoa: quem abrir o link escolhe a senha.</p><div class="row"><input id="rl" class="sp" readonly value="' + h(url) + '" onclick="this.select()"><button class="b" onclick="copyText($(\'rl\').value,\'Link copiado.\')">Copiar</button></div></div>'; $('prl').scrollIntoView({ block: 'center' });
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
   });
 }
