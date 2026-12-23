@@ -293,6 +293,13 @@
   .tm.vac { border-color:var(--gold); background:var(--gold-bg); }
   .tmh { display:flex; align-items:center; gap:8px; } .tmh .nm { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .tmh .sp { min-width:0; }
+  button.tmb { width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; min-height:32px; }
+  .tpg { display:grid; grid-template-columns:repeat(auto-fill, minmax(50px, 1fr)); gap:6px 4px; margin-top:10px; } @media (min-width:641px) { .tpg { grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); } }
+  .tp { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:5px 1px; background:none; border:1.5px solid transparent; color:inherit; font:11px/1.2 var(--tx); } .tp > span:last-child { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tp:hover { border-color:var(--rule); } .tp.on { background:var(--sunk); border-color:var(--ink); }
+  .tpa { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  .cfgf { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; margin-top:12px; } .cfgf label.f { margin:0; white-space:nowrap; } .cfgf input { display:block; width:100%; margin-top:6px; font:400 16px/1.3 var(--tx); letter-spacing:0; }
+  .cfgs { margin-top:12px; } @media (max-width:640px) { .cfgs { width:100%; } .agrid .row.wrap > select, .agrid .row.wrap > .upk { flex:1 1 100%; max-width:none; } .tmgrid { gap:6px; } .tm { padding:6px 10px; } }
   .tma, .tmp { display:flex; gap:6px; flex-wrap:wrap; align-items:center; } .tmp .upk { flex:1 1 150px; min-width:0; }
   button.ic { padding:6px 8px; }
   .agrid > .card { break-inside:avoid; }
@@ -844,37 +851,51 @@ function saveAvatar() {
 // =============== permissões (admins do site) ===============
 function setSiteAdmin(on) { try { localStorage.setItem('siteAdmin', on ? '1' : '0'); } catch (e) {} if ($('ub')) userBar(); }
 function setSiteOwner(on) { try { localStorage.setItem('siteOwner', on ? '1' : '0'); } catch (e) {} }
-var PERMQ = '', PERMT = null;
+var PERMQ = '', PERMT = null, PLIST = [], PSEL = null, PALL = false; // PSEL: usuário aberto; PALL: mostra também quem não tem papel
 function permsPage() {
   document.body.classList.remove('wide');
   $('tabs').innerHTML = ''; setNav('perm');
   if (!SESSION) { authScreen('Entre com uma conta de admin do site.'); return; }
-  pageHead('Admin do site', 'Permissões', 'Dono: muda o papel de qualquer pessoa. Admin: é admin de todas as ligas (board, picks, ordem, configurações), mas não mexe em papéis. O admin de uma liga só vale para aquela liga.');
-  $('main').innerHTML = '<div class="card"><input id="pq" style="width:100%" placeholder="Buscar usuário…" autocomplete="off" autocapitalize="none" value="' + h(PERMQ) + '" oninput="PERMQ=this.value;clearTimeout(PERMT);PERMT=setTimeout(loadPerms,250)"></div><div class="card" id="pl"><span class="mut">Carregando…</span></div>';
+  pageHead('Admin do site', 'Permissões');
+  $('main').innerHTML = '<div class="card"><input id="pq" style="width:100%" placeholder="Buscar usuário…" autocomplete="off" autocapitalize="none" value="' + h(PERMQ) + '" oninput="PERMQ=this.value;clearTimeout(PERMT);PERMT=setTimeout(loadPerms,250)"><details style="margin-top:8px"><summary>O que cada papel pode fazer</summary><p class="mut" style="margin:4px 0 0"><b>Dono:</b> muda o papel de qualquer pessoa. O site precisa ter pelo menos um. <b>Admin:</b> edita todas as ligas e gera link de nova senha para quem não tem papel, mas não mexe em papéis. O admin de uma liga só vale para aquela liga.</p></details></div><div id="prl"></div><div class="card" id="pl"><span class="mut">Carregando…</span></div>';
   loadPerms();
 }
 function loadPerms() {
   rpc('dl_admin_users', { p_session: SESSION, p_q: PERMQ }).then(function (list) {
     setSiteAdmin(true);
-    var meRow = list.filter(function (u) { return norm(u.username) === norm(USERNAME); })[0];
-    var iOwn = localStorage.getItem('siteOwner') === '1' || !!(meRow && meRow.owner);
-    var no = list.filter(function (u) { return u.owner; }).length;
-    var lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
-    var head = '<b>Usuários (' + list.length + ')</b><p class="mut" style="margin:4px 0 6px">' + (iOwn ? 'Você é dono: pode mudar o papel de qualquer um. O site precisa ter pelo menos um dono.' : 'Você é admin: edita todas as ligas e gera link de nova senha para quem não tem papel. Só o dono muda papéis.') + '</p>';
-    kv($('pl')).innerHTML = head + (list.length ? list.map(function (u) {
-      var me = norm(u.username) === norm(USERNAME), act = '';
-      if (iOwn) act = '<select onchange="setRole(\'' + js(u.username) + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
-        return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
-      if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + js(u.username) + '\')">Nova senha</button>';
-      return '<div class="mon prow">' + avatarHtml(u.avatar, u.username, 'md') + '<div class="sp"><div class="pnm"><a class="nm" style="color:var(--ink)" href="?u=' + encodeURIComponent(u.username) + '">@' + h(u.username) + '</a>' + (me ? '<span class="mut">(você)</span>' : '') +
-        (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + '</div>' +
-        '<div class="mut">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div></div>' +
-        (act ? '<div class="pact">' + act + '</div>' : '') + '</div>';
-    }).join('') : '<p class="mut">Ninguém encontrado.</p>');
+    PLIST = list; drawPerms();
   }, function (e) {
     if (/admins do site/.test(e.message)) setSiteAdmin(false);
     $('main').innerHTML = '<div class="card"><b>Sem acesso</b><p class="mut">' + h(e.message) + '</p><a href="./">Voltar para as ligas</a></div>';
   });
+}
+// Uma linha por usuário; as ações abrem ao tocar. Quem não tem papel fica recolhido até abrir ou buscar.
+function drawPerms() {
+  if (!$('pl')) return;
+  var list = PLIST, meRow = list.filter(function (u) { return norm(u.username) === norm(USERNAME); })[0];
+  var iOwn = localStorage.getItem('siteOwner') === '1' || !!(meRow && meRow.owner);
+  var no = list.filter(function (u) { return u.owner; }).length, lbl = { owner: 'dono', admin: 'admin', none: 'sem papel' };
+  var row = function (u) {
+    var me = norm(u.username) === norm(USERNAME), sel = PSEL === u.username, n = js(u.username), act = '';
+    if (sel) {
+      if (iOwn) act = '<select onchange="setRole(\'' + n + '\',this.value,this)" title="Papel no site">' + ['none', 'admin', 'owner'].map(function (r) {
+        return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + (u.owner && no <= 1 && r !== 'owner' ? ' disabled' : '') + '>' + lbl[r] + '</option>'; }).join('') + '</select>';
+      if (iOwn || u.role === 'none') act += '<button class="g" title="Gera um link de uso único para a pessoa criar uma senha nova" onclick="resetLink(\'' + n + '\')">Nova senha</button>';
+      act = '<div class="mut" style="margin-top:6px">' + u.leagues + (u.leagues === 1 ? ' liga como coach' : ' ligas como coach') + (u.hosts ? ' · admin de ' + u.hosts + (u.hosts === 1 ? ' liga' : ' ligas') : '') + '</div>' +
+        '<div class="tma" style="margin-top:8px">' + act + '<a href="?u=' + encodeURIComponent(u.username) + '">Ver perfil</a></div>';
+    }
+    return '<div class="tm"><button class="tmh tmb" aria-expanded="' + sel + '" onclick="PSEL=PSEL===\'' + n + '\'?null:\'' + n + '\';drawPerms()">' + avatarHtml(u.avatar, u.username, 'sm') + '<span class="sp nm">@' + h(u.username) + (me ? ' <span class="mut">(você)</span>' : '') + '</span>' +
+      (u.owner ? '<span class="pill red">dono</span>' : u.admin ? '<span class="pill yel">admin</span>' : '') + '<span class="mut">' + (sel ? '▴' : '▾') + '</span></button>' + (act ? '<div>' + act + '</div>' : '') + '</div>';
+  };
+  var grid = function (l) { return '<div class="tmgrid" style="margin-top:8px">' + l.map(row).join('') + '</div>'; };
+  var out;
+  if (PERMQ.trim()) out = '<b>Resultados (' + list.length + ')</b>' + (list.length ? grid(list) : '<p class="mut">Ninguém encontrado.</p>');
+  else {
+    var top = list.filter(function (u) { return u.role !== 'none'; }), rest = list.filter(function (u) { return u.role === 'none'; });
+    out = '<b>Donos e admins (' + top.length + ')</b>' + grid(top) +
+      (rest.length ? '<div class="row wrap" style="margin-top:14px"><span class="sp mut">' + rest.length + (rest.length === 1 ? ' usuário' : ' usuários') + ' sem papel</span><button class="g" aria-expanded="' + PALL + '" onclick="PALL=!PALL;PSEL=null;drawPerms()">' + (PALL ? 'Fechar' : 'Mostrar') + '</button></div>' + (PALL ? grid(rest) : '') : '');
+  }
+  kv($('pl')).innerHTML = out;
 }
 function setRole(user, role, sel) {
   var self = norm(user) === norm(USERNAME), txt = { none: 'tirar o papel de', admin: 'tornar admin', owner: 'tornar dono' }[role];
@@ -896,7 +917,7 @@ function resetLink(user) {
   rpc('dl_admin_reset_link', { p_session: SESSION, p_username: user }).then(function (r) {
     busy = false;
     var url = base() + '?reset=' + encodeURIComponent(r.token);
-    $('pl').insertAdjacentHTML('afterbegin', '<div class="card now" style="margin:-16px -16px 14px"><b>Link de nova senha para @' + h(r.username) + '</b><p class="mut">Vale por 1 hora e só uma vez. Mande só para a própria pessoa: quem abrir o link escolhe a senha.</p><div class="row"><input id="rl" class="sp" readonly value="' + h(url) + '" onclick="this.select()"><button class="b" onclick="copyText($(\'rl\').value,\'Link copiado.\')">Copiar</button></div></div>');
+    $('prl').innerHTML = '<div class="card now"><b>Link de nova senha para @' + h(r.username) + '</b><p class="mut">Vale por 1 hora e só uma vez. Mande só para a própria pessoa: quem abrir o link escolhe a senha.</p><div class="row"><input id="rl" class="sp" readonly value="' + h(url) + '" onclick="this.select()"><button class="b" onclick="copyText($(\'rl\').value,\'Link copiado.\')">Copiar</button></div></div>'; $('prl').scrollIntoView({ block: 'center' });
   }, function (e) { busy = false; toast('❌ ' + e.message, 6000); });
   });
 }
@@ -1116,7 +1137,7 @@ function renameTeam(name) {
   });
 }
 var ACC = {};
-function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft')) render(); }, function () {}); }
+function loadAccounts() { rpc('dl_league_accounts', { p_slug: SLUG }).then(function (a) { ACC = a || {}; if (V && (tab === 'times' || tab === 'draft' || (tab === 'host' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)))) render(); }, function () {}); }
 // Índices do board refeitos só quando V ou BOARD mudam: o board tem mais de mil Pokémon e reason() roda
 // para cada um a cada desenho, então buscas lineares aqui deixavam a aba Board lenta.
 var BIX = null;
@@ -1180,6 +1201,7 @@ function closeTeamDlg() {
 }
 function myTurn() { return V.me && V.status === 'running' && (V.current === V.me.coach || V.me.canMakeup); }
 
+var TABAT = null; // aba que já foi centralizada na barra
 function render() {
   document.body.classList.add('wide');
   var stt = { setup: 'esperando coaches', running: 'draft rolando', paused: 'pausado', finished: 'terminou' }[V.status] || V.status;
@@ -1190,6 +1212,7 @@ function render() {
   tabs.push(['times', 'Times'], ['hist', 'Histórico']);
   if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
+  if (TABAT !== tab) { TABAT = tab; var tb = $('tabs'), on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
   var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, hist: vHist, host: vHost }[tab] || vDraft;
   if (tab === 'draft' && document.activeElement && document.activeElement.id === 'cmd' && $('cmd').value) return;
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
@@ -1253,6 +1276,43 @@ function timerOpen(t, cfg) {
   var w = timerWindow(cfg);
   return !w || windowStep(t, w).inside;
 }
+// Prazo por extenso: no horário de Brasília quando há faixa; sem faixa, no horário do aparelho.
+function dueText(t, win) {
+  var two = function (n) { return ('0' + n).slice(-2); };
+  var off = win ? win.off : -new Date(t).getTimezoneOffset() * 60000, d = new Date(t + off);
+  return ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + ' às ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+}
+function minText(m) {
+  var hh = Math.floor(m / 60), mm = m % 60;
+  return hh ? hh + 'h' + (mm ? ('0' + mm).slice(-2) : '') : mm + ' min';
+}
+// Admin: o que acontece com o prazo de quem está na vez se a configuração for salva agora (mesma regra do servidor).
+function timerPreview() {
+  var min = Number($('ct').value === '' ? V.cfg.timerMin : $('ct').value);
+  var cfg = { winFrom: $('cw1').value || 0, winTo: $('cw2').value || 0, winTz: V.cfg.winTz };
+  if (!(min >= 0) || !V.current) return '';
+  if (V.status === 'paused') {
+    if (!min) return 'Se salvar agora: ao retomar, ' + V.current + ' fica sem prazo.';
+    if (!V.cfg.timerMin) return 'Se salvar agora: ao retomar, ' + V.current + ' começa com ' + minText(min) + '.';
+    return 'Se salvar agora: o draft está pausado, então ' + V.current + ' continua com o tempo que faltava. O timer de ' + minText(min) + ' vale a partir da próxima vez.';
+  }
+  if (V.status !== 'running') return '';
+  if (!min) return 'Se salvar agora: ' + V.current + ' fica sem prazo.';
+  var win = timerWindow(cfg), nowS = V.now + (Date.now() - V._loaded);
+  return 'Se salvar agora: o prazo de ' + V.current + ' recomeça com ' + minText(min) + ' e vai até ' + dueText(addActive(nowS, min * 60000, cfg), win) + '.' +
+    (V.deadline ? ' O prazo atual é ' + dueText(V.deadline, timerWindow(V.cfg)) + '.' : '');
+}
+function timerHelp() {
+  var li = function (b, t) { return '<li style="margin:6px 0"><b>' + b + '</b> ' + t + '</li>'; };
+  return '<details style="margin-top:10px"><summary>Como funciona o timer</summary><ul style="margin:6px 0 0;padding-left:18px">' +
+    li('Cada vez tem o tempo cheio.', 'O timer começa quando a vez chega no coach. 0 = sem timer.') +
+    li('Faixa de horário (Brasília).', 'Fora dela o timer fica parado e ninguém é pulado. Ex.: das 8 às 24h com 4h de timer, uma vez que começa às 23h vai até as 11h. Vazia = corre o dia todo.') +
+    li('Acabou o tempo:', 'a vez passa para o próximo e o coach fica com um pick atrasado daquela rodada. Cada vez perdida soma mais um.') +
+    li('Compensar o atrasado:', 'o coach picka a qualquer momento com o draft rolando, sem esperar a vez e sem mexer no timer de ninguém. Se deixar Pokémon na fila da rodada perdida, o site compensa sozinho. Nas rodadas seguintes ele joga normal. Quando o draft termina, não dá mais para compensar.') +
+    li('Salvar a configuração recomeça o prazo', 'de quem está na vez, mesmo se você só mudou o teto, o mínimo ou o máximo.') +
+    li('Pausar guarda o tempo que falta.', 'Para mudar o timer sem recomeçar o prazo atual: pause, salve e retome. O novo tempo vale a partir da próxima vez.') +
+    '</ul></details>';
+}
 // Relógio da vez: tempo restante (H:MM:SS, só o tempo dentro da faixa, se houver) e o prazo por extenso.
 function cdInfo() {
   if (!V || !V.deadline || V.status !== 'running') return null;
@@ -1261,9 +1321,7 @@ function cdInfo() {
   var win = timerWindow(V.cfg), left = win ? activeBetween(nowS, V.deadline, V.cfg) : V.deadline - nowS;
   var sec = Math.ceil(left / 1000), two = function (n) { return ('0' + n).slice(-2); };
   var clock = Math.floor(sec / 3600) + ':' + two(Math.floor(sec / 60) % 60) + ':' + two(sec % 60);
-  // Prazo no horário de Brasília quando há faixa; sem faixa, no horário do aparelho.
-  var off = win ? win.off : -new Date(V.deadline).getTimezoneOffset() * 60000, d = new Date(V.deadline + off);
-  var due = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getUTCDay()] + ', ' + two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + ' às ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+  var due = dueText(V.deadline, win);
   var stop = win && !timerOpen(nowS, V.cfg) ? 'timer parado até as ' + two(Math.floor(win.from / HOUR_MS)) + 'h' : '';
   return { clock: clock, due: due, stop: stop, win: win };
 }
@@ -1279,6 +1337,7 @@ function cdBox() {
 // Atualiza o relógio a cada segundo sem redesenhar a página.
 function tickCd() {
   if (!V) return;
+  if ($('ctPrev') && $('ct')) $('ctPrev').textContent = timerPreview();
   var c = cdInfo(), t = c ? countdown() : '';
   document.querySelectorAll('.cd').forEach(function (e) { e.textContent = t; });
   document.querySelectorAll('.cdbox').forEach(function (e) {
@@ -1687,7 +1746,7 @@ function movePick(n) {
     function (r) { host('movePick', { n: n, coach: r.sel }); });
 }
 function removePick(n) { var p = pickByN(n); ask({ title: 'Remover o pick ' + pickTag(p) + (p ? ' (' + p.mon + ')' : '') + '?', msg: 'O coach ganha um pick atrasado para repor.', ok: 'Remover', danger: true }, function () { host('removePick', { n: n }); }); }
-var HVIEW = 'grade', HSEL = null, ASSIGN = null, TFILT = 'all';
+var HVIEW = 'grade', HSEL = null, ASSIGN = null, TSEL = '';
 function vHist() {
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
     '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
@@ -1732,29 +1791,41 @@ function vHost() {
       '<div class="row wrap" style="margin-top:8px"><button class="g" onclick="var c=$(\'fc\').value;ask({title:\'Encerrar o roster de \'+c+\'?\',msg:\'Esse coach não pickará mais.\',ok:\'Encerrar\',danger:true},function(){host(\'finishCoach\',{coach:c})})">Encerrar roster deste coach</button></div></div>';
   }
   out += '<div class="card"><div class="row"><b class="sp">Nome da liga</b></div><div class="row wrap" style="margin-top:8px"><span class="sp nm">' + h(V.name) + '</span><button class="g" onclick="renameLeague()">✏️ Renomear</button></div><p class="mut" style="margin:6px 0 0">O link e os convites continuam os mesmos.</p></div>';
-  out += '<div class="card"><b>Configuração</b><div class="row wrap" style="margin-top:8px">' +
-    'Teto <input id="cc" type="number" style="width:80px" value="' + V.cfg.cap + '"> Mín <input id="cn" type="number" style="width:64px" value="' + V.cfg.min + '"> Máx <input id="cx" type="number" style="width:64px" value="' + V.cfg.max + '"></div>' +
-    '<div class="row" style="margin-top:8px;white-space:nowrap">Timer <input id="ct" type="number" min="0" style="width:76px" value="' + V.cfg.timerMin + '"> min, das <input id="cw1" type="number" min="0" max="24" style="width:56px" placeholder="8" value="' + (V.cfg.winFrom == null ? '' : V.cfg.winFrom) + '"> às <input id="cw2" type="number" min="0" max="24" style="width:56px" placeholder="24" value="' + (V.cfg.winTo == null ? '' : V.cfg.winTo) + '"> h</div>' +
-    '<p class="mut" style="margin:6px 0 0">Timer 0 = sem timer. Horário de Brasília: fora da faixa o timer fica parado e ninguém é pulado. Deixe a faixa vazia para o timer correr o dia todo.</p>' +
-    '<div class="row" style="margin-top:10px"><button class="b" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button></div></div>';
+  var fld = function (id, label, val, attrs) { return '<label class="f" for="' + id + '">' + label + '<input id="' + id + '" type="number" inputmode="numeric" min="0" value="' + (val == null ? '' : val) + '"' + (attrs || '') + '></label>'; };
+  out += '<div class="card"><b>Configuração</b><div class="cfgf">' +
+    fld('cc', 'Teto (pts)', V.cfg.cap) + fld('cn', 'Mínimo', V.cfg.min) + fld('cx', 'Máximo', V.cfg.max) +
+    fld('ct', 'Timer (min)', V.cfg.timerMin, ' oninput="tickCd()"') + fld('cw1', 'Das (h)', V.cfg.winFrom, ' max="24" placeholder="8" oninput="tickCd()"') + fld('cw2', 'Até (h)', V.cfg.winTo, ' max="24" placeholder="24" oninput="tickCd()"') + '</div>' +
+    '<p id="ctPrev" style="margin:10px 0 0"></p>' +
+    '<button class="b cfgs" onclick="host(\'config\',{cap:$(\'cc\').value,min:$(\'cn\').value,max:$(\'cx\').value,timerMin:$(\'ct\').value,winFrom:$(\'cw1\').value||0,winTo:$(\'cw2\').value||0})">Salvar</button>' + timerHelp() + '</div>';
   if (live && V.coaches.length) out += '<div class="card"><b>Vez</b><div class="row wrap" style="margin-top:8px"><select id="st">' + opts + '</select><button class="g" onclick="host(\'setTurn\',{coach:$(\'st\').value})">Passar a vez para este coach</button></div><p class="mut">Corrigir picks: aba Histórico (✏️ 🔀 🗑️).</p></div>';
   var L = V.links || {};
   var vis = V.visitors || [];
   var vac = V.coaches.filter(function (c) { return !(L[c.name] && L[c.name].user); });
-  if (TFILT === 'vac' && !vac.length) TFILT = 'all';
-  var list = TFILT === 'vac' ? vac : V.coaches;
-  var teams = '';
+  // Só aparecem os times sem usuário. Os já ligados ficam numa grade de fotos: toca num e as ações dele aparecem embaixo.
+  var full = !vac.length, linked = V.coaches.filter(function (c) { return vac.indexOf(c) < 0; }), teams = '';
+  if (!linked.some(function (c) { return c.name === TSEL; })) TSEL = '';
   if (V.coaches.length) {
-    teams = '<div class="card' + (vac.length ? ' now' : '') + '"><div class="row wrap"><b class="sp">Times</b><div class="seg"><button class="' + (TFILT === 'all' ? 'on' : '') + '" onclick="TFILT=\'all\';render()">Todos (' + V.coaches.length + ')</button><button class="' + (TFILT === 'vac' ? 'on' : '') + '" onclick="TFILT=\'vac\';render()"' + (vac.length ? '' : ' disabled') + '>Sem usuário (' + vac.length + ')</button></div></div>' +
-      '<p class="mut">' + (vac.length ? 'Coloque uma conta em cada time: digite parte do nome e escolha na lista. ' : '') + 'O time fica com os picks, a fila e o nome; a conta só passa a pickar por ele. Se alguém sair do torneio, troque o usuário do time.</p><div class="tmgrid">' +
-      list.map(function (c) {
-        var ci = V.coaches.indexOf(c), l = L[c.name] || {}, ac = ACC[c.name], open = !l.user || ASSIGN === c.name;
-        return '<div class="tm' + (l.user ? '' : ' vac') + '"><div class="tmh">' + avatarHtml(ac && ac.avatar, l.user || c.name, 'sm') + '<div class="sp"><div class="nm">' + h(c.name) + '</div>' +
-          (l.user ? '<span class="pill green">@' + h(l.user) + '</span>' : '<span class="pill yel">sem usuário</span>') + '</div>' +
-          '<button class="g ic" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button></div>' +
-          (open ? '<div class="tmp">' + userPicker('as' + ci, l.user ? 'novo usuário…' : 'buscar usuário…', function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis) + (l.user ? '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button>' : '') + '</div>'
-            : '<div class="tma"><button class="g" onclick="ASSIGN=\'' + js(c.name) + '\';render();var i=$(\'as' + ci + '\');if(i)i.focus()">Trocar usuário</button><button class="g" onclick="ask({title:\'Tirar @' + js(l.user) + ' do time?\',msg:\'Os picks continuam no time ' + js(c.name) + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + js(c.name) + '\'})})">Tirar</button></div>') + '</div>';
-      }).join('') + '</div></div>';
+    var pick = function (c, ph) { return userPicker('as' + V.coaches.indexOf(c), ph, function (u) { ASSIGN = null; host('link', { coach: c.name, username: u }); }, vis); };
+    teams = '<div class="card' + (full ? '' : ' now') + '"><b>Times</b> <span class="mut">' + (full ? V.coaches.length + ' com usuário' : vac.length + ' de ' + V.coaches.length + ' sem usuário') + '</span>';
+    if (vac.length) teams += '<p class="mut">Coloque uma conta em cada time: digite parte do nome e escolha na lista.</p><div class="tmgrid">' + vac.map(function (c) {
+      var ac = ACC[c.name];
+      return '<div class="tm vac"><div class="tmh">' + avatarHtml(ac && ac.avatar, c.name, 'sm') + '<span class="sp nm">' + h(c.name) + '</span><button class="g ic" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button></div><div class="tmp">' + pick(c, 'buscar usuário…') + '</div></div>';
+    }).join('') + '</div>';
+    if (linked.length) {
+      teams += '<p class="mut" style="margin:10px 0 0">' + (full ? 'Toque num time para editar.' : 'Já têm usuário (toque para editar):') + '</p><div class="tpg">' + linked.map(function (c) {
+        var ac = ACC[c.name], on = c.name === TSEL, q = js(c.name);
+        return '<button class="tp' + (on ? ' on' : '') + '" aria-expanded="' + on + '" title="' + h(c.name + ' (@' + L[c.name].user + ')') + '" onclick="TSEL=TSEL===\'' + q + '\'?\'\':\'' + q + '\';ASSIGN=null;render()">' + avatarHtml(ac && ac.avatar, L[c.name].user, 'md') + '<span>' + h(c.name) + '</span></button>';
+      }).join('') + '</div>';
+      var c = linked.filter(function (x) { return x.name === TSEL; })[0];
+      if (c) {
+        var n = js(c.name), us = L[c.name].user;
+        teams += '<div class="tpa"><b class="nm">' + h(c.name) + '</b> <span class="mut">@' + h(us) + '</span></div>';
+        teams += ASSIGN === c.name ? '<div class="tmp" style="margin-top:8px">' + pick(c, 'novo usuário…') + '<button class="g" onclick="ASSIGN=null;render()">Cancelar</button></div>'
+          : '<div class="tma" style="margin-top:8px"><button class="g" onclick="ASSIGN=\'' + n + '\';render();var i=$(\'as' + V.coaches.indexOf(c) + '\');if(i)i.focus()">Trocar usuário</button><button class="g" onclick="renameTeam(\'' + n + '\')">Renomear</button><button class="g" onclick="ask({title:\'Tirar @' + js(us) + ' do time?\',msg:\'Os picks continuam no time ' + n + '.\',ok:\'Tirar usuário\',danger:true},function(){host(\'unlink\',{coach:\'' + n + '\'})})">Tirar</button></div>' +
+            '<p class="mut" style="margin:8px 0 0">Os picks e a fila ficam no time, mesmo trocando o usuário.</p>';
+      }
+    }
+    teams += '</div>';
   }
   if (vis.length) out = '<div class="card"><b>Contas sem time (' + vis.length + ')</b><p class="mut">Entraram na liga e ainda não estão em nenhum time. Aparecem como sugestão ao colocar usuário num time.</p>' + vis.map(function (u) { return '<span class="pill">@' + h(u) + '</span> '; }).join('') + '</div>' + out;
   out += '<div class="card"><b>Admins da liga</b><p class="mut">Mexem em tudo desta liga. Admins do site também podem, mas são gerenciados em Permissões.</p><div id="hostsBox" class="mut">Carregando…</div><div class="row wrap" style="margin-top:8px"><span class="mut">Adicionar admin:</span>' + userPicker('ah', 'buscar usuário…', function (u) { host('addHost', { username: u }); }) + '</div></div>';
@@ -1762,8 +1833,8 @@ function vHost() {
   if (V.coaches.length) out += '<div class="card"><b>Ordem do draft</b> <span class="mut">(um por linha, ordem da rodada 1)</span><textarea id="ord" style="min-height:160px">' + h(V.coaches.map(function (c) { return c.name; }).join('\n')) + '</textarea><button class="g" onclick="ask({title:\'Mudar a ordem do draft?\',ok:\'Salvar ordem\'},function(){host(\'setOrder\',{order:$(\'ord\').value.split(\'\\n\').map(function(x){return x.trim();}).filter(Boolean)})})">Salvar ordem</button></div>';
   out += '<div class="card"><b>Board</b> <span class="mut">' + BOARD.filter(function (m) { return !m.banned; }).length + ' Pokémon com preço, ' + BOARD.filter(function (m) { return m.banned; }).length + ' banidos</span><div class="row wrap" style="margin-top:8px"><button class="b" onclick="editLeagueBoard()">🧩 Editar board no montador</button>' + (V.formatId ? '<button class="g" onclick="openFormat(\'' + js(V.formatId) + '\')">Ver formato de origem</button>' : '') + '</div><p class="mut">Mexer aqui muda só esta liga. Quem já foi draftado não pode sair do board.</p></div>';
   out += '<div class="card"><b>Link da liga</b> <span class="mut">(o mesmo para todo mundo)</span><textarea readonly style="min-height:50px">' + h(leagueUrl()) + '</textarea></div>';
-  out += '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
-  return teams + '<div class="agrid">' + out + '</div>';
+  var grid = '<div class="agrid">' + out + '</div>';
+  return (full ? grid + teams : teams + grid) + '<div class="card"><button class="g" onclick="delLeague()">🗑️ Apagar esta liga</button></div>';
 }
 function addSlotDlg() { ask({ title: 'Nova vaga', msg: 'Para quem ainda não tem conta. Depois você coloca a conta no time.', input: { placeholder: 'nome do time', max: 40, label: 'Nome da vaga' }, ok: 'Criar vaga' }, function (r) { host('addSlot', { coach: r.value }); }); }
 function forcePick() {
