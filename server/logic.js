@@ -110,7 +110,8 @@ Draft.prototype.takeOwed = function (c, which) {
 Draft.prototype.clearOwed = function (c) { this.s.skipped = this.s.skipped.filter(function (o) { return o.coach !== c; }); };
 
 Draft.prototype.n = function () { return this.s.order.length; };
-Draft.prototype.totalTurns = function () { return this.n() * this.cfg.max; };
+// s.rounds: rodadas do snake quando o redraft pede outro máximo de time (sem ele, o máximo da liga).
+Draft.prototype.totalTurns = function () { return this.n() * (this.s.rounds || this.cfg.max); };
 Draft.prototype.coachAt = function (t) {
   var n = this.n(), r = Math.floor(t / n), p = t % n;
   return r % 2 === 0 ? this.s.order[p] : this.s.order[n - 1 - p];
@@ -120,13 +121,19 @@ Draft.prototype.current = function () {
   return this.s.status === 'running' || this.s.status === 'paused' ? this.coachAt(this.s.turn) : null;
 };
 Draft.prototype.find = function (name) { return this.byKey[normName(name)] || null; };
-Draft.prototype.roster = function (c) { return this.s.picks.filter(function (p) { return p.coach === c; }); };
+// Pick com "out" saiu do time (devolvido ou eliminado no redraft): fica no histórico, mas não conta no roster nem no board.
+Draft.prototype.roster = function (c) { return this.s.picks.filter(function (p) { return p.coach === c && !p.out; }); };
 Draft.prototype.spent = function (c) { return this.roster(c).reduce(function (a, p) { return a + p.pts; }, 0); };
-Draft.prototype.remaining = function (c) { return this.cfg.cap - this.spent(c); };
+// Limites por coach (redraft): state.limits[c] = { cap, max, min, block }. Sem limits, valem os da liga.
+Draft.prototype.limOf = function (c) { return (this.s.limits && this.s.limits[c]) || null; };
+Draft.prototype.capOf = function (c) { var l = this.limOf(c); return l && l.cap != null ? l.cap : this.cfg.cap; };
+Draft.prototype.maxOf = function (c) { var l = this.limOf(c); return l && l.max != null ? l.max : this.cfg.max; };
+Draft.prototype.minOf = function (c) { var l = this.limOf(c); return l && l.min != null ? l.min : this.cfg.min; };
+Draft.prototype.remaining = function (c) { return this.capOf(c) - this.spent(c); };
 Draft.prototype.takenMap = function () {
   if (!this._taken || this._takenLen !== this.s.picks.length) {
     var m = {};
-    for (var i = 0; i < this.s.picks.length; i++) m[normName(this.s.picks[i].mon)] = this.s.picks[i].coach;
+    for (var i = 0; i < this.s.picks.length; i++) if (!this.s.picks[i].out) m[normName(this.s.picks[i].mon)] = this.s.picks[i].coach;
     this._taken = m;
     this._takenLen = this.s.picks.length;
     this._cheap = {};
@@ -136,8 +143,8 @@ Draft.prototype.takenMap = function () {
 Draft.prototype.ownerOf = function (key) { return this.takenMap()[key] || null; };
 Draft.prototype.isDone = function (c) {
   var size = this.roster(c).length;
-  if (size >= this.cfg.max) return true;
-  if (size < this.cfg.min) return false;
+  if (size >= this.maxOf(c)) return true;
+  if (size < this.minOf(c)) return false;
   return this.s.finished.indexOf(c) >= 0 || this.remaining(c) < this.cheapest('');
 };
 Draft.prototype.cheapest = function (exceptKey) {
@@ -170,6 +177,8 @@ Draft.prototype.validate = function (coach, name, opts) {
   var mon = this.find(name);
   if (!mon) return name + ' não está no board.';
   if (mon.banned) return mon.name + ' está banido.';
+  var lim = this.limOf(coach);
+  if (lim && lim.block && lim.block.indexOf(mon.key) >= 0) return 'Você devolveu ' + mon.name + ' neste redraft e não pode pegá-lo de volta.';
   var owner = this.ownerOf(mon.key);
   if (owner) return mon.name + ' já foi draftado por ' + owner + '.';
   if (mon.dex) {
@@ -178,10 +187,10 @@ Draft.prototype.validate = function (coach, name, opts) {
   }
   var left = this.remaining(coach) - mon.pts;
   if (left < 0) return mon.name + ' custa ' + mon.pts + ' e restam só ' + this.remaining(coach) + ' pontos.';
-  var missing = Math.max(0, this.cfg.min - (this.roster(coach).length + 1));
+  var min = this.minOf(coach), missing = Math.max(0, min - (this.roster(coach).length + 1));
   var floor = this.cfg.minPrice != null ? this.cfg.minPrice : this.cheapest(mon.key);
   if (left < missing * floor)
-    return 'Depois de ' + mon.name + ' sobrariam ' + left + ' pontos, mas é preciso guardar ' + missing * floor + ' para chegar a ' + this.cfg.min + ' Pokémon.';
+    return 'Depois de ' + mon.name + ' sobrariam ' + left + ' pontos, mas é preciso guardar ' + missing * floor + ' para chegar a ' + min + ' Pokémon.';
   return null;
 };
 
@@ -213,6 +222,7 @@ Draft.prototype.pick = function (coach, name, opts) {
     at: opts.now || Date.now(),
   };
   if (!owed) delete entry.owedTurn;
+  if (this.s.phase) entry.phase = this.s.phase; // 'redraft': pick da segunda sessão, separado do draft original no histórico
   this.s.picks.push(entry);
   if (onTurn) this.advance(opts.now);
   return entry;
@@ -242,7 +252,7 @@ Draft.prototype.skipCurrent = function (now) {
 
 Draft.prototype.finishEarly = function (coach, now) {
   var size = this.roster(coach).length;
-  if (size < this.cfg.min) throw new Error('É preciso ter pelo menos ' + this.cfg.min + ' Pokémon para encerrar (tem ' + size + ').');
+  if (size < this.minOf(coach)) throw new Error('É preciso ter pelo menos ' + this.minOf(coach) + ' Pokémon para encerrar (tem ' + size + ').');
   if (this.s.finished.indexOf(coach) < 0) this.s.finished.push(coach);
   this.clearOwed(coach);
   if (this.current() === coach) this.advance(now);
