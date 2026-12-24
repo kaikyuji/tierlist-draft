@@ -521,6 +521,7 @@
   .chpt { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:1; min-width:0; overflow:hidden; background:var(--sunk); border:1px solid var(--line); }
   .chpt img { width:100%; height:100%; object-fit:contain; display:block; } .chpt img.sd { image-rendering:pixelated; width:120%; height:120%; }
   .chpt.f { border-style:dashed; } .chpt.f img { filter:grayscale(1); opacity:.38; }
+  .chpt.ne { border-style:dotted; border-color:var(--dash); background:transparent; } .chpt.ne img { opacity:.5; }
   .chpt.f::after { content:""; position:absolute; inset:0; background:linear-gradient(to top right, transparent calc(50% - 1px), var(--accent) calc(50% - 1px), var(--accent) calc(50% + 1px), transparent calc(50% + 1px)); opacity:.55; }
   .chpl.l .chpt:not(.f) { border-color:var(--rule); }
   .chhl { margin-top:10px; padding:8px 10px; border:1px solid var(--line); background:var(--sunk); font-size:13px; } .chhl b { font:700 10.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); } .chhl ul { margin:6px 0 0; padding-left:18px; } .chhl li { margin:2px 0; }
@@ -530,7 +531,7 @@
   .chtmg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:8px; }
   .chk { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; text-align:center; }
   .chk .chpt { width:100%; max-width:54px; } .chk .nm { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:600; }
-  .chk .kd { font:400 10.5px/1 var(--mono); color:var(--muted); } .chk .kd b { color:var(--ink); } .chk.f .nm { color:var(--muted); text-decoration:line-through; }
+  .chk .kd { font:400 10.5px/1 var(--mono); color:var(--muted); } .chk .kd b { color:var(--ink); } .chk.f .nm { color:var(--muted); text-decoration:line-through; } .chk.ne .nm { color:var(--muted); } .chk.ne .kd { font-style:italic; }
   @media (min-width:641px) { .chtmg { grid-template-columns:repeat(6, minmax(0, 1fr)); } .chteams { gap:12px; } }
   @media (max-width:640px) {
     button.chm.pend { grid-template-columns:24px minmax(0,1fr) 42px minmax(0,1fr) 10px; gap:5px; font-size:12.5px; }
@@ -2022,13 +2023,22 @@ function cTeam(m, g, coach) {
   var sd = cSideOf(m, g, coach); if (!sd) return null;
   var list = (sd.mons && sd.mons.length) ? sd.mons.map(function (x) { return { species: x.species, base: x.base, fainted: !!x.fainted, kills: x.kills || 0 }; })
     : (sd.brought || []).map(function (x) { return { species: x, base: x, fainted: (sd.fainted || []).indexOf(x) >= 0, kills: (sd.kills || {})[x] || 0 }; });
-  return list.map(function (x) { var b = cBoardMon(coach, x.species, x.base); return { name: b ? b.name : x.species, species: x.species, mon: b, fainted: x.fainted, kills: x.kills }; });
+  var out = list.map(function (x) { var b = cBoardMon(coach, x.species, x.base); return { name: b ? b.name : x.species, species: x.species, mon: b, fainted: x.fainted, kills: x.kills, entered: true }; });
+  // Quem estava na prévia e não entrou vai no fim. A prévia pode vir genérica ("Sneasel", "Urshifu-*"): casa com um pick do coach que ainda sobrou.
+  (sd.unused || []).forEach(function (sp) {
+    var s0 = String(sp).replace(/-\*$/, ''), b = cBoardMon(coach, s0, s0);
+    if (!b) { var root = norm(s0.split('-')[0]), used = out.map(function (t) { return t.name; });
+      var pk = V.picks.filter(function (p) { return p.coach === coach && used.indexOf(p.mon) < 0 && cSdId(p.mon).indexOf(root) === 0; })[0];
+      if (pk) b = findMon(pk.mon) || { name: pk.mon }; }
+    out.push({ name: b ? b.name : s0, species: s0, mon: b, fainted: false, kills: 0, entered: false });
+  });
+  return out;
 }
 function cPort(t, big) {
   var m = t.mon, u = m && m.dex ? pmdUrl(m) : null, fb = (m && m.sprite) || cGen5(t.species), g5 = cGen5(t.species);
   var srcs = [u, fb, g5].filter(function (x, i, a) { return x && a.indexOf(x) === i; });
-  var tip = t.name + (t.fainted ? ' · desmaiou' : '') + (t.kills ? ' · ' + t.kills + ' KO' + (t.kills > 1 ? 's' : '') : '');
-  return '<span class="chpt' + (t.fainted ? ' f' : '') + (big ? ' big' : '') + '" title="' + h(tip) + '">' + (srcs.length ? '<img loading="lazy" alt="' + h(t.name) + '" src="' + h(srcs[0]) + '" data-alt="' + h(srcs.slice(1).join('|')) + '" class="' + (srcs[0] === u ? '' : 'sd') + '" onerror="cImgErr(this)">' : '') + '</span>';
+  var tip = t.name + (t.entered === false ? ' · não entrou' : '') + (t.fainted ? ' · desmaiou' : '') + (t.kills ? ' · ' + t.kills + ' KO' + (t.kills > 1 ? 's' : '') : '');
+  return '<span class="chpt' + (t.fainted ? ' f' : '') + (t.entered === false ? ' ne' : '') + (big ? ' big' : '') + '" title="' + h(tip) + '">' + (srcs.length ? '<img loading="lazy" alt="' + h(t.name) + '" src="' + h(srcs[0]) + '" data-alt="' + h(srcs.slice(1).join('|')) + '" class="' + (srcs[0] === u ? '' : 'sd') + '" onerror="cImgErr(this)">' : '') + '</span>';
 }
 function cImgErr(el) { var a = (el.dataset.alt || '').split('|').filter(Boolean); if (a.length) { el.src = a.shift(); el.dataset.alt = a.join('|'); el.className = 'sd'; } else el.remove(); }
 function vChave() {
@@ -2091,7 +2101,7 @@ function cMdlTeams(m, g) {
     var t = cTeam(m, g, x); if (!t || !t.length) return '';
     var k = 0, f = 0; t.forEach(function (p) { k += p.kills; f += p.fainted ? 1 : 0; });
     return '<div class="chtm' + (x === g.w ? ' w' : ' l') + '"><div class="chtmh"><b>' + h(x) + '</b><span class="mut">' + k + ' KOs · ' + f + ' desmaios</span></div><div class="chtmg">' +
-      t.map(function (p) { return '<div class="chk' + (p.fainted ? ' f' : '') + '">' + cPort(p, true) + '<span class="nm">' + h(p.name) + '</span><span class="kd"><b>' + p.kills + '</b>K · <b>' + (p.fainted ? 1 : 0) + '</b>D</span></div>'; }).join('') + '</div></div>';
+      t.map(function (p) { return '<div class="chk' + (p.fainted ? ' f' : '') + (p.entered === false ? ' ne' : '') + '">' + cPort(p, true) + '<span class="nm">' + h(p.name) + '</span>' + (p.entered === false ? '<span class="kd">não entrou</span>' : '<span class="kd"><b>' + p.kills + '</b>K · <b>' + (p.fainted ? 1 : 0) + '</b>D</span>') + '</div>'; }).join('') + '</div></div>';
   };
   var a = col(m.a), b = col(m.b), hl = (g.stats && g.stats.highlights) || [];
   return (a || b ? '<div class="chteams">' + a + b + '</div>' : '') + (hl.length ? '<div class="chhl"><b>Destaques</b><ul>' + hl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></div>' : '');

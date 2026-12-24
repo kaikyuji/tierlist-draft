@@ -133,7 +133,7 @@ function memDb() {
 }
 const fixture = (p1, p2, winner) => ({
   id: 'gen9nationaldexdraft-1', formatid: 'gen9nationaldexdraft', players: [p1, p2],
-  log: ['|player|p1|' + p1 + '|1', '|player|p2|' + p2 + '|2', '|poke|p1|Garchomp, L50, M|', '|poke|p1|Rotom-Wash, L50|', '|poke|p2|Pikachu, L50, F|', '|poke|p2|Dragonite, L50, M|',
+  log: ['|player|p1|' + p1 + '|1', '|player|p2|' + p2 + '|2', '|poke|p1|Garchomp, L50, M|', '|poke|p1|Rotom-Wash, L50|', '|poke|p2|Pikachu, L50, F|', '|poke|p2|Dragonite, L50, M|', '|poke|p2|Urshifu-*, L50, M|',
     '|start', '|switch|p1a: Chomp|Garchomp, L50, M|100/100', '|switch|p2a: Pika|Pikachu, L50, F|100/100', '|turn|1',
     '|move|p1a: Chomp|Earthquake|p2a: Pika', '|-damage|p2a: Pika|0 fnt', '|faint|p2a: Pika', '|switch|p2a: Nite|Dragonite, L50, M|100/100', '|turn|2',
     '|move|p2a: Nite|Extreme Speed|p1a: Chomp', '|-damage|p1a: Chomp|0 fnt', '|faint|p1a: Chomp', '|switch|p1a: Rotom|Rotom-Wash, L50|100/100', '|turn|3',
@@ -200,9 +200,10 @@ test('permissões: só admin ou um dos dois coaches envia; o servidor confere', 
   assert.deepEqual(g.stats.players, ['BrenoSD', 'skyver_sd']); assert.equal(g.stats.winner, 'skyver_sd');
   assert.equal(g.stats.timeline, undefined); assert.equal(g.stats.momentum, undefined); assert.ok('totals' in g.stats.sides.p1);
   assert.ok(g.stats.sides.p2.mons.every((x) => x.nick === undefined && typeof x.kills === 'number' && typeof x.fainted === 'boolean'));
+  assert.deepEqual(g.stats.sides.p2.unused, ['Urshifu']); assert.deepEqual(g.stats.sides.p1.unused, []);
   // A página recebe a versão enxuta: portraits e K/D, sem as listas brutas.
   const vs = (await handle(db, { action: 'view', slug: SLUG }, {})).chave.matches.find((x) => x.id === 'D1').games[0].stats;
-  assert.equal(vs.sides.p1.brought, undefined); assert.deepEqual(vs.sides.p2.mons.find((x) => x.species === 'Dragonite'), { species: 'Dragonite', base: 'Dragonite', kills: 2, fainted: false });
+  assert.equal(vs.sides.p1.brought, undefined); assert.deepEqual(vs.sides.p2.unused, ['Urshifu']); assert.deepEqual(vs.sides.p2.mons.find((x) => x.species === 'Dragonite'), { species: 'Dragonite', base: 'Dragonite', kills: 2, fainted: false });
   // Com resultado, o jogador não muda mais (nem o outro jogador).
   await assert.rejects(send('skyver', { match: 'D1', url: URL1, winner: 'Breno' }), (e) => e.status === 403);
   await assert.rejects(send('breno', { match: 'D1', url: URL1, winner: 'Breno' }), (e) => e.status === 403);
@@ -242,4 +243,11 @@ test('sem contas do Showdown: lados ligados pelo vencedor escolhido, com aviso',
   assert.match(r.message, /Liguei os lados pelo vencedor escolhido: bar = Breno, foo = Skyver/);
   const g = db.leagues[0].state.chave.matches.find((x) => x.id === 'D1').games[0];
   assert.equal(g.aSide, 'p2'); assert.equal(g.sideBy, 'vencedor');
+});
+
+test('prévia: quem não entrou na batalha, sem duplicar Mega nem forma revelada depois', () => {
+  const mons = [{ species: 'Dragalge-Mega', base: 'Dragalge' }, { species: 'Mewtwo', base: 'Mewtwo' }, { species: 'Sneasel-Hisui', base: 'Sneasel-Hisui' }, { species: 'Urshifu-Rapid-Strike', base: 'Urshifu-Rapid-Strike' }];
+  assert.deepEqual(C.unusedOf(['Dragalge', 'Mew', 'Mewtwo', 'Sneasel', 'Urshifu', 'Kingambit'], mons), ['Mew', 'Kingambit']);
+  assert.deepEqual(C.unusedOf(undefined, mons), []);
+  assert.deepEqual(C.unusedOf(['Rotom-Wash', 'Rotom-Heat'], [{ species: 'Rotom-Heat', base: 'Rotom-Heat' }]), ['Rotom-Wash']);
 });

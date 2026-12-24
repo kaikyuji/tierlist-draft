@@ -121,15 +121,30 @@ export function slimReplay(r) {
     if (m.damageTaken != null) o.damageTaken = typeof m.damageTaken === 'number' ? m.damageTaken : m.damageTaken.total || 0;
     return o;
   };
-  const side = (x) => x && { player: x.player, brought: x.brought || [], fainted: x.fainted || [], kills: x.kills || {}, totals: x.totals || null, mons: (x.mons || []).map(mon) };
+  const side = (x) => x && { player: x.player, brought: x.brought || [], fainted: x.fainted || [], kills: x.kills || {}, totals: x.totals || null, mons: (x.mons || []).map(mon),
+    preview: x.preview || [], unused: unusedOf(x.preview, x.mons) };
   return { id: r.id || null, formatid: r.formatid || null, players: r.players || [], winner: r.winner || null, tie: !!r.tie, forfeit: !!r.forfeit, turns: r.turns || 0,
     score: r.score || null, mvp: r.mvp || null, firstBlood: r.firstBlood || null, biggestHit: r.biggestHit || null, highlights: (r.highlights || []).slice(0, 8),
     sides: { p1: side(r.sides && r.sides.p1), p2: side(r.sides && r.sides.p2) } };
 }
+// Pokémon da prévia (|poke|) que não entraram na batalha. A prévia pode ser genérica ("Sneasel" para Sneasel-Hisui, "Urshifu" para
+// Urshifu-*) e não mostra a Mega: primeiro casa pelo nome exato, depois pela espécie base (parte antes do primeiro "-").
+export function unusedOf(preview, mons) {
+  const left = (mons || []).map((m) => ({ s: toID(m.species), b: toID(m.base), root: toID(String(m.species || '').split('-')[0]) })), out = [], rest = [];
+  for (const p of preview || []) {
+    const i = left.findIndex((m) => m.s === toID(p) || m.b === toID(p));
+    if (i >= 0) left.splice(i, 1); else rest.push(p);
+  }
+  for (const p of rest) {
+    const i = left.findIndex((m) => m.root === toID(String(p).split('-')[0]));
+    if (i >= 0) left.splice(i, 1); else out.push(p);
+  }
+  return out;
+}
 // O que a página recebe em cada poll: só o que a tela usa (portraits, K/D, destaques).
 export function viewStats(st) {
   if (!st) return null;
-  const side = (x) => x && { player: x.player, mons: (x.mons || []).map((m) => ({ species: m.species, base: m.base, kills: m.kills || 0, fainted: !!m.fainted })), totals: x.totals ? { pivots: x.totals.pivots, switches: x.totals.switches, hazardsSet: x.totals.hazardsSet } : null };
+  const side = (x) => x && { player: x.player, mons: (x.mons || []).map((m) => ({ species: m.species, base: m.base, kills: m.kills || 0, fainted: !!m.fainted })), unused: x.unused || [], totals: x.totals ? { pivots: x.totals.pivots, switches: x.totals.switches, hazardsSet: x.totals.hazardsSet } : null };
   return { players: st.players, winner: st.winner, turns: st.turns, score: st.score || null, mvp: st.mvp || null, highlights: (st.highlights || []).slice(0, 5), sides: { p1: side(st.sides && st.sides.p1), p2: side(st.sides && st.sides.p2) } };
 }
 // rep: saída de parseReplay ({ players: [p1, p2], winner: nome|null, ... }).
