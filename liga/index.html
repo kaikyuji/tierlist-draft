@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- iPhone: sem isto o navegador lê "Rotom-Heat 86" como endereço e cria link para o mapa (a 2ª é a do Chrome) -->
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="chrome" content="nointentdetection">
 <title>Draft League</title>
 <meta name="theme-color" content="#f1ece1">
 <script>(function(){try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
@@ -239,6 +242,7 @@
   .mul > div { display:flex; align-items:center; gap:6px; min-width:0; padding:2px 8px; } .mul.tb > div { flex-direction:row-reverse; }
   .mul .spr { flex:0 0 34px; width:34px; height:34px; background:transparent; border:0; } .mul .spr img, .mul .spr img.sd { width:34px; height:34px; }
   .mul .mn { flex:1; min-width:0; font-size:12px; line-height:1.15; overflow-wrap:anywhere; } .mul.tb .mn { text-align:right; }
+  .mul .sv::before { content:attr(data-v); } /* fora do texto: "nome + número" virava link de mapa no iPhone */
   .mul .sv { flex:0 0 auto; font:700 15px/1 var(--mono); color:var(--ink); }
   @media (max-width:820px) {
     .mu { grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"ha hb" "pk pk" "ga gb" "hs hs" "sp sp"; }
@@ -1823,7 +1827,7 @@ function vMatchup() {
       if (g.length % 3 === 1) g.splice(g.length - 1, 0, '<div></div>'); // o último sozinho fica no meio
       while (g.length < cells) g.push('<div></div>');
       out += '<div class="mug t' + side + '">' + g.join('') + '</div>';
-      var l = t.map(function (x) { return '<div>' + img(x.m) + '<span class="mn">' + h(x.name) + '</span><span class="sv">' + (x.spe == null ? '–' : x.spe) + '</span></div>'; });
+      var l = t.map(function (x) { return '<div>' + img(x.m) + '<span class="mn">' + h(x.name) + '</span><span class="sv" role="img" aria-label="speed ' + (x.spe == null ? 'desconhecida' : x.spe) + '" data-v="' + (x.spe == null ? '–' : x.spe) + '"></span></div>'; });
       while (l.length < most) l.push('<div></div>');
       lists += '<div class="mul t' + side + '">' + l.join('') + '</div>';
     });
