@@ -443,6 +443,64 @@
   @media (max-width:640px) { .tr { grid-template-columns:26px 50px 1fr 84px 66px; } .hm { display:none; } .big { font-size:28px; } .stat { min-width:50%; border-bottom:1px solid var(--line); } }
   @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
   @media (max-width:640px) { .tier .chips { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; } .mchip { width:auto; } .mchip span:last-child { max-width:100%; } }
+  /* chaveamento: abas internas, grupos (classificação + rodadas) e janela da partida */
+  .chsubs { display:flex; gap:6px; margin:0 0 12px; overflow-x:auto; }
+  .chsubs button { flex:0 0 auto; font:700 11px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; padding:10px 12px; background:transparent; color:var(--ink); border:1.5px solid var(--line); }
+  .chsubs button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+  .chhd { margin:0 0 4px; } .chhint { margin:0 0 12px; font-size:12.5px; }
+  .card.chsoon > b { font:800 20px/1.2 var(--hd); letter-spacing:-.01em; text-transform:none; color:var(--ink); } .chsoon p { margin:6px 0 0; }
+  .chgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap:14px; }
+  .chgrid > .card { margin:0; min-width:0; padding:12px; }
+  .chg.mine { border:1.5px solid var(--green); }
+  .chgh { display:flex; align-items:baseline; gap:10px; } .chg .chgh > b.chgt { font:800 20px/1 var(--hd); letter-spacing:-.02em; text-transform:none; color:var(--ink); } .chgh .mut { font:400 11px var(--mono); margin-left:auto; }
+  .uav.xs { --s:18px; font-size:10px; }
+  .chjump { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } .chjump button { padding:7px 12px; font:700 11px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; background:var(--field); color:var(--ink); border:1px solid var(--line); } .chjump button.mine { border-color:var(--green); color:var(--green); }
+  .chg { scroll-margin-top:130px; }
+  .chtw { overflow-x:auto; margin:10px -4px 0; }
+  table.chst { width:100%; border-collapse:collapse; font:700 12px/1 var(--mono); }
+  table.chst th { font-size:9.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); border-bottom:1.5px solid var(--ink); padding:6px 4px; text-align:center; line-height:1.2; vertical-align:bottom; }
+  table.chst td { padding:6px 4px; border-bottom:1px solid var(--row); text-align:center; white-space:nowrap; }
+  table.chst .nm { text-align:left; font-family:var(--tx); width:40%; }
+  table.chst th .sh { display:none; }
+  table.chst tr.q td:first-child { box-shadow:inset 3px 0 0 var(--green); } table.chst tr.q td { background:var(--green-bg); }
+  table.chst tr.qs td:first-child { box-shadow:inset 3px 0 0 var(--line); }
+  table.chst tr.chme td.nm b, table.chst tr.chme .chn > span:last-child { text-decoration:underline; text-underline-offset:3px; }
+  .chn { display:flex; align-items:center; gap:6px; min-width:0; font:600 13px/1.2 var(--tx); } .chn > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .chhs { display:inline-flex; gap:2px; } .chhs i { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; font:700 9px/1 var(--mono); font-style:normal; color:#fff; }
+  .chhs i.w { background:var(--green); } .chhs i.l { background:var(--accent); } .chhs i.t { background:var(--muted); }
+  .chleg { margin:6px 0 0; font-size:11.5px; } .chkey { display:inline-block; width:10px; height:10px; vertical-align:-1px; background:var(--green); } .chkey.s { background:var(--line); }
+  .chms { margin-top:10px; border-top:1px solid var(--line); }
+  .chr { font:700 10px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:10px 0 4px; }
+  button.chm { display:grid; grid-template-columns:28px minmax(0,1fr) 46px minmax(0,1fr) 12px; align-items:center; gap:6px; width:100%; min-height:38px; padding:6px 6px; margin:0 0 3px; background:var(--field); color:var(--ink); border:1px solid var(--line); border-left:3px solid var(--line); font:500 13px/1.2 var(--tx); text-align:left; cursor:pointer; }
+  button.chm:hover { border-color:var(--ink2); } button.chm.chme { border-left-color:var(--green); }
+  .chm > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chm > span:nth-child(2) { text-align:right; }
+  .chm .no { font:400 10px var(--mono); color:var(--muted); } .chm .go { color:var(--muted); }
+  .chm .sc { text-align:center; font:700 11px/1 var(--mono); color:var(--ink2); background:var(--sunk); padding:5px 0; }
+  .chm.pend .sc { background:transparent; border:1px dashed var(--line); padding:4px 0; color:var(--faint); }
+  .chm .w { font-weight:800; color:var(--green); } .chm .l { color:var(--muted); }
+  .chmdl { width:min(480px, 100%); }
+  .chmh { display:flex; align-items:flex-start; gap:10px; } .chmh > div { flex:1; min-width:0; } .chmh .chr { margin:0 0 6px; } .chmh h3 { margin:0; overflow-wrap:anywhere; }
+  .chsc { margin-top:12px; border:1px solid var(--line); } .chsr { display:flex; align-items:center; gap:8px; padding:9px 10px; } .chsr + .chsr { border-top:1px solid var(--line); }
+  .chsr b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chsr.chme { box-shadow:inset 3px 0 0 var(--green); } .chsr.w { background:var(--green-bg); } .chsr.w b { color:var(--green); } .chsr.l b { color:var(--muted); font-weight:600; }
+  .chsp { font:800 15px/1 var(--mono); } .chsr.w .chsp { color:var(--green); } .chsr.l .chsp { color:var(--muted); }
+  .chst2 { margin-top:10px; align-items:center; font-size:14px; } .chst2 .pill { margin:0; }
+  .chgm { margin:10px 0 0; font-size:14px; line-height:1.5; overflow-wrap:anywhere; } .chgm a { font-weight:700; }
+  .chwarn { color:var(--gold); background:var(--gold-bg); border:1px solid var(--gold); padding:6px 8px; margin:6px 0 0; font-size:13px; }
+  .chact { margin-top:12px; } button.g.dng { color:var(--accent); border-color:var(--accent); }
+  .chform { margin-top:14px; padding-top:12px; border-top:1.5px solid var(--ink); } .chform > b { font:800 16px/1.2 var(--hd); }
+  .chform input { width:100%; } .chform .mut { margin:8px 0 0; font-size:12px; }
+  .chwin { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .chwin button { min-height:44px; padding:8px; background:var(--field); color:var(--ink); border:1.5px solid var(--line); font:700 14px/1.2 var(--tx); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chwin button.on { background:var(--green-bg); border-color:var(--green); color:var(--green); box-shadow:inset 0 0 0 1px var(--green); }
+  .chform .err { color:var(--accent); font-size:12.5px; margin:8px 0 0; display:none; }
+  button.chsend { width:100%; margin-top:12px; min-height:44px; }
+  @media (max-width:640px) {
+    .chgrid > .card { padding:10px; }
+    table.chst th .lf { display:none; } table.chst th .sh { display:inline; }
+    table.chst td, table.chst th { padding:6px 3px; } table.chst { font-size:11.5px; }
+    .chn { font-size:12.5px; gap:5px; } .chhs i { width:13px; height:13px; font-size:8px; }
+    button.chm { grid-template-columns:24px minmax(0,1fr) 42px minmax(0,1fr) 10px; gap:5px; font-size:12.5px; }
+  }
 </style>
 </head>
 <body>
@@ -501,7 +559,7 @@ if (RESET) history.replaceState(null, '', location.pathname);
 if (SLUG && HOST) { localStorage.setItem('hostKey:' + SLUG, HOST); history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG)); }
 if (SLUG) HOST = localStorage.getItem('hostKey:' + SLUG);
 var SESSION = localStorage.getItem('session'), USERNAME = localStorage.getItem('username');
-var V = null, BOARD = null, RANKS = [], tab = (/^(draft|board|fila|times|matchup|hist|host)$/.test(P.get('t') || '') ? P.get('t') : 'draft'), q = null, qDirty = false, busy = false, search = '', filt = 'disp';
+var V = null, BOARD = null, RANKS = [], tab = (/^(draft|board|fila|times|matchup|chave|hist|host)$/.test(P.get('t') || '') ? P.get('t') : 'draft'), q = null, qDirty = false, busy = false, search = '', filt = 'disp';
 
 function $(id) { return document.getElementById(id); }
 function h(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
@@ -1247,25 +1305,29 @@ function render() {
   var stt = { setup: 'esperando coaches', running: 'draft rolando', paused: 'pausado', finished: 'terminou' }[V.status] || V.status;
   pageHead('Liga' + (V.format ? ' · ' + V.format : '') + ' · ' + stt, V.name); setNav('ligas');
   if (V.isHost) $('title').insertAdjacentHTML('beforeend', '<button class="g tedit" title="Renomear a liga" onclick="renameLeague()">✏️</button>');
-  var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft'], ['board', 'Board']];
+  var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft']];
+  if (V.chave) tabs.push(['chave', 'Chaveamento']);
+  tabs.push(['board', 'Board']);
   if (V.me) { var qn = qAll().length; tabs.push(['fila', 'Minha fila' + (qn ? ' (' + qn + ')' : '')]); }
   tabs.push(['times', 'Times'], ['matchup', 'Matchup'], ['hist', 'Histórico']);
   if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
   if (TABAT !== tab) { TABAT = tab; var tb = $('tabs'), on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
-  var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, matchup: vMatchup, hist: vHist, host: vHost }[tab] || vDraft;
+  var fn = { draft: vDraft, board: vBoard, fila: vFila, times: vTimes, matchup: vMatchup, chave: vChave, hist: vHist, host: vHost }[tab] || vDraft;
+  if (tab === 'chave' && !V.chave) { tab = 'draft'; fn = vDraft; }
   if (tab === 'draft' && document.activeElement && document.activeElement.id === 'cmd' && $('cmd').value) return;
   var keep = tab === 'board' && $('boardList') && document.activeElement && document.activeElement.id === 'q';
   if (keep) { drawBoard(); return; }
   document.body.className = document.body.className.replace(/\btab-\w+/g, '').trim() + ' tab-' + tab;
   setMain(topBanner() + fn());
+  if (CMDL && !(document.activeElement && document.activeElement.id === 'cfUrl')) cMdlDraw();
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
   tickCd();
   if (tab === 'board' && $('q')) $('q').value = search;
   if (tab === 'draft' && $('cmd') && myTurn() && !('ontouchstart' in window)) $('cmd').focus();
 }
-function go(t) { tab = t; try { if (SLUG) history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + (t !== 'draft' ? '&t=' + t : '') + (t === 'matchup' ? muQuery() : '')); } catch (e) {} render(); window.scrollTo(0, 0); var b = document.querySelector('#tabs button.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+function go(t) { tab = t; try { if (SLUG) history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + (t !== 'draft' ? '&t=' + t : '') + (t === 'matchup' ? muQuery() : '')); } catch (e) {} if (t === 'chave') cUrl(); render(); window.scrollTo(0, 0); var b = document.querySelector('#tabs button.on'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 // Mesmas contas do servidor (server/logic.js) para a faixa de horário do timer.
 // Faixa de horário do timer (opcional). Com cfg.winFrom e cfg.winTo (horas, 0 a 24), o prazo de cada vez
 // só corre dentro dessa faixa, no fuso cfg.winTz (minutos em relação ao UTC; padrão -180, horário de Brasília).
@@ -1863,6 +1925,135 @@ function movePick(n) {
 }
 function removePick(n) { var p = pickByN(n); ask({ title: 'Remover o pick ' + pickTag(p) + (p ? ' (' + p.mon + ')' : '') + '?', msg: 'O coach ganha um pick atrasado para repor.', ok: 'Remover', danger: true }, function () { host('removePick', { n: n }); }); }
 var HVIEW = 'grade', HSEL = null, ASSIGN = null, TSEL = '';
+// =============== chaveamento (fase de grupos fixa; mata-mata e estatísticas em breve) ===============
+// Rota: &t=chave&c=grupos|mm|stats, e &m=<id da partida> abre a janela da partida.
+var CSUB = (/^(grupos|mm|stats)$/.test(P.get('c') || '') ? P.get('c') : 'grupos'), CMDL = P.get('m') || null, CMDLB = null, CF = {};
+function cUrl() {
+  try { if (SLUG && tab === 'chave') history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + '&t=chave' + (CSUB !== 'grupos' ? '&c=' + CSUB : '') + (CMDL ? '&m=' + encodeURIComponent(CMDL) : '')); } catch (e) {}
+}
+function cGo(sub) { CSUB = sub; cUrl(); render(); }
+function cMe() { return V.me ? V.me.coach : null; }
+function cMatch(id) { return ((V.chave && V.chave.matches) || []).filter(function (m) { return m.id === id; })[0] || null; }
+function cCanSend(m) { return !!(V.isHost || (!m.winner && cMe() && (m.a === cMe() || m.b === cMe()))); }
+function cDt(t) { return t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
+function vChave() {
+  var subs = [['grupos', 'Fase de Grupos'], ['mm', 'Mata-Mata'], ['stats', 'Estatísticas']];
+  var out = '<div class="chsubs" role="tablist">' + subs.map(function (s) { return '<button role="tab" aria-selected="' + (CSUB === s[0]) + '" class="' + (CSUB === s[0] ? 'on' : '') + '" onclick="cGo(\'' + s[0] + '\')">' + h(s[1]) + '</button>'; }).join('') + '</div>';
+  if (!V.chave) return out + '<div class="card mut">Esta liga ainda não tem chaveamento.</div>';
+  if (CSUB === 'mm') return out + '<div class="card chsoon"><b>Mata-Mata</b><p class="mut">Em breve. Os 4 primeiros de cada grupo passam para o mata-mata, em melhor de 3.</p></div>';
+  if (CSUB === 'stats') return out + '<div class="card chsoon"><b>Estatísticas</b><p class="mut">Em breve. Os KOs e desmaios de cada Pokémon saem dos replays enviados nas partidas.</p></div>';
+  var C = V.chave, done = C.matches.filter(function (m) { return m.winner; }).length;
+  out += '<div class="chhd"><span class="mut">' + C.groups.length + ' grupos · passam ' + C.advance + ' de cada · partidas em MD1 · vitória vale ' + C.points.win + ' ponto · ' + done + '/' + C.matches.length + ' partidas jogadas</span></div>';
+  out += '<p class="mut chhint">Toque numa partida para ver o resultado e o replay' + (V.isHost ? ' ou lançar o resultado.' : cMe() ? '. Nas suas partidas, você mesmo envia o replay.' : '.') + '</p>';
+  var mineG = cMe() && C.groups.filter(function (g) { return g.players.indexOf(cMe()) >= 0; })[0];
+  out += '<div class="chjump">' + C.groups.map(function (g) { var mi = mineG && mineG.name === g.name; return '<button class="' + (mi ? 'mine' : '') + '" onclick="cJump(\'' + js(g.name) + '\')">Grupo ' + h(g.name) + (mi ? ' · seu' : '') + '</button>'; }).join('') + '</div>';
+  return out + '<div class="chgrid">' + C.groups.map(cGroup).join('') + '</div>';
+}
+function cJump(n) { var e = $('chg' + n); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function cGroup(g) {
+  var C = V.chave, me = cMe(), ms = C.matches.filter(function (m) { return m.group === g.name; }), rounds = {}, played = ms.some(function (m) { return m.winner; });
+  ms.forEach(function (m) { (rounds[m.round] = rounds[m.round] || []).push(m); });
+  var th = function (full, short, tip) { return '<th title="' + h(tip || full) + '"><span class="lf">' + h(full) + '</span><span class="sh">' + h(short) + '</span></th>'; };
+  var out = '<div class="card chg' + (me && g.players.indexOf(me) >= 0 ? ' mine' : '') + '" id="chg' + h(g.name) + '"><div class="chgh"><b class="chgt">Grupo ' + h(g.name) + '</b><span class="mut">' + ms.filter(function (m) { return m.winner; }).length + '/' + ms.length + ' partidas</span></div>' +
+    '<div class="chtw"><table class="chst"><thead><tr>' + th('Classificação', '#') + '<th class="nm">Participante</th>' + th('Partidas V-D-E', 'V-D-E', 'Partidas: vitórias, derrotas e empates') + th('TB', 'TB', 'Desempate: pontos nos jogos entre os empatados') +
+    th('Vitórias em sets', 'Sets V') + th('Empate em sets', 'Sets E') + th('Pts', 'Pts', 'Pontos') + th('Histórico de partidas', 'Hist.') + '</tr></thead><tbody>' +
+    g.table.map(function (r) {
+      var ac = ACC[r.coach], q = r.pos <= C.advance;
+      return '<tr class="' + (q ? (played ? 'q' : 'qs') : '') + (r.coach === me ? ' chme' : '') + '"><td>' + r.pos + '</td><td class="nm"><span class="chn">' + avatarHtml(ac && ac.avatar, ac ? ac.user : r.coach, 'xs') + '<span>' + h(r.coach) + '</span></span></td>' +
+        '<td>' + r.w + '-' + r.l + '-' + r.t + '</td><td>' + r.tb + '</td><td>' + r.gw + '</td><td>' + r.gt + '</td><td><b>' + r.pts + '</b></td><td class="hi"><span class="chhs">' +
+        (r.hist.length ? r.hist.slice(-5).map(function (x) { return '<i class="' + x.toLowerCase() + '" title="' + (x === 'W' ? 'Vitória' : x === 'L' ? 'Derrota' : 'Empate') + '">' + (x === 'W' ? 'V' : x === 'L' ? 'D' : 'E') + '</i>'; }).join('') : '<span class="mut">–</span>') + '</span></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p class="mut chleg"><span class="chkey' + (played ? '' : ' s') + '"></span> passam os ' + C.advance + ' primeiros · desempate: pontos › confronto direto (TB) › vitórias em sets › seed</p>';
+  out += '<div class="chms">' + Object.keys(rounds).sort(function (a, b) { return a - b; }).map(function (r) {
+    return '<div class="chr">Rodada ' + h(r) + '</div>' + rounds[r].map(cMRow).join('');
+  }).join('') + '</div>';
+  return out + '</div>';
+}
+function cMRow(m) {
+  var me = cMe(), w = m.winner, side = function (x) { return '<span class="' + (w ? (x === w ? 'w' : 'l') : '') + '">' + h(x) + '</span>'; };
+  var sc = w ? (w === m.a ? '1 – 0' : '0 – 1') : 'vs';
+  if (w && m.bo > 1) { var a = 0, b = 0; (m.games || []).forEach(function (g) { if (g.w === m.a) a++; else if (g.w === m.b) b++; }); sc = a + ' – ' + b; }
+  return '<button class="chm' + (w ? '' : ' pend') + (me && (m.a === me || m.b === me) ? ' chme' : '') + '" onclick="cMOpen(\'' + js(m.id) + '\')" title="' + h(m.a + ' × ' + m.b + (w ? ' · ' + w + ' venceu' : ' · sem resultado')) + '"><span class="no">#' + m.n + '</span>' + side(m.a) + '<span class="sc">' + sc + '</span>' + side(m.b) + '<span class="go">›</span></button>';
+}
+// ---------- janela da partida (não sai da tela; fecha no ✕, no Esc ou clicando fora) ----------
+function cMOpen(id) { CMDLB = document.activeElement; CMDL = id; CF = { id: id }; cUrl(); cMdlDraw(); var x = $('cmdlX'); if (x) x.focus(); }
+function cMClose() {
+  CMDL = null; CF = {}; var w = $('cmdl'); if (w) { w.classList.remove('on'); w.innerHTML = ''; }
+  cUrl();
+  if (CMDLB && CMDLB.focus && document.body.contains(CMDLB)) try { CMDLB.focus(); } catch (e) {}
+  CMDLB = null;
+}
+function cKos(g, side) {
+  // KOs feitos pelo coach do lado ('a'|'b') neste jogo, pelas estatísticas do replay.
+  var st = g.stats, s = g.aSide && st && st.sides ? (side === 'a' ? g.aSide : g.aSide === 'p1' ? 'p2' : 'p1') : null, k = 0;
+  if (!s || !st.sides[s]) return null;
+  var kl = st.sides[s].kills || {};
+  Object.keys(kl).forEach(function (x) { k += Number(kl[x]) || 0; });
+  return k;
+}
+function cMdlBody(m) {
+  var me = cMe(), w = m.winner, gs = m.games || [];
+  var side = function (x) {
+    var ac = ACC[x];
+    return '<div class="chsr' + (w ? (x === w ? ' w' : ' l') : '') + (x === me ? ' chme' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : x, 'sm') + '<b>' + h(x) + '</b><span class="sp"></span>' + (w ? '<span class="chsp">' + (x === w ? 'V' : 'D') + '</span>' : '') + '</div>';
+  };
+  var out = '<div class="chmh"><div><div class="chr">Grupo ' + h(m.group) + ' · Rodada ' + m.round + ' · #' + m.n + ' · MD' + (m.bo || 1) + '</div><h3 id="cmdlH">' + h(m.a + ' × ' + m.b) + '</h3></div><button class="g sm" id="cmdlX" aria-label="Fechar" onclick="cMClose()">✕</button></div>' +
+    '<div class="chsc">' + side(m.a) + side(m.b) + '</div>' +
+    '<div class="row wrap chst2"><span class="pill' + (w ? ' green' : ' yel') + '">' + (w ? 'Finalizada' : 'Aguardando resultado') + '</span>' + (w ? '<span><b>' + h(w) + '</b> venceu</span>' : '') + '</div>';
+  gs.forEach(function (g, i) {
+    var ka = cKos(g, 'a'), kb = cKos(g, 'b');
+    out += '<div class="chgm">' + (gs.length > 1 ? '<b>Jogo ' + (i + 1) + ':</b> ' + h(g.w) + ' venceu · ' : '') +
+      '<a href="' + h(g.url) + '" target="_blank" rel="noopener">▶ Ver replay</a>' + (ka != null ? ' · <span class="mut">KOs: ' + h(m.a) + ' ' + ka + ' × ' + kb + ' ' + h(m.b) + '</span>' : '') +
+      '<div class="mut">Enviado por ' + h(g.by || '?') + (g.at ? ' · ' + h(cDt(g.at)) : '') + (g.stats && g.stats.players ? ' · ' + h(g.stats.players.join(' × ')) : '') + '</div>' +
+      (g.statsErr ? '<div class="chwarn">Estatísticas faltando: ' + h(g.statsErr) + '</div>' : g.warn ? '<div class="chwarn">' + h(g.warn) + '</div>' : '') + '</div>';
+  });
+  if (!gs.length) out += '<p class="mut chgm">Ainda sem replay.</p>';
+  out += '<div class="row wrap chact"><button class="g" onclick="cMu(\'' + js(m.a) + '\',\'' + js(m.b) + '\')">⚔️ Matchup dos times</button>' +
+    (V.isHost && w ? '<button class="g dng" onclick="cClear(\'' + js(m.id) + '\')">Apagar resultado</button>' : '') + '</div>';
+  if (cCanSend(m)) {
+    var win = CF.winner || '';
+    out += '<div class="chform"><b>' + (w ? 'Corrigir resultado (admin)' : 'Enviar resultado') + '</b>' +
+      '<label class="f" for="cfUrl">Link do replay do Showdown</label><input id="cfUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="https://replay.pokemonshowdown.com/…" value="' + h(CF.url || '') + '" oninput="CF.url=this.value">' +
+      '<label class="f">Quem venceu?</label><div class="chwin">' + [m.a, m.b].map(function (x) { return '<button type="button" class="' + (win === x ? 'on' : '') + '" aria-pressed="' + (win === x) + '" onclick="CF.winner=\'' + js(x) + '\';cMdlDraw()">' + h(x) + '</button>'; }).join('') + '</div>' +
+      '<div class="err" id="cfErr"></div><button class="b chsend" onclick="cSend()">' + (w ? 'Salvar correção' : 'Enviar resultado') + '</button>' +
+      '<p class="mut">O site lê o replay para as estatísticas. Se ele não abrir, o resultado fica salvo do mesmo jeito.</p></div>';
+  } else if (!w && !V.isHost) {
+    out += '<p class="mut chgm">' + (!USERNAME ? 'Os jogadores desta partida entram na conta para enviar o replay.' : 'Só ' + h(m.a) + ', ' + h(m.b) + ' ou o admin enviam o resultado.') + '</p>';
+  } else if (w && me && (m.a === me || m.b === me)) {
+    out += '<p class="mut chgm">Algo errado no resultado? Fale com o admin da liga.</p>';
+  }
+  return out;
+}
+function cMdlDraw() {
+  var w = $('cmdl');
+  if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="cmdl" class="dlgw" onmousedown="if(event.target===this)cMClose()"></div>'); w = $('cmdl'); }
+  var m = CMDL && V && V.chave && tab === 'chave' ? cMatch(CMDL) : null;
+  if (!m) { if (CMDL && V && V.chave) { CMDL = null; cUrl(); } w.classList.remove('on'); w.innerHTML = ''; return; }
+  var foc = document.activeElement && w.contains(document.activeElement) ? document.activeElement.id : null, sc = w.firstChild ? w.firstChild.scrollTop : 0;
+  w.innerHTML = '<div class="dlg chmdl" role="dialog" aria-modal="true" aria-labelledby="cmdlH">' + cMdlBody(m) + '</div>';
+  w.classList.add('on'); w.firstChild.scrollTop = sc;
+  var f = foc && $(foc); if (f) f.focus();
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !DLG && CMDL) { e.preventDefault(); cMClose(); } });
+function cErr(t) { var e = $('cfErr'); if (e) { e.textContent = t; e.style.display = t ? 'block' : 'none'; } }
+function cSend() {
+  var m = cMatch(CMDL); if (!m) return;
+  var url = String(CF.url || '').trim();
+  if (!url) return cErr('Cole o link do replay.');
+  if (!CF.winner) return cErr('Escolha quem venceu.');
+  cErr('');
+  var b = document.querySelector('.chsend'); if (b) { b.disabled = true; b.textContent = 'Lendo o replay…'; }
+  api({ action: 'chaveResult', slug: SLUG, hostKey: HOST || undefined, match: m.id, url: url, winner: CF.winner }).then(function (x) {
+    fx('stamp', { text: '✅ Resultado salvo', color: 'var(--green)' }); toast(x.message, 7000); CF = { id: m.id }; refresh();
+  }, function (e) { var b2 = document.querySelector('.chsend'); if (b2) { b2.disabled = false; b2.textContent = m.winner ? 'Salvar correção' : 'Enviar resultado'; } cErr(e.message); });
+}
+function cClear(id) {
+  var m = cMatch(id);
+  ask({ title: 'Apagar o resultado?', msg: m.a + ' × ' + m.b + ' volta a ficar sem resultado, e o replay sai da partida.', ok: 'Apagar', danger: true }, function () {
+    call({ action: 'chaveClear', slug: SLUG, hostKey: HOST || undefined, match: id }, function (x) { toast(x.message); refresh(); });
+  });
+}
+function cMu(a, b) { var w = $('cmdl'); CMDL = null; CF = {}; if (w) { w.classList.remove('on'); w.innerHTML = ''; } MU.a = a; MU.b = b; MU.open = null; go('matchup'); }
 function vHist() {
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
     '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
