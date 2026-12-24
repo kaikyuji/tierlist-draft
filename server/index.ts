@@ -183,8 +183,11 @@ const db = {
     const rows = check(await sb.from('leagues').select('slug, state->deadline').eq('state->>status', 'running').not('state->deadline', 'is', null)) as any[];
     const due = rows.filter((r) => r.deadline && Number(r.deadline) <= now).map((r) => r.slug);
     // Redraft com "travar no prazo": o prazo das devoluções vence com o draft parado (status finished), então vem de outra busca.
-    const rel = check(await sb.from('leagues').select('slug, rd:state->chave->redraft->cfg').eq('state->chave->redraft->>status', 'release')) as any[];
-    for (const r of rel) if (r.rd && r.rd.autoLock && r.rd.releaseUntil && Number(r.rd.releaseUntil) <= now && due.indexOf(r.slug) < 0) due.push(r.slug);
+    // Isolado num try: se essa busca falhar, o timer normal dos drafts continua funcionando.
+    try {
+      const rel = check(await sb.from('leagues').select('slug, rd:state->chave->redraft->cfg').eq('state->chave->redraft->>status', 'release')) as any[];
+      for (const r of rel) if (r.rd && r.rd.autoLock && r.rd.releaseUntil && Number(r.rd.releaseUntil) <= now && due.indexOf(r.slug) < 0) due.push(r.slug);
+    } catch (e) { console.error('dueLeagues redraft', e); }
     return due;
   },
 };
