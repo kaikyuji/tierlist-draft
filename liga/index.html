@@ -523,6 +523,7 @@
   .chpt.f { border-style:dashed; } .chpt.f img { filter:grayscale(1); opacity:.38; }
   .chpt.f::after { content:""; position:absolute; inset:0; background:linear-gradient(to top right, transparent calc(50% - 1px), var(--accent) calc(50% - 1px), var(--accent) calc(50% + 1px), transparent calc(50% + 1px)); opacity:.55; }
   .chpl.l .chpt:not(.f) { border-color:var(--rule); }
+  .chhl { margin-top:10px; padding:8px 10px; border:1px solid var(--line); background:var(--sunk); font-size:13px; } .chhl b { font:700 10.5px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); } .chhl ul { margin:6px 0 0; padding-left:18px; } .chhl li { margin:2px 0; }
   .chteams { display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
   .chtm { border:1px solid var(--line); padding:8px; } .chtm.w { border-color:var(--green); background:var(--green-bg); }
   .chtmh { display:flex; align-items:baseline; gap:8px; } .chtmh b { font:800 15px/1.2 var(--hd); } .chtm.w .chtmh b { color:var(--green); } .chtmh .mut { margin-left:auto; font:400 11px var(--mono); }
@@ -2092,8 +2093,8 @@ function cMdlTeams(m, g) {
     return '<div class="chtm' + (x === g.w ? ' w' : ' l') + '"><div class="chtmh"><b>' + h(x) + '</b><span class="mut">' + k + ' KOs · ' + f + ' desmaios</span></div><div class="chtmg">' +
       t.map(function (p) { return '<div class="chk' + (p.fainted ? ' f' : '') + '">' + cPort(p, true) + '<span class="nm">' + h(p.name) + '</span><span class="kd"><b>' + p.kills + '</b>K · <b>' + (p.fainted ? 1 : 0) + '</b>D</span></div>'; }).join('') + '</div></div>';
   };
-  var a = col(m.a), b = col(m.b);
-  return a || b ? '<div class="chteams">' + a + b + '</div>' : '';
+  var a = col(m.a), b = col(m.b), hl = (g.stats && g.stats.highlights) || [];
+  return (a || b ? '<div class="chteams">' + a + b + '</div>' : '') + (hl.length ? '<div class="chhl"><b>Destaques</b><ul>' + hl.map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul></div>' : '');
 }
 // ---------- janela da partida (não sai da tela; fecha no ✕, no Esc ou clicando fora) ----------
 function cMOpen(id) { CMDLB = document.activeElement; CMDL = id; CF = { id: id }; cUrl(); cMdlDraw(); var x = $('cmdlX'); if (x) x.focus(); }
@@ -2107,8 +2108,9 @@ function cKos(g, side) {
   // KOs feitos pelo coach do lado ('a'|'b') neste jogo, pelas estatísticas do replay.
   var st = g.stats, s = g.aSide && st && st.sides ? (side === 'a' ? g.aSide : g.aSide === 'p1' ? 'p2' : 'p1') : null, k = 0;
   if (!s || !st.sides[s]) return null;
-  var kl = st.sides[s].kills || {};
-  Object.keys(kl).forEach(function (x) { k += Number(kl[x]) || 0; });
+  var sd = st.sides[s];
+  if (sd.mons && sd.mons.length) sd.mons.forEach(function (x) { k += Number(x.kills) || 0; });
+  else { var kl = sd.kills || {}; Object.keys(kl).forEach(function (x) { k += Number(kl[x]) || 0; }); }
   return k;
 }
 function cMdlBody(m) {

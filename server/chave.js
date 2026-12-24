@@ -109,11 +109,28 @@ export function standings(chave, gname) {
 export function toID(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 // O replay em si é lido por replay.js (parseReplay/fetchReplay). Aqui só ligamos os lados aos coaches
 // e guardamos o mínimo para as estatísticas (KDR) depois.
+// O que fica gravado por jogo (estado da liga): o necessário para KDR e estatísticas por Pokémon, sem o log nem a linha do tempo.
+// Um jogo fica em ~4-6 KB (o resultado completo do parseReplay passa de 15 KB).
+const MON_KEYS = ['species', 'base', 'kills', 'deaths', 'koTurn', 'killedBy', 'victims', 'lead', 'switchesIn', 'turnsActive', 'pivots', 'hazardsSet', 'hazardsRemoved',
+  'damageDealt', 'indirectDamage', 'healing', 'crits', 'megaEvolved', 'tera', 'item', 'ability', 'hpLeft', 'score', 'mvp'];
 export function slimReplay(r) {
-  const side = (x) => x && { player: x.player, brought: x.brought || [], fainted: x.fainted || [], kills: x.kills || {},
-    mons: (x.mons || []).map((m) => ({ species: m.species, base: m.base, kills: m.kills, fainted: !!m.fainted })) };
+  const mon = (m) => {
+    const o = {};
+    for (const k of MON_KEYS) if (m[k] !== undefined && m[k] !== null && !(Array.isArray(m[k]) && !m[k].length) && !(typeof m[k] === 'object' && !Array.isArray(m[k]) && !Object.keys(m[k]).length)) o[k] = m[k];
+    o.fainted = !!m.fainted; o.kills = m.kills || 0;
+    if (m.damageTaken != null) o.damageTaken = typeof m.damageTaken === 'number' ? m.damageTaken : m.damageTaken.total || 0;
+    return o;
+  };
+  const side = (x) => x && { player: x.player, brought: x.brought || [], fainted: x.fainted || [], kills: x.kills || {}, totals: x.totals || null, mons: (x.mons || []).map(mon) };
   return { id: r.id || null, formatid: r.formatid || null, players: r.players || [], winner: r.winner || null, tie: !!r.tie, forfeit: !!r.forfeit, turns: r.turns || 0,
+    score: r.score || null, mvp: r.mvp || null, firstBlood: r.firstBlood || null, biggestHit: r.biggestHit || null, highlights: (r.highlights || []).slice(0, 8),
     sides: { p1: side(r.sides && r.sides.p1), p2: side(r.sides && r.sides.p2) } };
+}
+// O que a página recebe em cada poll: só o que a tela usa (portraits, K/D, destaques).
+export function viewStats(st) {
+  if (!st) return null;
+  const side = (x) => x && { player: x.player, mons: (x.mons || []).map((m) => ({ species: m.species, base: m.base, kills: m.kills || 0, fainted: !!m.fainted })), totals: x.totals ? { pivots: x.totals.pivots, switches: x.totals.switches, hazardsSet: x.totals.hazardsSet } : null };
+  return { players: st.players, winner: st.winner, turns: st.turns, score: st.score || null, mvp: st.mvp || null, highlights: (st.highlights || []).slice(0, 5), sides: { p1: side(st.sides && st.sides.p1), p2: side(st.sides && st.sides.p2) } };
 }
 // rep: saída de parseReplay ({ players: [p1, p2], winner: nome|null, ... }).
 export function winSideOf(rep) {
@@ -138,6 +155,11 @@ export function sidesOf(rep, m, winner, accA, accB) {
     if (repWinner !== winner) warn = 'No replay quem venceu foi ' + repWinner + ', mas o resultado salvo diz ' + winner + '.';
   }
   if (!winSide) warn = 'O replay não tem vencedor (empate ou batalha incompleta).';
-  if (by === 'vencedor') warn = (warn ? warn + ' ' : '') + 'Os nicks do replay (' + rep.players.join(' × ') + ') não batem com as contas do Showdown dos coaches: lados ligados pelo vencedor escolhido.';
+  if (by === 'vencedor') {
+    const nick = (side) => rep.players[side === 'p1' ? 0 : 1] || side, bSide = aSide === 'p1' ? 'p2' : 'p1';
+    warn = (warn ? warn + ' ' : '') + 'Os nicks do replay (' + rep.players.join(' × ') + ') não são as contas do Showdown cadastradas no perfil de ' + m.a + ' e ' + m.b +
+      '. Liguei os lados pelo vencedor escolhido: ' + nick(aSide) + ' = ' + m.a + ', ' + nick(bSide) + ' = ' + m.b + '. Confira se o replay é desta partida.';
+  }
+  if (!aSide) warn = (warn ? warn + ' ' : '') + 'Não deu para saber qual lado do replay é cada coach, então os Pokémon e KOs não aparecem por time.';
   return { aSide, by, warn };
 }

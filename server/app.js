@@ -351,6 +351,11 @@ export async function handle(db, body, ctx = {}) {
         await tickLeague(db, L.slug, now);
         L = await db.getLeague(body.slug);
       }
+      // Chaveamento: na primeira visita depois do deploy, grava os grupos do seed em state.chave (uma vez só; mutate é versionado,
+      // então duas visitas ao mesmo tempo não duplicam nada: a segunda já encontra state.chave e não grava).
+      if (!L.state.chave && C.seedFor(L.slug)) {
+        try { await mutate(db, L.slug, (d) => { if (!d.s.chave) d.s.chave = C.buildChave(C.seedFor(L.slug)); return 'chave'; }, now); L = await db.getLeague(body.slug); } catch (e) { /* o view continua com o seed */ }
+      }
       if (body.v && body.v === L.version) return { same: true, v: L.version, now };
       const user = await userOf(db, body.session);
       const isHost = (!!body.hostKey && body.hostKey === L.host_key) || !!(user && (await db.isLeagueHost(L.id, user.id)));
@@ -859,7 +864,7 @@ function chaveView(L) {
   return {
     advance: C.ADVANCE, points: C.POINTS,
     groups: ch.groups.map((g) => ({ name: g.name, players: g.players, table: C.standings(ch, g.name) })),
-    matches: ch.matches,
+    matches: ch.matches.map((m) => ({ ...m, games: (m.games || []).map((g) => ({ ...g, stats: C.viewStats(g.stats) })) })),
   };
 }
 // Partida dentro do estado (cria state.chave a partir do seed na primeira gravação).

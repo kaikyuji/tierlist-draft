@@ -92,7 +92,10 @@ test('lados do replay: pelas contas, pelo nome, ou pelo vencedor escolhido', () 
   assert.equal(w.aSide, 'p1'); assert.match(w.warn, /No replay quem venceu foi Skyver/);
   assert.equal(C.sidesOf({ players: ['Skyver', 'xx'], winner: 'xx' }, m, 'Breno', [], []).aSide, 'p2');
   const v = C.sidesOf({ players: ['foo', 'bar'], winner: 'bar' }, m, 'Breno', [], []);
-  assert.equal(v.aSide, 'p2'); assert.equal(v.by, 'vencedor'); assert.match(v.warn, /não batem/);
+  assert.equal(v.aSide, 'p2'); assert.equal(v.by, 'vencedor');
+  assert.equal(v.warn, 'Os nicks do replay (foo × bar) não são as contas do Showdown cadastradas no perfil de Breno e Skyver. Liguei os lados pelo vencedor escolhido: bar = Breno, foo = Skyver. Confira se o replay é desta partida.');
+  const n = C.sidesOf({ players: ['foo', 'bar'], winner: null }, m, 'Breno', [], []);
+  assert.equal(n.aSide, null); assert.match(n.warn, /não tem vencedor.*Não deu para saber qual lado/);
 });
 
 // ---------- envio de resultado pelo handle() de verdade ----------
@@ -167,7 +170,10 @@ test('view: liga com seed mostra os grupos; outra liga recebe chave null', async
   const c = await view();
   assert.equal(c.groups.length, 4); assert.equal(c.matches.length, 60); assert.equal(c.advance, 4);
   assert.equal(c.groups[3].table[0].coach, 'Skyver');
-  assert.equal(db.leagues[0].state.chave, undefined, 'view não grava nada');
+  // Primeira visita grava os grupos do seed no estado (sem resultados); a segunda não grava de novo.
+  const st = db.leagues[0].state.chave, v1 = db.leagues[0].version;
+  assert.ok(st && st.matches.length === 60 && st.matches.every((m) => m.winner === null && m.games.length === 0));
+  await view(); assert.equal(db.leagues[0].version, v1, 'segunda visita não grava');
   const o = await handle(db, { action: 'create', name: 'Outra', coaches: ['X', 'Y'], items: [{ name: 'Pikachu', pts: 1 }] }, ctx());
   assert.equal((await handle(db, { action: 'view', slug: o.slug }, ctx())).chave, null);
 });
@@ -192,6 +198,11 @@ test('permissões: só admin ou um dos dois coaches envia; o servidor confere', 
   assert.equal(g.stats.ok, undefined); assert.equal(g.stats.events, undefined);
   assert.deepEqual(g.stats.sides.p1.fainted.length, 2); assert.equal(g.stats.sides.p2.kills.Dragonite, 2); assert.equal(g.stats.sides.p1.kills.Garchomp, 1);
   assert.deepEqual(g.stats.players, ['BrenoSD', 'skyver_sd']); assert.equal(g.stats.winner, 'skyver_sd');
+  assert.equal(g.stats.timeline, undefined); assert.equal(g.stats.momentum, undefined); assert.ok('totals' in g.stats.sides.p1);
+  assert.ok(g.stats.sides.p2.mons.every((x) => x.nick === undefined && typeof x.kills === 'number' && typeof x.fainted === 'boolean'));
+  // A página recebe a versão enxuta: portraits e K/D, sem as listas brutas.
+  const vs = (await handle(db, { action: 'view', slug: SLUG }, {})).chave.matches.find((x) => x.id === 'D1').games[0].stats;
+  assert.equal(vs.sides.p1.brought, undefined); assert.deepEqual(vs.sides.p2.mons.find((x) => x.species === 'Dragonite'), { species: 'Dragonite', base: 'Dragonite', kills: 2, fainted: false });
   // Com resultado, o jogador não muda mais (nem o outro jogador).
   await assert.rejects(send('skyver', { match: 'D1', url: URL1, winner: 'Breno' }), (e) => e.status === 403);
   await assert.rejects(send('breno', { match: 'D1', url: URL1, winner: 'Breno' }), (e) => e.status === 403);
@@ -228,7 +239,7 @@ test('sem contas do Showdown: lados ligados pelo vencedor escolhido, com aviso',
   const { send, store, db } = await setup();
   store['gen9nationaldexdraft-1'] = fixture('foo', 'bar', 'bar');
   const r = await send('breno', { match: 'D1', url: URL1, winner: 'Breno' });
-  assert.match(r.message, /não batem/);
+  assert.match(r.message, /Liguei os lados pelo vencedor escolhido: bar = Breno, foo = Skyver/);
   const g = db.leagues[0].state.chave.matches.find((x) => x.id === 'D1').games[0];
   assert.equal(g.aSide, 'p2'); assert.equal(g.sideBy, 'vencedor');
 });
