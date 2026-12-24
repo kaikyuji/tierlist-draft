@@ -1,4 +1,6 @@
 import { Draft, newState, normName, dexOf, setDexMap, addActive, activeBetween } from './logic.js';
+import * as C from './chave.js';
+import { fetchReplay, normalizeReplayUrl } from './replay.js';
 
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -45,7 +47,7 @@ export function spriteOf(name) {
   const rest = id(parts.slice(1).join(''));
   const f = [rest, forme].filter(Boolean).join('');
   if (!base) return null;
-  return 'https://play.pokemon.showdown.com/sprites/gen5/' + base + (f ? '-' + f : '') + '.png';
+  return 'https://play.pokemonshowdown.com/sprites/gen5/' + base + (f ? '-' + f : '') + '.png';
 }
 
 export function buildBoard(items) {
@@ -349,6 +351,11 @@ export async function handle(db, body, ctx = {}) {
         await tickLeague(db, L.slug, now);
         L = await db.getLeague(body.slug);
       }
+      // Chaveamento: na primeira visita depois do deploy, grava os grupos do seed em state.chave (uma vez só; mutate é versionado,
+      // então duas visitas ao mesmo tempo não duplicam nada: a segunda já encontra state.chave e não grava).
+      if (!L.state.chave && C.seedFor(L.slug)) {
+        try { await mutate(db, L.slug, (d) => { if (!d.s.chave) d.s.chave = C.buildChave(C.seedFor(L.slug)); return 'chave'; }, now); L = await db.getLeague(body.slug); } catch (e) { /* o view continua com o seed */ }
+      }
       if (body.v && body.v === L.version) return { same: true, v: L.version, now };
       const user = await userOf(db, body.session);
       const isHost = (!!body.hostKey && body.hostKey === L.host_key) || !!(user && (await db.isLeagueHost(L.id, user.id)));
@@ -363,6 +370,7 @@ export async function handle(db, body, ctx = {}) {
       }
       const links = await db.coachLinks(L.id);
       out.taken = Object.fromEntries(Object.entries(links).filter(([, x]) => x.user).map(([c]) => [c, true]));
+      out.chave = chaveView(L);
       if (isHost) { out.hostKey = L.host_key; out.links = links; out.hosts = await db.leagueHosts(L.id);
         const linked = new Set(Object.values(links).map((x) => x.user).filter(Boolean));
         out.visitors = (await db.leagueVisitors(L.id)).filter((u) => !linked.has(u) && out.hosts.indexOf(u) < 0); }
@@ -816,6 +824,29 @@ export async function handle(db, body, ctx = {}) {
       }, now);
     }
 
+    case 'chaveResult':
+      return chaveResult(db, body, ctx, now);
+
+    // Aba Estatísticas: público como o view, e só é pedido quando a aba abre (não pesa no poll da liga).
+    case 'chaveStats': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const ch = C.chaveOf(L.slug, L.state);
+      if (!ch) throw bad('Esta liga não tem chaveamento.');
+      return { v: L.version, stats: C.chaveStats(ch) };
+    }
+
+    case 'chaveClear': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga pode apagar um resultado.');
+      return mutate(db, body.slug, (d) => {
+        const m = chaveMatch(L.slug, d.s, body.match);
+        m.games = []; m.winner = null; m.at = null; m.by = null;
+        return 'Resultado de ' + m.a + ' × ' + m.b + ' apagado.';
+      }, now);
+    }
+
     case 'tick': {
       const due = await db.dueLeagues(now);
       for (const slug of due) await tickLeague(db, slug, now).catch(() => {});
@@ -831,5 +862,82 @@ async function tickLeague(db, slug, now) {
   return mutate(db, slug, (d) => {
     if (d.s.status === 'running' && d.s.deadline && now >= d.s.deadline) d.skipCurrent(now);
     return 'tick';
+  }, now);
+}
+
+// ---------- chaveamento (fase de grupos fixa por liga, sem configuração) ----------
+// O que a página recebe: grupos com a classificação já calculada e as partidas.
+function chaveView(L) {
+  const ch = C.chaveOf(L.slug, L.state);
+  if (!ch) return null;
+  return {
+    advance: C.ADVANCE, points: C.POINTS,
+    groups: ch.groups.map((g) => ({ name: g.name, players: g.players, table: C.standings(ch, g.name) })),
+    matches: ch.matches.map((m) => ({ ...m, games: (m.games || []).map((g) => ({ ...g, stats: C.viewStats(g.stats) })) })),
+  };
+}
+// Partida dentro do estado (cria state.chave a partir do seed na primeira gravação).
+function chaveMatch(slug, s, id) {
+  if (!s.chave) {
+    const seed = C.seedFor(slug);
+    if (!seed) throw bad('Esta liga não tem chaveamento.');
+    s.chave = C.buildChave(seed);
+  }
+  const m = s.chave.matches.find((x) => x.id === String(id || ''));
+  if (!m) throw bad('Partida não encontrada.');
+  return m;
+}
+async function chaveResult(db, body, ctx, now) {
+  const L = await db.getLeague(body.slug);
+  if (!L) throw new HttpError(404, 'Liga não encontrada.');
+  const ch = C.chaveOf(L.slug, L.state);
+  if (!ch) throw bad('Esta liga não tem chaveamento.');
+  const m0 = ch.matches.find((x) => x.id === String(body.match || ''));
+  if (!m0) throw bad('Partida não encontrada.');
+  const isHost = await hostOk(db, L, body);
+  const user = await userOf(db, body.session);
+  if (!isHost) {
+    if (!user) throw new HttpError(401, 'Entre na sua conta.');
+    const coach = await db.coachByUser(L.id, user.id);
+    if (!coach || (coach !== m0.a && coach !== m0.b)) throw new HttpError(403, 'Só os jogadores desta partida (ou o admin) enviam o resultado.');
+    if (m0.winner) throw new HttpError(403, 'Esta partida já tem resultado. Para mudar, fale com o admin.');
+  }
+  const winner = String(body.winner || '');
+  if (winner !== m0.a && winner !== m0.b) throw bad('Escolha quem venceu: ' + m0.a + ' ou ' + m0.b + '.');
+  const nu = normalizeReplayUrl(body.url);
+  if (!nu.ok) throw bad(nu.error);
+  const rid = { id: nu.id, rid: nu.id.replace(/-[a-z0-9]+pw$/, '') };
+  const used = ch.matches.find((x) => x.id !== m0.id && (x.games || []).some((g) => g.rid === rid.rid));
+  if (used) throw bad('Esse replay já foi usado em ' + used.a + ' × ' + used.b + '.');
+  // Busca e lê o replay. Se não der, salva mesmo assim (link + vencedor), com as estatísticas faltando.
+  let stats = null, statsErr = null, side = { aSide: null, by: null, warn: null };
+  try {
+    // ctx.fetchImpl: só nos testes / servidor local (no Deno é o fetch global).
+    const res = await fetchReplay('https://replay.pokemonshowdown.com/' + rid.id, ctx.fetchImpl || fetch);
+    if (!res || !res.ok) throw new Error((res && res.error) || 'o Showdown não devolveu um replay válido');
+    const rep = C.slimReplay(res);
+    let acc = {};
+    try { acc = (db.leagueAccounts ? await db.leagueAccounts(L.slug) : null) || {}; } catch (e) { acc = {}; }
+    const sd = (c) => (acc[c] && acc[c].showdown) || [];
+    side = C.sidesOf(rep, m0, winner, sd(m0.a), sd(m0.b));
+    stats = rep;
+  } catch (e) { statsErr = String((e && e.message) || e).slice(0, 200); }
+  const by = user ? user.username : 'admin';
+  const game = { url: 'https://replay.pokemonshowdown.com/' + rid.id, rid: rid.rid, w: winner, by, at: now, aSide: side.aSide, sideBy: side.by, warn: side.warn, stats, statsErr };
+  return mutate(db, body.slug, (d) => {
+    const m = chaveMatch(L.slug, d.s, m0.id);
+    if (!isHost && m.winner) throw new HttpError(403, 'Esta partida acabou de receber um resultado. Para mudar, fale com o admin.');
+    const gi = body.game == null || body.game === '' ? null : Number(body.game);
+    if (m.bo <= 1) m.games = [game];
+    else if (isHost && Number.isInteger(gi) && gi >= 0 && gi < m.games.length) m.games[gi] = game;
+    else if (m.winner) throw bad('A série já terminou.');
+    else m.games.push(game);
+    const w = C.gameWins(m), need = C.needWins(m.bo);
+    m.winner = w.a >= need ? m.a : w.b >= need ? m.b : null;
+    m.at = now; m.by = by;
+    let msg = '✅ Resultado salvo: ' + winner + ' venceu' + (m.bo > 1 ? ' (série ' + w.a + '×' + w.b + ')' : '') + '.';
+    if (statsErr) msg += ' Não consegui ler o replay: ' + statsErr.replace(/\.$/, '') + '. O resultado ficou salvo, só as estatísticas dele ficam faltando.';
+    else if (side.warn) msg += ' Aviso: ' + side.warn;
+    return msg;
   }, now);
 }
