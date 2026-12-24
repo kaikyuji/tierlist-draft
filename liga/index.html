@@ -1405,10 +1405,11 @@ function render() {
   pageHead('Liga' + (V.format ? ' · ' + V.format : '') + ' · ' + stt, V.name); setNav('ligas');
   if (V.isHost) $('title').insertAdjacentHTML('beforeend', '<button class="g tedit" title="Renomear a liga" onclick="renameLeague()">✏️</button>');
   var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft']];
-  if (V.chave) tabs.push(['chave', 'Chaveamento']);
   tabs.push(['board', 'Board']);
   if (V.me) { var qn = qAll().length; tabs.push(['fila', 'Minha fila' + (qn ? ' (' + qn + ')' : '')]); }
-  tabs.push(['times', 'Times'], ['matchup', 'Matchup'], ['hist', 'Histórico']);
+  tabs.push(['times', 'Times'], ['matchup', 'Matchup']);
+  if (V.chave) tabs.push(['chave', 'Chaveamento']);
+  tabs.push(['hist', 'Histórico']);
   if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
   if (TABAT !== tab) { TABAT = tab; var tb = $('tabs'), on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
