@@ -2,7 +2,7 @@
 // Rodar com: node --test server/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle } from './app.js';
+import { handle, clearAnaliseCache } from './app.js';
 import * as C from './chave.js';
 
 const SLUG = 'galaaxy-ndc-6a5r';
@@ -282,4 +282,36 @@ test('estatísticas: Mega soma no Pokémon base', () => {
   const ch = { matches: [{ id: 'A1', group: 'A', a: 'X', b: 'Y', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor-Mega', 2) }] }, { id: 'A2', group: 'A', a: 'X', b: 'Z', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor', 1) }] }] };
   const r = C.chaveStats(ch).mons.filter((x) => x.coach === 'X');
   assert.equal(r.length, 1); assert.deepEqual([r[0].sp, r[0].base, r[0].g, r[0].k], ['Staraptor-Mega', 'Staraptor', 2, 3]);
+});
+
+test('análise completa: usa só o link salvo, não grava nada, trata partida sem replay e guarda em cache', async () => {
+  clearAnaliseCache();
+  const { send, store, db, ctx } = await setup();
+  store['gen9nationaldexdraft-1'] = fixture('BrenoSD', 'skyver_sd', 'skyver_sd');
+  db.accounts = { Breno: { showdown: ['brenosd'] }, Skyver: { showdown: ['skyversd'] } };
+  await send('skyver', { match: 'D1', url: URL1, winner: 'Skyver' });
+  const calls = [], base = ctx(), fetchImpl = async (u) => { calls.push(String(u)); return base.fetchImpl(u); };
+  const ana = (o, c = {}) => handle(db, { action: 'chaveAnalise', slug: SLUG, ...o }, { ...base, fetchImpl, ...c });
+  const v0 = db.leagues[0].version, st0 = JSON.stringify(db.leagues[0].state);
+  // Partida sem replay e partida inexistente.
+  await assert.rejects(ana({ match: 'D2' }), (e) => e.status === 400 && /ainda não tem replay/.test(e.message));
+  await assert.rejects(ana({ match: 'ZZ' }), (e) => e.status === 400);
+  await assert.rejects(ana({ match: 'D1', game: 1 }), (e) => e.status === 400);
+  // Um link mandado pelo cliente é ignorado: vale o que está salvo na partida.
+  const r = await ana({ match: 'D1', url: 'https://replay.pokemonshowdown.com/gen9nationaldexdraft-999' });
+  assert.equal(calls.length, 1); assert.match(calls[0], /gen9nationaldexdraft-1\.json/);
+  assert.equal(r.cached, false); assert.equal(r.aSide, 'p1'); assert.deepEqual([r.a, r.b, r.w], ['Breno', 'Skyver', 'Skyver']);
+  assert.ok(r.result.ok && r.result.timeline && r.result.momentum && r.result.events, 'resultado completo do parseReplay');
+  assert.deepEqual(r.result.players, ['BrenoSD', 'skyver_sd']);
+  // Segunda vez vem do cache; depois de 10 min busca de novo.
+  const r2 = await ana({ match: 'D1' });
+  assert.equal(r2.cached, true); assert.equal(calls.length, 1);
+  const r3 = await ana({ match: 'D1' }, { now: base.now + 11 * 60 * 1000 });
+  assert.equal(r3.cached, false); assert.equal(calls.length, 2);
+  // Nada foi gravado.
+  assert.equal(db.leagues[0].version, v0); assert.equal(JSON.stringify(db.leagues[0].state), st0);
+  // Replay que não abre: erro amigável.
+  clearAnaliseCache(); delete store['gen9nationaldexdraft-1'];
+  await assert.rejects(ana({ match: 'D1' }), (e) => e.status === 502 && /Não consegui abrir o replay no Showdown agora/.test(e.message));
+  assert.equal(db.leagues[0].version, v0);
 });
