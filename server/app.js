@@ -47,7 +47,7 @@ export function spriteOf(name) {
   const rest = id(parts.slice(1).join(''));
   const f = [rest, forme].filter(Boolean).join('');
   if (!base) return null;
-  return 'https://play.pokemon.showdown.com/sprites/gen5/' + base + (f ? '-' + f : '') + '.png';
+  return 'https://play.pokemonshowdown.com/sprites/gen5/' + base + (f ? '-' + f : '') + '.png';
 }
 
 export function buildBoard(items) {

@@ -631,7 +631,7 @@ function pmdUrl(m) {
 var SD_ONLY = { calyrexshadow: 'calyrex-shadow', calyrexshadowrider: 'calyrex-shadow' };
 function img(m) {
   var so = m && SD_ONLY[norm(m.name)];
-  var u = so ? null : m && pmdUrl(m), fb = so ? 'https://play.pokemon.showdown.com/sprites/gen5/' + so + '.png' : m && m.sprite;
+  var u = so ? null : m && pmdUrl(m), fb = so ? 'https://play.pokemonshowdown.com/sprites/gen5/' + so + '.png' : m && m.sprite;
   if (!u && !fb) return '<span class="spr"></span>';
   return '<span class="spr"><img loading="lazy" src="' + h(u || fb) + '"' + (u && fb ? ' data-fb="' + h(fb) + '"' : '') + ' onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\');this.className=\'sd\'}else this.style.visibility=\'hidden\'"' + (u ? '' : ' class="sd"') + '></span>';
 }
@@ -853,7 +853,7 @@ function monByName(n) {
 function favImg(name) {
   var d = monByName(name), nm = d ? d[0] : name;
   if (!nm) return '';
-  var parts = nm.split('-'), sp = 'https://play.pokemon.showdown.com/sprites/gen5/' + norm(parts[0]) + (parts.length > 1 ? '-' + norm(parts.slice(1).join('')) : '') + '.png';
+  var parts = nm.split('-'), sp = 'https://play.pokemonshowdown.com/sprites/gen5/' + norm(parts[0]) + (parts.length > 1 ? '-' + norm(parts.slice(1).join('')) : '') + '.png';
   return img({ name: nm, dex: d ? d[1] : null, sprite: sp });
 }
 var PROF = null, PEDIT = false;
@@ -2014,7 +2014,7 @@ function cBoardMon(coach, species, base) {
 }
 function cGen5(species) {
   var p = String(species || '').split('-'), b = norm(p[0]), r = norm(p.slice(1).join(''));
-  return b ? 'https://play.pokemon.showdown.com/sprites/gen5/' + b + (r ? '-' + r : '') + '.png' : '';
+  return b ? 'https://play.pokemonshowdown.com/sprites/gen5/' + b + (r ? '-' + r : '') + '.png' : '';
 }
 // Lado do coach no replay de um jogo: aSide é o lado do coach A.
 function cSideOf(m, g, coach) { if (!g || !g.aSide || !g.stats || !g.stats.sides) return null; var s = coach === m.a ? g.aSide : g.aSide === 'p1' ? 'p2' : 'p1'; return g.stats.sides[s] || null; }
