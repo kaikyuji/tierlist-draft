@@ -467,6 +467,12 @@
   table.chst tr.q td:first-child { box-shadow:inset 3px 0 0 var(--green); } table.chst tr.q td { background:var(--green-bg); }
   table.chst tr.qs td:first-child { box-shadow:inset 3px 0 0 var(--line); }
   table.chst tr.chme .chn > span:last-child { font-weight:800; }
+  /* Own row (logged-in player): tinted band + green frame + "você" tag, so it stands out from the qualifier rows' bar/background. */
+  table.chst:not(.chstm) tr.chme td { background:color-mix(in srgb, var(--green) 16%, var(--card)); box-shadow:inset 0 2px 0 var(--green), inset 0 -2px 0 var(--green); }
+  table.chst:not(.chstm) tr.chme td:first-child { box-shadow:inset 0 2px 0 var(--green), inset 0 -2px 0 var(--green), inset 2px 0 0 var(--green); }
+  table.chst:not(.chstm) tr.chme.q td:first-child { box-shadow:inset 0 2px 0 var(--green), inset 0 -2px 0 var(--green), inset 5px 0 0 var(--green); }
+  table.chst:not(.chstm) tr.chme td:last-child { box-shadow:inset 0 2px 0 var(--green), inset 0 -2px 0 var(--green), inset -2px 0 0 var(--green); }
+  table.chst:not(.chstm) tr.chme .chn::after { content:"você"; flex:0 0 auto; padding:2px 4px; font:700 9px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--card); background:var(--green); }
   .chn { display:flex; align-items:center; gap:6px; min-width:0; font:600 13px/1.2 var(--tx); } .chn > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .chhs { display:inline-flex; gap:2px; } .chhs i { display:inline-flex; align-items:center; justify-content:center; width:15px; height:15px; font:700 9px/1 var(--mono); font-style:normal; color:#fff; }
   .chhs i.w { background:var(--green); } .chhs i.l { background:var(--accent); } .chhs i.t { background:var(--muted); }
@@ -1607,9 +1613,9 @@ function render() {
   var tabs = [['draft', V.status === 'setup' ? 'Liga' : 'Draft']];
   tabs.push(['board', 'Board']);
   if (V.me) { var qn = qAll().length; tabs.push(['fila', 'Minha fila' + (qn ? ' (' + qn + ')' : '')]); }
-  tabs.push(['times', 'Times'], ['matchup', 'Matchup']);
+  tabs.push(['times', 'Times']);
   if (V.chave) tabs.push(['chave', 'Chaveamento']);
-  tabs.push(['hist', 'Histórico']);
+  tabs.push(['matchup', 'Matchup'], ['hist', 'Histórico']);
   if (V.isHost) { var np = (V.visitors || []).length; tabs.push(['host', 'Admin' + (np ? ' (' + np + ')' : '')]); }
   $('tabs').innerHTML = tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" onclick="go(\'' + t[0] + '\')">' + h(t[1]) + '</button>'; }).join('');
   if (TABAT !== tab) { TABAT = tab; var tb = $('tabs'), on = tb.querySelector('.on'); if (on) tb.scrollLeft = on.offsetLeft - tb.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2; }
