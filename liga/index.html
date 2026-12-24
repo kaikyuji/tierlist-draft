@@ -454,8 +454,6 @@
   .chg.mine { border:1.5px solid var(--green); }
   .chgh { display:flex; align-items:baseline; gap:10px; } .chg .chgh > b.chgt { font:800 20px/1 var(--hd); letter-spacing:-.02em; text-transform:none; color:var(--ink); } .chgh .mut { font:400 11px var(--mono); margin-left:auto; }
   .uav.xs { --s:18px; font-size:10px; }
-  .chjump { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; } .chjump button { padding:7px 12px; font:700 11px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; background:var(--field); color:var(--ink); border:1px solid var(--line); } .chjump button.mine { border-color:var(--green); color:var(--green); }
-  .chg { scroll-margin-top:130px; }
   .chtw { overflow-x:auto; margin:10px -4px 0; }
   table.chst { width:100%; border-collapse:collapse; font:700 12px/1 var(--mono); }
   table.chst th { font-size:9.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); border-bottom:1.5px solid var(--ink); padding:6px 4px; text-align:center; line-height:1.2; vertical-align:bottom; }
@@ -471,13 +469,6 @@
   .chleg { margin:6px 0 0; font-size:11.5px; } .chkey { display:inline-block; width:10px; height:10px; vertical-align:-1px; background:var(--green); } .chkey.s { background:var(--line); }
   .chms { margin-top:10px; border-top:1px solid var(--line); }
   .chr { font:700 10px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:10px 0 4px; }
-  button.chm { display:grid; grid-template-columns:28px minmax(0,1fr) 46px minmax(0,1fr) 12px; align-items:center; gap:6px; width:100%; min-height:38px; padding:6px 6px; margin:0 0 3px; background:var(--field); color:var(--ink); border:1px solid var(--line); border-left:3px solid var(--line); font:500 13px/1.2 var(--tx); text-align:left; cursor:pointer; }
-  button.chm:hover { border-color:var(--ink2); } button.chm.chme { border-left-color:var(--green); background:var(--green-bg); }
-  .chm > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chm > span:nth-child(2) { text-align:right; }
-  .chm .no { font:400 10px var(--mono); color:var(--muted); } .chm .go { color:var(--muted); }
-  .chm .sc { text-align:center; font:700 11px/1 var(--mono); color:var(--ink2); background:var(--sunk); padding:5px 0; }
-  .chm.pend .sc { background:transparent; border:1px dashed var(--line); padding:4px 0; color:var(--faint); }
-  .chm .w { font-weight:800; color:var(--green); } .chm .l { color:var(--muted); }
   .chmdl { width:min(480px, 100%); }
   .chmh { display:flex; align-items:flex-start; gap:10px; } .chmh > div { flex:1; min-width:0; } .chmh .chr { margin:0 0 6px; } .chmh h3 { margin:0; overflow-wrap:anywhere; }
   .chsc { margin-top:12px; border:1px solid var(--line); } .chsr { display:flex; align-items:center; gap:8px; padding:9px 10px; } .chsr + .chsr { border-top:1px solid var(--line); }
@@ -499,7 +490,57 @@
     table.chst th .lf { display:none; } table.chst th .sh { display:inline; }
     table.chst td, table.chst th { padding:6px 3px; } table.chst { font-size:11.5px; }
     .chn { font-size:12.5px; gap:5px; } .chhs i { width:13px; height:13px; font-size:8px; }
-    button.chm { grid-template-columns:24px minmax(0,1fr) 42px minmax(0,1fr) 10px; gap:5px; font-size:12.5px; }
+  }
+  /* v2: filtro de grupo, abas de rodada, partidas com portraits */
+  .chjump { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; }
+  .chjump button { min-height:38px; padding:8px 13px; font:700 11px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; background:var(--field); color:var(--ink); border:1.5px solid var(--line); }
+  .chjump button small { font-size:inherit; color:var(--green); text-transform:none; letter-spacing:0; }
+  .chjump button.on { background:var(--ink); color:var(--paper); border-color:var(--ink); } .chjump button.on small { color:inherit; opacity:.8; }
+  .chjump button.mine:not(.on) { border-color:var(--green); } .chjump .sh { display:none; }
+  .chgrid.one { grid-template-columns:minmax(0, 640px); justify-content:center; }
+  .chrt { display:flex; gap:4px; margin:12px 0 8px; border-bottom:1.5px solid var(--ink); }
+  .chrt button { flex:1 1 0; min-width:0; min-height:38px; padding:8px 2px 7px; background:transparent; color:var(--muted); border:1.5px solid transparent; border-bottom:0; margin-bottom:-1.5px; font:700 12px/1 var(--mono); letter-spacing:.04em; display:inline-flex; align-items:center; justify-content:center; gap:3px; }
+  .chrt button.ok { color:var(--ink2); } .chrt button .ck { color:var(--green); font-size:11px; }
+  .chrt button.on { color:var(--ink); background:var(--card); border-color:var(--ink); border-bottom:1.5px solid var(--card); }
+  .chms { display:flex; flex-direction:column; gap:6px; }
+  button.chm { display:block; width:100%; margin:0; padding:0; background:var(--field); color:var(--ink); border:1px solid var(--line); border-left:3px solid var(--line); font:500 13.5px/1.25 var(--tx); text-align:left; cursor:pointer; }
+  button.chm:hover { border-color:var(--ink2); } button.chm.chme { border-left-color:var(--green); }
+  button.chm.chme.pend { background:var(--green-bg); }
+  button.chm.pend { display:grid; grid-template-columns:28px minmax(0,1fr) 46px minmax(0,1fr) 12px; align-items:center; gap:6px; min-height:46px; padding:6px 8px; }
+  .chm.pend > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chm.pend > span:nth-child(2) { text-align:right; }
+  .chm .no { font:400 10px var(--mono); color:var(--muted); } .chm .go { color:var(--muted); }
+  .chm.pend .sc { text-align:center; font:700 11px/1 var(--mono); border:1px dashed var(--line); padding:5px 0; color:var(--faint); }
+  .chmt { display:flex; align-items:center; gap:8px; padding:6px 10px 0; } .chmt .go { margin-left:auto; } .chmt .mut { font-size:11px; }
+  .chpl { padding:6px 10px 8px; } .chpl + .chpl { border-top:1px dashed var(--line); }
+  .chpn { display:flex; align-items:center; gap:8px; } .chpn .nm { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .chps { flex:0 0 auto; min-width:26px; text-align:center; font:800 15px/1 var(--mono); padding:5px 6px; background:var(--sunk); color:var(--muted); }
+  .chpl.w .chpn .nm { color:var(--green); font-weight:800; } .chpl.w .chps { background:var(--green); color:#fff; }
+  .chpl.l .chpn .nm { color:var(--ink2); }
+  .chpl.chme .chpn .nm { text-decoration:none; } .chpl.chme .chpn .nm::after { content:" · você"; font:400 11px var(--mono); color:var(--muted); }
+  .chpts { display:grid; grid-template-columns:repeat(6, minmax(0, 46px)); gap:4px; margin-top:6px; }
+  .chpt { position:relative; display:flex; align-items:center; justify-content:center; aspect-ratio:1; min-width:0; overflow:hidden; background:var(--sunk); border:1px solid var(--line); }
+  .chpt img { width:100%; height:100%; object-fit:contain; display:block; } .chpt img.sd { image-rendering:pixelated; width:120%; height:120%; }
+  .chpt.f { border-style:dashed; } .chpt.f img { filter:grayscale(1); opacity:.38; }
+  .chpt.f::after { content:""; position:absolute; inset:0; background:linear-gradient(to top right, transparent calc(50% - 1px), var(--accent) calc(50% - 1px), var(--accent) calc(50% + 1px), transparent calc(50% + 1px)); opacity:.55; }
+  .chpl.l .chpt:not(.f) { border-color:var(--rule); }
+  .chteams { display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
+  .chtm { border:1px solid var(--line); padding:8px; } .chtm.w { border-color:var(--green); background:var(--green-bg); }
+  .chtmh { display:flex; align-items:baseline; gap:8px; } .chtmh b { font:800 15px/1.2 var(--hd); } .chtm.w .chtmh b { color:var(--green); } .chtmh .mut { margin-left:auto; font:400 11px var(--mono); }
+  .chtmg { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin-top:8px; }
+  .chk { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; text-align:center; }
+  .chk .chpt { width:100%; max-width:54px; } .chk .nm { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:600; }
+  .chk .kd { font:400 10.5px/1 var(--mono); color:var(--muted); } .chk .kd b { color:var(--ink); } .chk.f .nm { color:var(--muted); text-decoration:line-through; }
+  @media (min-width:641px) { .chtmg { grid-template-columns:repeat(6, minmax(0, 1fr)); } .chteams { gap:12px; } }
+  @media (max-width:640px) {
+    button.chm.pend { grid-template-columns:24px minmax(0,1fr) 42px minmax(0,1fr) 10px; gap:5px; font-size:12.5px; }
+    .chjump { display:grid; grid-template-columns:1.6fr repeat(4, 1fr); gap:5px; } .chjump button { padding:8px 4px; font-size:12px; } .chjump .lf { display:none; } .chjump .sh { display:inline; }
+    .chpts { grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; }
+  }
+  @media (min-width:641px) {
+    button.chm.done { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    button.chm.done .chmt { grid-column:1 / -1; }
+    button.chm.done .chpl + .chpl { border-top:0; border-left:1px dashed var(--line); }
+    .chpts { grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; }
   }
 </style>
 </head>
@@ -1926,30 +1967,85 @@ function movePick(n) {
 function removePick(n) { var p = pickByN(n); ask({ title: 'Remover o pick ' + pickTag(p) + (p ? ' (' + p.mon + ')' : '') + '?', msg: 'O coach ganha um pick atrasado para repor.', ok: 'Remover', danger: true }, function () { host('removePick', { n: n }); }); }
 var HVIEW = 'grade', HSEL = null, ASSIGN = null, TSEL = '';
 // =============== chaveamento (fase de grupos fixa; mata-mata e estatísticas em breve) ===============
-// Rota: &t=chave&c=grupos|mm|stats, e &m=<id da partida> abre a janela da partida.
+// Rota: &t=chave&c=grupos|mm|stats, &g=a..d|todos (filtro de grupo) e &m=<id da partida> abre a janela da partida.
 var CSUB = (/^(grupos|mm|stats)$/.test(P.get('c') || '') ? P.get('c') : 'grupos'), CMDL = P.get('m') || null, CMDLB = null, CF = {};
+var CG = (P.get('g') || '').toLowerCase() || null, CR = {}; // CG: grupo escolhido ('a'..'d' | 'todos'; null = padrão); CR: rodada escolhida por grupo
 function cUrl() {
-  try { if (SLUG && tab === 'chave') history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + '&t=chave' + (CSUB !== 'grupos' ? '&c=' + CSUB : '') + (CMDL ? '&m=' + encodeURIComponent(CMDL) : '')); } catch (e) {}
+  try { if (SLUG && tab === 'chave') history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + '&t=chave' + (CSUB !== 'grupos' ? '&c=' + CSUB : '') + (CG ? '&g=' + CG : '') + (CMDL ? '&m=' + encodeURIComponent(CMDL) : '')); } catch (e) {}
 }
 function cGo(sub) { CSUB = sub; cUrl(); render(); }
 function cMe() { return V.me ? V.me.coach : null; }
 function cMatch(id) { return ((V.chave && V.chave.matches) || []).filter(function (m) { return m.id === id; })[0] || null; }
 function cCanSend(m) { return !!(V.isHost || (!m.winner && cMe() && (m.a === cMe() || m.b === cMe()))); }
 function cDt(t) { return t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''; }
+function cMyGroup() { var me = cMe(); return me ? (V.chave.groups.filter(function (g) { return g.players.indexOf(me) >= 0; })[0] || null) : null; }
+// Grupo mostrado: o escolhido; sem escolha, o do jogador logado; senão todos.
+function cSel() {
+  var gs = V.chave.groups, ok = CG && (CG === 'todos' || gs.some(function (g) { return g.name.toLowerCase() === CG; }));
+  if (ok) return CG;
+  var mg = cMyGroup(); return mg ? mg.name.toLowerCase() : 'todos';
+}
+function cPickG(x) { CG = x; cUrl(); render(); window.scrollTo(0, 0); }
+// Rodada aberta de um grupo: a escolhida; senão a primeira com partida sem resultado; tudo jogado = a última.
+function cRound(gname) {
+  if (CR[gname]) return CR[gname];
+  var ms = V.chave.matches.filter(function (m) { return m.group === gname; }), max = 0, open = null;
+  ms.forEach(function (m) { if (m.round > max) max = m.round; if (!m.winner && (open == null || m.round < open)) open = m.round; });
+  return open || max || 1;
+}
+function cPickR(gname, r) { CR[gname] = r; render(); }
+// ---------- portraits dos Pokémon de cada lado, a partir das estatísticas do replay ----------
+// Id "do Showdown" de um nome do board ou do replay: "Mega Garchomp Z" e "Garchomp-Mega-Z" viram garchompmegaz; "Alolan Muk" e "Muk-Alola", mukalola.
+function cSdId(n) {
+  var s = String(n || '').trim(), m, reg = { alolan: 'alola', galarian: 'galar', hisuian: 'hisui', paldean: 'paldea' };
+  if ((m = /^(Mega|Primal)\s+(.+?)(?:\s+([XYZ]))?$/i.exec(s))) return norm(m[2]) + m[1].toLowerCase() + (m[3] ? m[3].toLowerCase() : '');
+  if ((m = /^(Alolan|Galarian|Hisuian|Paldean)\s+(\S+)(.*)$/i.exec(s))) return norm(m[2]) + reg[m[1].toLowerCase()] + norm(m[3]);
+  return norm(s);
+}
+// Pokémon do board para uma espécie do replay: primeiro os picks do coach, depois o board todo; Mega cai no pick base.
+function cBoardMon(coach, species, base) {
+  var ids = [cSdId(species), cSdId(base)].filter(Boolean), picks = V.picks.filter(function (p) { return p.coach === coach; });
+  for (var i = 0; i < ids.length; i++) for (var j = 0; j < picks.length; j++) if (cSdId(picks[j].mon) === ids[i]) return findMon(picks[j].mon) || { name: picks[j].mon };
+  if (!BOARD) return null;
+  for (var k = 0; k < ids.length; k++) { var b = BOARD.filter(function (x) { return cSdId(x.name) === ids[k]; })[0]; if (b) return b; }
+  return null;
+}
+function cGen5(species) {
+  var p = String(species || '').split('-'), b = norm(p[0]), r = norm(p.slice(1).join(''));
+  return b ? 'https://play.pokemon.showdown.com/sprites/gen5/' + b + (r ? '-' + r : '') + '.png' : '';
+}
+// Lado do coach no replay de um jogo: aSide é o lado do coach A.
+function cSideOf(m, g, coach) { if (!g || !g.aSide || !g.stats || !g.stats.sides) return null; var s = coach === m.a ? g.aSide : g.aSide === 'p1' ? 'p2' : 'p1'; return g.stats.sides[s] || null; }
+// Lista [{ name, mon (board), fainted, kills }] do que o coach usou no jogo.
+function cTeam(m, g, coach) {
+  var sd = cSideOf(m, g, coach); if (!sd) return null;
+  var list = (sd.mons && sd.mons.length) ? sd.mons.map(function (x) { return { species: x.species, base: x.base, fainted: !!x.fainted, kills: x.kills || 0 }; })
+    : (sd.brought || []).map(function (x) { return { species: x, base: x, fainted: (sd.fainted || []).indexOf(x) >= 0, kills: (sd.kills || {})[x] || 0 }; });
+  return list.map(function (x) { var b = cBoardMon(coach, x.species, x.base); return { name: b ? b.name : x.species, species: x.species, mon: b, fainted: x.fainted, kills: x.kills }; });
+}
+function cPort(t, big) {
+  var m = t.mon, u = m && m.dex ? pmdUrl(m) : null, fb = (m && m.sprite) || cGen5(t.species), g5 = cGen5(t.species);
+  var srcs = [u, fb, g5].filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  var tip = t.name + (t.fainted ? ' · desmaiou' : '') + (t.kills ? ' · ' + t.kills + ' KO' + (t.kills > 1 ? 's' : '') : '');
+  return '<span class="chpt' + (t.fainted ? ' f' : '') + (big ? ' big' : '') + '" title="' + h(tip) + '">' + (srcs.length ? '<img loading="lazy" alt="' + h(t.name) + '" src="' + h(srcs[0]) + '" data-alt="' + h(srcs.slice(1).join('|')) + '" class="' + (srcs[0] === u ? '' : 'sd') + '" onerror="cImgErr(this)">' : '') + '</span>';
+}
+function cImgErr(el) { var a = (el.dataset.alt || '').split('|').filter(Boolean); if (a.length) { el.src = a.shift(); el.dataset.alt = a.join('|'); el.className = 'sd'; } else el.remove(); }
 function vChave() {
   var subs = [['grupos', 'Fase de Grupos'], ['mm', 'Mata-Mata'], ['stats', 'Estatísticas']];
   var out = '<div class="chsubs" role="tablist">' + subs.map(function (s) { return '<button role="tab" aria-selected="' + (CSUB === s[0]) + '" class="' + (CSUB === s[0] ? 'on' : '') + '" onclick="cGo(\'' + s[0] + '\')">' + h(s[1]) + '</button>'; }).join('') + '</div>';
   if (!V.chave) return out + '<div class="card mut">Esta liga ainda não tem chaveamento.</div>';
   if (CSUB === 'mm') return out + '<div class="card chsoon"><b>Mata-Mata</b><p class="mut">Em breve. Os 4 primeiros de cada grupo passam para o mata-mata, em melhor de 3.</p></div>';
   if (CSUB === 'stats') return out + '<div class="card chsoon"><b>Estatísticas</b><p class="mut">Em breve. Os KOs e desmaios de cada Pokémon saem dos replays enviados nas partidas.</p></div>';
-  var C = V.chave, done = C.matches.filter(function (m) { return m.winner; }).length;
+  var C = V.chave, done = C.matches.filter(function (m) { return m.winner; }).length, sel = cSel(), mg = cMyGroup();
   out += '<div class="chhd"><span class="mut">' + C.groups.length + ' grupos · passam ' + C.advance + ' de cada · partidas em MD1 · vitória vale ' + C.points.win + ' ponto · ' + done + '/' + C.matches.length + ' partidas jogadas</span></div>';
+  out += '<div class="chjump" role="tablist" aria-label="Grupos">' + [['todos', 'Todos']].concat(C.groups.map(function (g) { return [g.name.toLowerCase(), 'Grupo ' + g.name]; })).map(function (x) {
+    var mi = mg && mg.name.toLowerCase() === x[0];
+    return '<button role="tab" aria-selected="' + (sel === x[0]) + '" class="' + (sel === x[0] ? 'on' : '') + (mi ? ' mine' : '') + '" title="' + h(x[1]) + (mi ? ' (seu grupo)' : '') + '" onclick="cPickG(\'' + x[0] + '\')"><span class="lf">' + h(x[1]) + '</span><span class="sh">' + h(x[0] === 'todos' ? 'Todos' : x[0].toUpperCase()) + '</span>' + (mi ? '<small><span class="lf"> · seu</span><span class="sh"> ●</span></small>' : '') + '</button>';
+  }).join('') + '</div>';
   out += '<p class="mut chhint">Toque numa partida para ver o resultado e o replay' + (V.isHost ? ' ou lançar o resultado.' : cMe() ? '. Nas suas partidas, você mesmo envia o replay.' : '.') + '</p>';
-  var mineG = cMe() && C.groups.filter(function (g) { return g.players.indexOf(cMe()) >= 0; })[0];
-  out += '<div class="chjump">' + C.groups.map(function (g) { var mi = mineG && mineG.name === g.name; return '<button class="' + (mi ? 'mine' : '') + '" onclick="cJump(\'' + js(g.name) + '\')">Grupo ' + h(g.name) + (mi ? ' · seu' : '') + '</button>'; }).join('') + '</div>';
-  return out + '<div class="chgrid">' + C.groups.map(cGroup).join('') + '</div>';
+  var gs = sel === 'todos' ? C.groups : C.groups.filter(function (g) { return g.name.toLowerCase() === sel; });
+  return out + '<div class="chgrid' + (gs.length === 1 ? ' one' : '') + '">' + gs.map(cGroup).join('') + '</div>';
 }
-function cJump(n) { var e = $('chg' + n); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function cGroup(g) {
   var C = V.chave, me = cMe(), ms = C.matches.filter(function (m) { return m.group === g.name; }), rounds = {}, played = ms.some(function (m) { return m.winner; });
   ms.forEach(function (m) { (rounds[m.round] = rounds[m.round] || []).push(m); });
@@ -1964,16 +2060,40 @@ function cGroup(g) {
         (r.hist.length ? r.hist.slice(-5).map(function (x) { return '<i class="' + x.toLowerCase() + '" title="' + (x === 'W' ? 'Vitória' : x === 'L' ? 'Derrota' : 'Empate') + '">' + (x === 'W' ? 'V' : x === 'L' ? 'D' : 'E') + '</i>'; }).join('') : '<span class="mut">–</span>') + '</span></td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<p class="mut chleg"><span class="chkey' + (played ? '' : ' s') + '"></span> passam os ' + C.advance + ' primeiros · desempate: pontos › confronto direto (TB) › vitórias em sets › seed</p>';
-  out += '<div class="chms">' + Object.keys(rounds).sort(function (a, b) { return a - b; }).map(function (r) {
-    return '<div class="chr">Rodada ' + h(r) + '</div>' + rounds[r].map(cMRow).join('');
+  var rs = Object.keys(rounds).map(Number).sort(function (a, b) { return a - b; }), cur = cRound(g.name);
+  out += '<div class="chrt" role="tablist" aria-label="Rodadas do grupo ' + h(g.name) + '">' + rs.map(function (r) {
+    var ok = rounds[r].every(function (m) { return m.winner; }), mine = me && rounds[r].some(function (m) { return m.a === me || m.b === me; });
+    return '<button role="tab" aria-selected="' + (r === cur) + '" class="' + (r === cur ? 'on' : '') + (ok ? ' ok' : '') + '" title="Rodada ' + r + (ok ? ' · encerrada' : '') + '" onclick="cPickR(\'' + js(g.name) + '\',' + r + ')">R' + r + (ok ? '<span class="ck" aria-label="encerrada">✓</span>' : '') + '</button>';
   }).join('') + '</div>';
+  out += '<div class="chms">' + (rounds[cur] || []).map(cMRow).join('') + '</div>';
   return out + '</div>';
 }
+// Partida: sem resultado, uma linha "A vs B". Com resultado, um bloco por jogador (nome + placar) e os portraits do que ele usou, com os desmaiados em cinza.
 function cMRow(m) {
-  var me = cMe(), w = m.winner, side = function (x) { return '<span class="' + (w ? (x === w ? 'w' : 'l') : '') + '">' + h(x) + '</span>'; };
-  var sc = w ? (w === m.a ? '1 – 0' : '0 – 1') : 'vs';
-  if (w && m.bo > 1) { var a = 0, b = 0; (m.games || []).forEach(function (g) { if (g.w === m.a) a++; else if (g.w === m.b) b++; }); sc = a + ' – ' + b; }
-  return '<button class="chm' + (w ? '' : ' pend') + (me && (m.a === me || m.b === me) ? ' chme' : '') + '" onclick="cMOpen(\'' + js(m.id) + '\')" title="' + h(m.a + ' × ' + m.b + (w ? ' · ' + w + ' venceu' : ' · sem resultado')) + '"><span class="no">#' + m.n + '</span>' + side(m.a) + '<span class="sc">' + sc + '</span>' + side(m.b) + '<span class="go">›</span></button>';
+  var me = cMe(), w = m.winner, mine = me && (m.a === me || m.b === me);
+  var open = 'onclick="cMOpen(\'' + js(m.id) + '\')" title="' + h(m.a + ' × ' + m.b + (w ? ' · ' + w + ' venceu' : ' · sem resultado')) + '"';
+  if (!w) return '<button class="chm pend' + (mine ? ' chme' : '') + '" ' + open + '><span class="no">#' + m.n + '</span><span>' + h(m.a) + '</span><span class="sc">vs</span><span>' + h(m.b) + '</span><span class="go">›</span></button>';
+  var gs = m.games || [], last = gs[gs.length - 1], wins = { a: 0, b: 0 };
+  gs.forEach(function (g) { if (g.w === m.a) wins.a++; else if (g.w === m.b) wins.b++; });
+  if (!wins.a && !wins.b) wins[w === m.a ? 'a' : 'b'] = 1;
+  var side = function (x, k) {
+    var t = cTeam(m, last, x), ok = x === w;
+    return '<div class="chpl' + (ok ? ' w' : ' l') + (x === me ? ' chme' : '') + '"><div class="chpn"><span class="nm">' + h(x) + '</span><span class="chps">' + wins[k] + '</span></div>' +
+      (t && t.length ? '<div class="chpts">' + t.map(function (p) { return cPort(p); }).join('') + '</div>' : '') + '</div>';
+  };
+  var nost = !last || !last.stats;
+  return '<button class="chm done' + (mine ? ' chme' : '') + '" ' + open + '><span class="chmt"><span class="no">#' + m.n + '</span>' + (nost ? '<span class="mut">sem estatísticas do replay</span>' : '') + '<span class="go">›</span></span>' + side(m.a, 'a') + side(m.b, 'b') + '</button>';
+}
+// Times do jogo na janela da partida: portrait de cada Pokémon, desmaiados em cinza, com KOs (K) e desmaio (D).
+function cMdlTeams(m, g) {
+  var col = function (x) {
+    var t = cTeam(m, g, x); if (!t || !t.length) return '';
+    var k = 0, f = 0; t.forEach(function (p) { k += p.kills; f += p.fainted ? 1 : 0; });
+    return '<div class="chtm' + (x === g.w ? ' w' : ' l') + '"><div class="chtmh"><b>' + h(x) + '</b><span class="mut">' + k + ' KOs · ' + f + ' desmaios</span></div><div class="chtmg">' +
+      t.map(function (p) { return '<div class="chk' + (p.fainted ? ' f' : '') + '">' + cPort(p, true) + '<span class="nm">' + h(p.name) + '</span><span class="kd"><b>' + p.kills + '</b>K · <b>' + (p.fainted ? 1 : 0) + '</b>D</span></div>'; }).join('') + '</div></div>';
+  };
+  var a = col(m.a), b = col(m.b);
+  return a || b ? '<div class="chteams">' + a + b + '</div>' : '';
 }
 // ---------- janela da partida (não sai da tela; fecha no ✕, no Esc ou clicando fora) ----------
 function cMOpen(id) { CMDLB = document.activeElement; CMDL = id; CF = { id: id }; cUrl(); cMdlDraw(); var x = $('cmdlX'); if (x) x.focus(); }
@@ -2006,6 +2126,7 @@ function cMdlBody(m) {
       '<a href="' + h(g.url) + '" target="_blank" rel="noopener">▶ Ver replay</a>' + (ka != null ? ' · <span class="mut">KOs: ' + h(m.a) + ' ' + ka + ' × ' + kb + ' ' + h(m.b) + '</span>' : '') +
       '<div class="mut">Enviado por ' + h(g.by || '?') + (g.at ? ' · ' + h(cDt(g.at)) : '') + (g.stats && g.stats.players ? ' · ' + h(g.stats.players.join(' × ')) : '') + '</div>' +
       (g.statsErr ? '<div class="chwarn">Estatísticas faltando: ' + h(g.statsErr) + '</div>' : g.warn ? '<div class="chwarn">' + h(g.warn) + '</div>' : '') + '</div>';
+    out += cMdlTeams(m, g);
   });
   if (!gs.length) out += '<p class="mut chgm">Ainda sem replay.</p>';
   out += '<div class="row wrap chact"><button class="g" onclick="cMu(\'' + js(m.a) + '\',\'' + js(m.b) + '\')">⚔️ Matchup dos times</button>' +
