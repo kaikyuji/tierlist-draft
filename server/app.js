@@ -1,5 +1,6 @@
 import { Draft, newState, normName, dexOf, setDexMap, addActive, activeBetween } from './logic.js';
 import * as C from './chave.js';
+import * as RD from './redraft.js';
 import { fetchReplay, normalizeReplayUrl } from './replay.js';
 
 export class HttpError extends Error {
@@ -197,14 +198,24 @@ export function viewOf(L, me, isHost, queue, now, opts) {
     cfg: { cap: L.cfg.cap, min: L.cfg.min, max: L.cfg.max, timerMin: L.cfg.timerMin, winFrom: L.cfg.winFrom ?? null, winTo: L.cfg.winTo ?? null, winTz: L.cfg.winTz ?? null },
     status: s.status, current: d.current(), round: s.order.length ? d.roundOf(s.turn) : 0,
     deadline: s.deadline, now, skipped: s.skipped.map((o) => o.coach), owed: s.skipped.map((o) => ({ coach: o.coach, round: o.round })),
-    coaches: s.order.map((c) => ({ name: c, remaining: d.remaining(c), count: d.roster(c).length, done: d.isDone(c) })),
+    coaches: s.order.map((c) => { const o = { name: c, remaining: d.remaining(c), count: d.roster(c).length, done: d.isDone(c) }; if (d.limOf(c)) o.lim = limView(d, c); return o; }),
     upcoming: upcoming(d, 12),
-    picks: s.picks.map((p) => ({ n: p.n, round: p.round, coach: p.coach, mon: p.mon, pts: p.pts, how: p.how, makeup: p.makeup, at: p.at })),
+    // picks: o que está nos times agora. gone: picks que saíram do time no redraft (devolvidos ou eliminados), só para o histórico.
+    picks: s.picks.filter((p) => !p.out).map(pickView),
+    ...(s.picks.some((p) => p.out) ? { gone: s.picks.filter((p) => p.out).map(pickView) } : {}),
+    ...(s.phase ? { phase: s.phase } : {}),
     ranks: [...new Set(L.board.map((b) => b.rank))],
     board: opts && opts.noBoard ? null : L.board.map((b) => ({ name: b.name, pts: b.pts, banned: b.banned, rank: b.rank, dex: b.dex, owner: taken[b.key] || null, sprite: b.sprite })),
-    me: me ? { coach: me, queue: [], rounds: (queue && queue.rounds) || {}, nextRound: d.nextRoundOf(me), remaining: d.remaining(me), canMakeup: d.owedCount(me) > 0, owed: d.owedCount(me), owedRounds: [...new Set(d.owedOf(me).map((o) => o.round).filter((r) => r != null))] } : null,
+    me: me ? { coach: me, queue: [], rounds: (queue && queue.rounds) || {}, nextRound: d.nextRoundOf(me), remaining: d.remaining(me), canMakeup: d.owedCount(me) > 0, owed: d.owedCount(me), owedRounds: [...new Set(d.owedOf(me).map((o) => o.round).filter((r) => r != null))], ...(d.limOf(me) ? { lim: limView(d, me), block: (d.limOf(me).block || []).slice() } : {}) } : null,
     isHost: !!isHost,
   };
+}
+const limView = (d, c) => ({ cap: d.capOf(c), max: d.maxOf(c), min: d.minOf(c) });
+function pickView(p) {
+  const o = { n: p.n, round: p.round, coach: p.coach, mon: p.mon, pts: p.pts, how: p.how, makeup: p.makeup, at: p.at };
+  if (p.phase) o.phase = p.phase;
+  if (p.out) o.out = p.out;
+  return o;
 }
 
 async function mutate(db, slug, fn, now) {
@@ -223,6 +234,8 @@ async function mutate(db, slug, fn, now) {
     }
     const made = d.runQueues(queues, now);
     made.forEach((p) => touched.add(p.coach));
+    // Redraft: fecha sozinho no mesmo salvamento em que o último classificado completa o time (pick, fila, timer ou admin).
+    if (d.s.chave && RD.autoClose(d, now)) msg = (msg || 'ok') + ' Redraft concluído: os times do mata-mata estão fechados.';
     const ok = await db.saveState(L.id, d.s, L.version, L.cfg, L._boardChanged ? d.board : undefined);
     if (!ok) continue;
     for (const c of touched) await db.setQueue(L.id, c, queues[c] || { rounds: {} });
@@ -267,6 +280,7 @@ function renameInState(s, from, to) {
   s.skipped = (s.skipped || []).map((c) => (typeof c === 'string' ? (c === from ? to : c) : (c && c.coach === from ? { ...c, coach: to } : c)));
   s.finished = s.finished.map((c) => (c === from ? to : c));
   s.picks.forEach((p) => { if (p.coach === from) p.coach = to; });
+  if (s.limits && s.limits[from]) { s.limits[to] = s.limits[from]; delete s.limits[from]; }
 }
 
 async function coachOf(db, L, body) {
@@ -347,8 +361,8 @@ export async function handle(db, body, ctx = {}) {
     case 'view': {
       let L = await db.getLeague(body.slug);
       if (!L) throw new HttpError(404, 'Liga não encontrada.');
-      if (L.state.status === 'running' && L.state.deadline && now >= L.state.deadline) {
-        await tickLeague(db, L.slug, now);
+      if ((L.state.status === 'running' && L.state.deadline && now >= L.state.deadline) || RD.lockDue(L.state.chave && L.state.chave.redraft, now)) {
+        try { await tickLeague(db, L.slug, now, ctx); } catch (e) { /* trava automática que não deu (ex.: escolha inválida): o admin trava na mão */ }
         L = await db.getLeague(body.slug);
       }
       // Chaveamento: na primeira visita depois do deploy, grava os grupos do seed em state.chave (uma vez só; mutate é versionado,
@@ -370,7 +384,7 @@ export async function handle(db, body, ctx = {}) {
       }
       const links = await db.coachLinks(L.id);
       out.taken = Object.fromEntries(Object.entries(links).filter(([, x]) => x.user).map(([c]) => [c, true]));
-      out.chave = chaveView(L);
+      out.chave = chaveView(L, me, isHost, now);
       if (isHost) { out.hostKey = L.host_key; out.links = links; out.hosts = await db.leagueHosts(L.id);
         const linked = new Set(Object.values(links).map((x) => x.user).filter(Boolean));
         out.visitors = (await db.leagueVisitors(L.id)).filter((u) => !linked.has(u) && out.hosts.indexOf(u) < 0); }
@@ -677,6 +691,7 @@ export async function handle(db, body, ctx = {}) {
         return { message: from + ' agora se chama ' + to + '.', auto: res.auto };
       }
       return mutate(db, body.slug, (d, queues, touched, Lnow) => {
+        redraftGuard(d, body.op, args);
         switch (body.op) {
           case 'config':
             for (const k of ['cap', 'min', 'max', 'timerMin']) if (args[k] !== undefined && args[k] !== '') d.cfg[k] = Number(args[k]);
@@ -725,7 +740,7 @@ export async function handle(db, body, ctx = {}) {
               if (!mon) throw bad(args.mon + ' não está no board.');
               if (d.ownerOf(mon.key)) throw bad(mon.name + ' já foi draftado.');
               const ow = onTurn ? null : d.takeOwed(coach);
-              d.s.picks.push({ n: d.s.picks.length + 1, round: onTurn ? d.roundOf(d.s.turn) : (ow ? ow.round : null), turn: onTurn ? d.s.turn : null, coach, mon: mon.name, pts: mon.pts, dex: mon.dex, how: 'host', makeup: !onTurn, at: now });
+              d.s.picks.push({ n: d.s.picks.length + 1, round: onTurn ? d.roundOf(d.s.turn) : (ow ? ow.round : null), turn: onTurn ? d.s.turn : null, coach, mon: mon.name, pts: mon.pts, dex: mon.dex, how: 'host', makeup: !onTurn, at: now, ...(d.s.phase ? { phase: d.s.phase } : {}) });
               if (onTurn) d.advance(now);
             } else {
               d.pick(coach, args.mon, { how: 'host', host: true, makeup: !onTurn, now });
@@ -839,20 +854,48 @@ export async function handle(db, body, ctx = {}) {
     case 'chaveAnalise':
       return chaveAnalise(db, body, ctx, now);
 
+    // Redraft (admin): body.op = save | discard | open | cancel | release (por um jogador) | lock | endCoach | endAll.
+    case 'chaveRedraft':
+      return chaveRedraft(db, body, ctx, now);
+
+    // Redraft (jogador classificado): o que ele devolve. body.mons = nomes do próprio time.
+    case 'redraftRelease': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const coach = await coachOf(db, L, body);
+      const u = await userOf(db, body.session);
+      return mutate(db, body.slug, (d) => {
+        if (!d.s.chave || !d.s.chave.redraft) throw bad('Esta liga não tem redraft.');
+        return RD.setRelease(d, coach, body.mons, u ? u.username : coach, now, false);
+      }, now);
+    }
+
+    // Sorteio das chaves do mata-mata (admin). Por enquanto só confere se já pode; o sorteio em si é a próxima etapa.
+    case 'chaveDraw': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga sorteia as chaves.');
+      const why = RD.drawBlock(C.chaveOf(L.slug, L.state));
+      if (why) throw bad(why);
+      return { message: 'Tudo pronto para o sorteio. O sorteio das chaves do mata-mata chega na próxima etapa.', soon: true };
+    }
+
     case 'chaveClear': {
       const L = await db.getLeague(body.slug);
       if (!L) throw new HttpError(404, 'Liga não encontrada.');
       if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga pode apagar um resultado.');
       return mutate(db, body.slug, (d) => {
         const m = chaveMatch(L.slug, d.s, body.match);
+        const before = qualifiedKey(d.s.chave);
         m.games = []; m.winner = null; m.at = null; m.by = null;
+        keepQualified(d.s.chave, before);
         return 'Resultado de ' + m.a + ' × ' + m.b + ' apagado.';
       }, now);
     }
 
     case 'tick': {
       const due = await db.dueLeagues(now);
-      for (const slug of due) await tickLeague(db, slug, now).catch(() => {});
+      for (const slug of due) await tickLeague(db, slug, now, ctx).catch(() => {});
       return { ticked: due.length };
     }
 
@@ -861,8 +904,10 @@ export async function handle(db, body, ctx = {}) {
   }
 }
 
-async function tickLeague(db, slug, now) {
-  return mutate(db, slug, (d) => {
+async function tickLeague(db, slug, now, ctx) {
+  return mutate(db, slug, (d, queues, touched) => {
+    // Redraft com "travar no prazo": passou o prazo das devoluções, trava e começa os picks (registrado como 'sistema').
+    if (d.s.chave && RD.autoLock(d, queues, touched, now, ctx && ctx.random)) return 'tick';
     if (d.s.status === 'running' && d.s.deadline && now >= d.s.deadline) d.skipCurrent(now);
     return 'tick';
   }, now);
@@ -870,10 +915,11 @@ async function tickLeague(db, slug, now) {
 
 // ---------- chaveamento (fase de grupos fixa por liga, sem configuração) ----------
 // O que a página recebe: grupos com a classificação já calculada e as partidas.
-function chaveView(L) {
+function chaveView(L, me, isHost, now) {
   const ch = C.chaveOf(L.slug, L.state);
   if (!ch) return null;
   return {
+    mm: RD.view(ch, makeDraft(L), me, isHost, now),
     advance: C.ADVANCE, points: C.POINTS,
     groups: ch.groups.map((g) => ({ name: g.name, players: g.players, table: C.standings(ch, g.name) })),
     matches: ch.matches.map((m) => ({ ...m, games: (m.games || []).map((g) => ({ ...g, stats: C.viewStats(g.stats) })) })),
@@ -958,6 +1004,7 @@ async function chaveResult(db, body, ctx, now) {
   return mutate(db, body.slug, (d) => {
     const m = chaveMatch(L.slug, d.s, m0.id);
     if (!isHost && m.winner) throw new HttpError(403, 'Esta partida acabou de receber um resultado. Para mudar, fale com o admin.');
+    const before = qualifiedKey(d.s.chave);
     const gi = body.game == null || body.game === '' ? null : Number(body.game);
     if (m.bo <= 1) m.games = [game];
     else if (isHost && Number.isInteger(gi) && gi >= 0 && gi < m.games.length) m.games[gi] = game;
@@ -966,9 +1013,76 @@ async function chaveResult(db, body, ctx, now) {
     const w = C.gameWins(m), need = C.needWins(m.bo);
     m.winner = w.a >= need ? m.a : w.b >= need ? m.b : null;
     m.at = now; m.by = by;
+    keepQualified(d.s.chave, before);
     let msg = '✅ Resultado salvo: ' + winner + ' venceu' + (m.bo > 1 ? ' (série ' + w.a + '×' + w.b + ')' : '') + '.';
     if (statsErr) msg += ' Não consegui ler o replay: ' + statsErr.replace(/\.$/, '') + '. O resultado ficou salvo, só as estatísticas dele ficam faltando.';
     else if (side.warn) msg += ' Aviso: ' + side.warn;
     return msg;
+  }, now);
+}
+
+// ---------- redraft (entre a fase de grupos e o mata-mata; regras em server/redraft.js) ----------
+// Depois de liberar o redraft, os classificados ficam fixos: corrigir um replay vale, mudar quem passou não.
+function qualifiedKey(ch) {
+  const rd = ch && ch.redraft;
+  if (!rd || rd.status === 'config') return null;
+  return (rd.qualified || []).slice().sort().join('|');
+}
+function keepQualified(ch, before) {
+  if (before == null) return;
+  if (!RD.groupsComplete(ch) || RD.ranking(ch).qualified.slice().sort().join('|') !== before)
+    throw bad('O redraft já foi liberado com estes classificados. Essa mudança tiraria ou colocaria alguém no mata-mata' +
+      (ch.redraft.status === 'release' ? ': cancele o redraft antes.' : '.'));
+}
+// Ações do admin no draft que mexem nos times ou na vez: com o redraft liberado, valem só para os picks do redraft.
+const RD_PICK_OPS = ['removePick', 'editPick', 'movePick'];
+const RD_TURN_OPS = ['undo', 'skip', 'setTurn', 'force', 'finishCoach', 'pause', 'resume', 'start', 'setOrder'];
+function redraftGuard(d, op, args) {
+  const rd = d.s.chave && d.s.chave.redraft;
+  if (!rd || rd.status === 'config') return;
+  if (RD_PICK_OPS.indexOf(op) >= 0) {
+    if (rd.status === 'done') throw bad('O redraft terminou: os times do mata-mata estão fechados.');
+    const p = d.s.picks.find((x) => x.n === Number(args.n));
+    if (p && (p.phase !== 'redraft' || p.out)) throw bad('Esse pick é do draft original. Com o redraft liberado ele não muda mais (o histórico fica como estava).');
+    return;
+  }
+  if (RD_TURN_OPS.indexOf(op) < 0) return;
+  if (rd.status === 'release') throw bad('O redraft está na etapa de devoluções. Os picks começam quando você travar as devoluções.');
+  if (rd.status === 'done') throw bad('O redraft terminou: os times do mata-mata estão fechados.');
+  if (op === 'start') throw bad('O draft já começou.');
+  if (op === 'undo') { const last = d.s.picks[d.s.picks.length - 1]; if (!last || last.phase !== 'redraft') throw bad('Não há pick do redraft para desfazer.'); }
+}
+async function chaveRedraft(db, body, ctx, now) {
+  const L = await db.getLeague(body.slug);
+  if (!L) throw new HttpError(404, 'Liga não encontrada.');
+  if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga mexe no redraft.');
+  if (!C.chaveOf(L.slug, L.state)) throw bad('Esta liga não tem chaveamento.');
+  const u = await userOf(db, body.session), by = u ? u.username : 'admin', args = body.args || {};
+  return mutate(db, body.slug, (d, queues, touched) => {
+    if (!d.s.chave) { const seed = C.seedFor(L.slug); if (!seed) throw bad('Esta liga não tem chaveamento.'); d.s.chave = C.buildChave(seed); }
+    const rd = d.s.chave.redraft;
+    switch (body.op) {
+      case 'save': return RD.saveCfg(d, args.cfg || {}, by, now);
+      case 'discard': return RD.discard(d);
+      case 'open': return RD.open(d, by, now);
+      case 'cancel': return RD.cancel(d, by, now);
+      case 'release': return RD.setRelease(d, String(args.coach || ''), args.mons, by, now, true);
+      case 'lock': return RD.lock(d, queues, touched, by, now, ctx.random);
+      case 'endCoach': {
+        const c = String(args.coach || '');
+        RD.endCoach(d, c, now);
+        (rd.log = rd.log || []).push({ at: now, by, what: 'endCoach', coach: c });
+        return 'Time de ' + c + ' encerrado no redraft.';
+      }
+      case 'endAll': {
+        if (!rd || rd.status !== 'picks') throw bad('Os picks do redraft não estão rolando.');
+        const left = rd.qualified.filter((c) => !d.isDone(c));
+        if (d.s.status === 'paused') d.s.status = 'running';
+        for (const c of left) if (d.s.status !== 'finished') RD.endCoach(d, c, now);
+        (rd.log = rd.log || []).push({ at: now, by, what: 'endAll', n: left.length });
+        return 'Redraft encerrado pelo admin (' + left.length + ' time(s) fechados como estavam).';
+      }
+      default: throw bad('Ação desconhecida.');
+    }
   }, now);
 }

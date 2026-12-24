@@ -294,7 +294,7 @@
   .sbn b { font:800 22px/1.1 var(--hd); letter-spacing:-.02em; }
   .sbn .sp { flex:1 1 180px; }
   .sbn.mine { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:5px 5px 0 var(--ink); animation:sbnPulse 1.6s ease-in-out infinite; }
-  .sbn.mine .mut { color:#fff; opacity:.9; }
+  .sbn.mine .mut { color:#fff; opacity:.9; } .sbn.mine .cdbox { color:var(--ink); } .sbn.mine .cdbox .mut { color:var(--muted); opacity:1; }
   .sbn.mine button.g { color:#fff; border-color:#fff; } .sbn.mine button.g:hover { background:#fff; color:var(--accent); }
   .sbn.paused { background:var(--gold-bg); border-color:var(--gold); color:var(--ink); }
   .sbn.paused b { color:var(--gold); }
@@ -715,6 +715,86 @@
     button.chm.done .chmt { grid-column:1 / -1; }
     button.chm.done .chpl + .chpl { border-top:0; border-left:1px dashed var(--line); }
     .chpts { grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; }
+  }
+  /* redraft e aba Mata-Mata (prefixo rd) */
+  .sbn.rdb { border-color:var(--ink); background:var(--card); }
+  .sbn.rdb b { font-size:19px; } .sbn.rdb .sp > div { font-size:13.5px; color:var(--ink2); margin-top:4px; }
+  .sbn.rdb.act { border-color:var(--accent); box-shadow:4px 4px 0 var(--accent); } .sbn.rdb.act b { color:var(--accent); }
+  .sbn.rdb.ok { border-color:var(--green); background:var(--green-bg); } .sbn.rdb.ok b { color:var(--green); }
+  .sbn.rdb.out { border-color:var(--line); background:var(--sunk); } .sbn.rdb.out b { color:var(--ink2); }
+  .rdlock .rdbar { margin-top:12px; }
+  .rdbar { height:10px; background:var(--sunk); border:1px solid var(--line); overflow:hidden; } .rdbar span { display:block; height:100%; background:var(--green); }
+  .rdbarl { display:flex; align-items:baseline; gap:8px; margin-top:6px; } .rdbarl b { font:800 22px/1 var(--hd); } .rdbarl .mut { font:400 11px var(--mono); letter-spacing:.04em; text-transform:uppercase; }
+  .rdsteps { list-style:none; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; margin:0 0 14px; padding:0; }
+  .rdlock .rdsteps { margin:14px 0 0; }
+  .rdsteps li { display:flex; flex-direction:column; gap:3px; min-width:0; padding:8px 8px 7px; border:1.5px solid var(--line); background:var(--card); }
+  .rdsteps .n { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; font:800 11px/1 var(--mono); border:1.5px solid var(--line); color:var(--muted); }
+  .rdsteps b { font:700 10.5px/1.2 var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--ink2); overflow-wrap:anywhere; }
+  .rdsteps small { font:400 11px/1.2 var(--tx); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rdsteps li.ok { border-color:var(--green); } .rdsteps li.ok .n { background:var(--green); border-color:var(--green); color:#fff; } .rdsteps li.ok small { color:var(--green); }
+  .rdsteps li.on { border-color:var(--ink); box-shadow:3px 3px 0 var(--rule); } .rdsteps li.on .n { background:var(--ink); border-color:var(--ink); color:var(--paper); } .rdsteps li.on b { color:var(--ink); }
+  .rdsteps li.skip small { font-style:italic; }
+  .rdcard > p { margin:8px 0 0; } .rdcard .rdh { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; } .rdcard .rdh > b { font:700 11px/1.2 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); }
+  .rdcard .rdh .mut { font:400 11px var(--mono); margin-left:auto; } .rdcard .rdh .pill { margin:0; }
+  .rdadm { border:1.5px solid var(--ink); }
+  .rdadm > .rdact { max-width:420px; }
+  .rdtwo { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .rdact { display:flex; flex-direction:column; gap:6px; min-width:0; margin-top:12px; } .rdtwo .rdact { margin:0; }
+  button.rdbig { min-height:56px; width:100%; font-size:13px; }
+  .rdwhy { margin:0; font-size:12.5px; line-height:1.4; }
+  .rdbtns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .rdrules { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:0 14px; margin:10px 0 0; border-top:1px solid var(--line); }
+  .rdrules > div { display:flex; flex-direction:column; gap:2px; padding:7px 0; border-bottom:1px solid var(--row); }
+  .rdrules dt { font:700 10px/1.2 var(--mono); letter-spacing:.07em; text-transform:uppercase; color:var(--muted); } .rdrules dd { margin:0; font-size:14px; font-weight:600; }
+  .rdme.out { background:var(--sunk); } .rdme.out > b { color:var(--ink2); }
+  .rdsum { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:10px 0; padding:10px 12px; background:var(--field); border:1px solid var(--line); }
+  .rdsum b { font:800 26px/1 var(--hd); } .rdsum .mut { font-size:12.5px; }
+  .rdchips { margin-top:6px; } .chip.rdnew { border-color:var(--green); }
+  .rdl { list-style:none; margin:10px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap:16px; }
+  .rdr { display:flex; align-items:center; gap:8px; min-width:0; padding:8px 0; border-bottom:1px solid var(--row); }
+  .rdr.chme { box-shadow:inset 3px 0 0 var(--green); padding-left:7px; } .rdr.now { background:var(--red-bg); box-shadow:inset 3px 0 0 var(--accent); padding-left:7px; }
+  .rdn { flex:0 0 22px; text-align:right; font:700 12px/1 var(--mono); color:var(--muted); }
+  .rdc { flex:1 1 auto; display:flex; flex-direction:column; gap:2px; min-width:0; } .rdc .nm { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rdc .nm small { font:400 11px var(--mono); color:var(--muted); }
+  .rdc > small { font-size:11.5px; line-height:1.3; } .rdc .rds { color:var(--ink2); overflow-wrap:anywhere; }
+  .rdt { flex:0 0 auto; display:flex; align-items:center; gap:4px; } .rdt .pill { margin:0; }
+  button.rdedit { padding:5px 7px; }
+  .rdmv { display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; } .rdmv span { padding:1px 5px; font:600 11px/1.4 var(--tx); border:1px solid var(--line); }
+  .rdmv .rdo { color:var(--muted); text-decoration:line-through; } .rdmv .rdi { color:var(--green); border-color:var(--green); background:var(--green-bg); }
+  .rdl.elim .rdr { opacity:.8; } .rdl.cmp { grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); column-gap:12px; } .rdl.cmp .rdr { padding:6px 0; }
+  .rdmdl { width:min(520px, 100%); }
+  .rdbud { display:flex; align-items:center; gap:12px; margin-top:12px; padding:10px 12px; border:1.5px solid var(--ink); background:var(--field); position:sticky; top:-18px; z-index:1; }
+  .rdbn { display:flex; flex-direction:column; align-items:center; flex:0 0 auto; } .rdbn b { font:800 34px/1 var(--hd); color:var(--green); } .rdbn span { font:700 9.5px/1.2 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .rdbx { display:flex; flex-direction:column; gap:2px; font-size:13px; min-width:0; } .rdbx .mut { font-size:12px; }
+  .rdhint { margin:10px 0 8px; font-size:13px; }
+  .rdpick { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:6px; }
+  .rdmon { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:6px 4px 6px; background:var(--field); color:var(--ink); border:1.5px solid var(--line); font:inherit; text-align:center; }
+  .rdmon .spr { flex:0 0 auto; width:48px; height:48px; background:transparent; border:0; } .rdmon .spr img { width:44px; height:44px; }
+  .rdmon .nm { max-width:100%; font:700 11.5px/1.15 var(--tx); overflow-wrap:anywhere; } .rdmon .pt { font:400 10px/1 var(--mono); color:var(--muted); }
+  .rdmon .tg { margin-top:3px; font:700 9.5px/1 var(--mono); letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .rdmon.on { border-color:var(--accent); background:var(--red-bg); box-shadow:inset 0 0 0 1px var(--accent); } .rdmon.on .tg { color:var(--accent); } .rdmon.on .spr img { opacity:.55; }
+  .rdperr { color:var(--accent); font-size:13px; margin:10px 0 0; }
+  .rdmdl .rdbtns .b { flex:1 1 auto; min-height:44px; } .rdmdl .rdwhy { margin-top:10px; }
+  .rdfs { border:0; border-top:1.5px solid var(--ink); margin:14px 0 0; padding:8px 0 0; min-width:0; }
+  .rdfs legend { padding:0 8px 0 0; font:800 15px/1.2 var(--hd); }
+  .rdfs input[type=number], .rdfs input[type=datetime-local], .rdfs select { width:100%; font:400 16px/1.3 var(--tx); }
+  .rdfh { margin:5px 0 0; font-size:12px; }
+  .rd2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .rd3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .rdck { display:flex; gap:10px; align-items:flex-start; margin:12px 0 0; font-size:14px; font-weight:600; cursor:pointer; } .rdck input { margin-top:3px; width:18px; height:18px; flex:0 0 auto; }
+  .rdck span, .rdo1 span { display:flex; flex-direction:column; gap:2px; } .rdck small, .rdo1 small { font-weight:400; font-size:12px; }
+  .rdck.off { opacity:.55; cursor:not-allowed; }
+  .rdord { display:grid; gap:6px; margin-top:8px; }
+  .rdo1 { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border:1.5px solid var(--line); background:var(--field); cursor:pointer; font-size:14px; } .rdo1 input { margin-top:3px; }
+  .rdo1.on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
+  .hsec { margin:18px 0 8px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; } .hsec b { font:800 20px/1 var(--hd); } .hsec .mut { font-size:12.5px; }
+  .hc.gone .spr img { filter:grayscale(1); opacity:.45; } .hc.gone .hn { color:var(--muted); text-decoration:line-through; }
+  .hc .hx { font:700 8.5px/1 var(--mono); letter-spacing:.04em; text-transform:uppercase; color:var(--accent); }
+  .tdim .roster { opacity:.5; filter:grayscale(.8); } .slot.rdnew { border-color:var(--green); }
+  @media (max-width:640px) {
+    .rdtwo { grid-template-columns:1fr; }
+    .rdsteps li { padding:6px 5px; } .rdsteps b { font-size:9px; letter-spacing:.02em; } .rdsteps small { font-size:10px; white-space:normal; }
+    .sbn.rdb b { font-size:16px; } .sbn.rdb .sp > div { font-size:12.5px; } .sbn.rdb button { flex:1 1 100%; }
+    .rdbtns > button { flex:1 1 100%; min-height:44px; }
+    .rdpick { grid-template-columns:repeat(3, minmax(0, 1fr)); }
   }
 </style>
 </head>
@@ -1473,18 +1553,19 @@ function reason(m) {
   if (m.owner) return 'de ' + m.owner;
   if (!V.me) return '';
   if (myClosed()) return 'seu time está fechado';
-  var r = myRoster(), rem = V.me.remaining;
-  if (r.length >= V.cfg.max) return 'roster cheio';
+  var r = myRoster(), rem = V.me.remaining, lm = myLim();
+  if (V.me.block && V.me.block.indexOf(norm(m.name)) >= 0) return 'você devolveu';
+  if (r.length >= lm.max) return 'roster cheio';
   if (m.dex) for (var i = 0; i < r.length; i++) { var b = findMon(r[i].mon); if (b && b.dex === m.dex) return 'mesma dex que ' + r[i].mon; }
   if (m.pts > rem) return 'faltam ' + (m.pts - rem) + ' pts';
-  var missing = Math.max(0, V.cfg.min - (r.length + 1)), need = missing * cheapest(m);
+  var missing = Math.max(0, lm.min - (r.length + 1)), need = missing * cheapest(m);
   if (rem - m.pts < need) return 'guarde ' + need + ' pts p/ fechar o time';
   return '';
 }
 // Até quantos pontos dá para gastar neste pick sem travar o resto do time.
 function maxSpend() {
   if (!V.me) return 0;
-  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, V.cfg.min - (r.length + 1));
+  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, myLim().min - (r.length + 1));
   return Math.max(0, rem - missing * cheapest(null));
 }
 // Só entra na fila o que ainda pode ser seu: "guarde N pts" muda com o draft, o resto não volta.
@@ -1492,19 +1573,22 @@ function canQueue(m) { var w = reason(m); return !w || /^guarde/.test(w); }
 // Orçamento do pick: quanto dá pra gastar agora sem travar o time, limitado ao Pokémon livre mais caro.
 function budgetLine() {
   if (!V.me) return '';
-  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, V.cfg.min - (r.length + 1)), keep = missing * cheapest(null);
+  var r = myRoster(), rem = V.me.remaining, missing = Math.max(0, myLim().min - (r.length + 1)), keep = missing * cheapest(null);
   var mx = Math.max(0, rem - keep), top = 0;
   BOARD.forEach(function (m) { if (!m.banned && !m.owner && m.pts > top) top = m.pts; });
-  var slots = Math.max(1, V.cfg.min - r.length), avg = Math.floor(rem / slots);
-  if (mx >= top) return '💰 ' + rem + ' pts · dá pra pegar qualquer Pokémon livre' + (V.cfg.min - r.length > 1 ? ' · ~' + avg + ' pts por vaga até ' + V.cfg.min : '');
+  var slots = Math.max(1, myLim().min - r.length), avg = Math.floor(rem / slots);
+  if (mx >= top) return '💰 ' + rem + ' pts · dá pra pegar qualquer Pokémon livre' + (myLim().min - r.length > 1 ? ' · ~' + avg + ' pts por vaga até ' + myLim().min : '');
   return '💰 ' + rem + ' pts · até ' + mx + ' pts neste pick' + (keep ? ' (guarde ' + keep + ' pts p/ fechar o time)' : '');
 }
 // Time fechado: chegou ao máximo, ou já tem o mínimo e nada livre no board cabe nos pontos (o servidor pula a vez).
 function teamOf(name) { return (V.coaches || []).filter(function (c) { return c.name === name; })[0] || null; }
+// Limites do time: no redraft cada coach tem os seus (teto, mínimo e máximo); sem redraft, os da liga.
+function limOf(name) { var t = name && teamOf(name); return t && t.lim ? t.lim : V.cfg; }
+function myLim() { return limOf(V.me && V.me.coach); }
 function myClosed() { var t = V.me && teamOf(V.me.coach); return !!(t && t.done); }
 function closedWhy(c) {
   if (!c) return '';
-  if (c.count >= V.cfg.max) return 'chegou ao máximo de ' + V.cfg.max + ' Pokémon';
+  if (c.count >= limOf(c.name).max) return 'chegou ao máximo de ' + limOf(c.name).max + ' Pokémon';
   if (c.remaining < cheapest(null)) return 'nenhum Pokémon livre cabe nos ' + c.remaining + ' pts que sobraram';
   return 'o time foi encerrado';
 }
@@ -1536,6 +1620,7 @@ function render() {
   if (keep) { drawBoard(); return; }
   document.body.className = document.body.className.replace(/\btab-\w+/g, '').trim() + ' tab-' + tab;
   setMain(topBanner() + fn());
+  if (RDREL) rdRelDraw();
   if (CMDL && !(document.activeElement && document.activeElement.id === 'cfUrl')) cMdlDraw();
   if (tab === 'hist') { var nw = document.querySelector('.hc.now'), sc = document.querySelector('.hscroll'), rl = document.querySelector('.hg .rl'); if (nw && sc) { var rw = rl ? rl.offsetWidth : 0; sc.scrollLeft = Math.max(0, nw.offsetLeft - rw - (sc.clientWidth - rw - nw.offsetWidth) / 2); } }
   document.title = (myTurn() ? '🔴 Sua vez · ' : V.status === 'paused' ? '⏸️ ' : '') + V.name + ' · Draft League';
@@ -1669,6 +1754,9 @@ function tickCd() {
 setInterval(tickCd, 1000);
 function topBanner() {
   if (!V || V.status === 'setup') return '';
+  return rdBanner() + topBanner0();
+}
+function topBanner0() {
   if (V.status === 'paused') return '<div class="sbn paused"><div class="sp"><b>⏸️ Draft pausado</b><div>Ninguém picka até um admin retomar.' + (V.current ? ' A vez continua com ' + h(V.current) + '.' : '') + '</div></div>' + (V.isHost ? '<button class="b" onclick="host(\'resume\')">▶️ Retomar</button>' : '') + '</div>';
   if (myTurn() && tab !== 'draft') return '<div class="sbn mine"><div class="sp"><b>🔥 É a sua vez!</b><div>' + h(budgetLine()) + ' <span class="cd"></span></div></div><button class="g" onclick="go(\'draft\')">Pickar agora</button></div>';
   return '';
@@ -1676,7 +1764,8 @@ function topBanner() {
 // Número do pick igual ao da grade do Histórico (posição no snake); atrasado não tem número.
 function pickNo(p) {
   if (!p || !p.round) return null;
-  var order = V.coaches.map(function (c) { return c.name; }), n = order.length, i = order.indexOf(p.coach);
+  if (p.phase === 'redraft') { var k = V.picks.filter(function (x) { return x.phase === 'redraft'; }).indexOf(p); return k >= 0 ? 'R' + (k + 1) : null; }
+  var order = rdOrder0(), n = order.length, i = order.indexOf(p.coach);
   if (i < 0) return p.turn != null ? p.turn + 1 : null;
   return (p.round - 1) * n + (p.round % 2 ? i : n - 1 - i) + 1;
 }
@@ -1684,7 +1773,13 @@ function pickTag(p) { var k = pickNo(p); return k ? '#' + k + (p.makeup ? ' (atr
 function owedN(c) { return (V.owed || (V.skipped || []).map(function (x) { return { coach: x }; })).filter(function (o) { return o.coach === c; }).length; }
 function atrasLabel(n) { return n === 1 ? '1 pick atrasado' : n + ' picks atrasados'; }
 function owedRoundsOf(c) { var a = []; (V.owed || []).forEach(function (o) { if (o.coach === c && o.round && a.indexOf(o.round) < 0) a.push(o.round); }); return a.sort(function (x, y) { return x - y; }); }
-function pickByN(n) { return V.picks.filter(function (x) { return x.n === n; })[0]; }
+function pickByN(n) { return rdAllPicks().filter(function (x) { return x.n === n; })[0]; }
+// Todos os picks, inclusive os que saíram do time no redraft (só para o histórico e para ligar os replays aos nomes do draft).
+function rdAllPicks() { return V.gone ? V.picks.concat(V.gone).sort(function (a, b) { return a.n - b.n; }) : V.picks; }
+// Ordem do draft original (no redraft a ordem da liga vira a do redraft).
+function rdOrder0() { var r = rdLive(); return r && r.draftOrder ? r.draftOrder : V.coaches.map(function (c) { return c.name; }); }
+// Pick que o admin ainda pode trocar: com o redraft liberado, só os do redraft (e não depois de concluído).
+function rdEditable(p) { var r = rdLive(); return !!p && !p.out && (!r || (p.phase === 'redraft' && r.status !== 'done')); }
 function vSetup() {
   var out = '<div class="card"><div class="mut">' + h(V.format || '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon · snake</div><div class="big">Esperando os coaches</div>' +
     '<p class="mut">Manda o link no grupo. Cada um entra com a própria conta e já vira coach.</p>' +
@@ -1720,7 +1815,7 @@ function vDraft() {
   var st = { setup: 'Não começou', running: 'Rolando', paused: '⏸️ Pausado', finished: 'Terminou' }[V.status] || V.status;
   var mine = V.me && V.current === V.me.coach && V.status === 'running', ahead = -1;
   var out = mine ? '<div class="sbn mine" style="display:block">' : '<div class="card' + (V.status === 'running' ? ' turn-wait' : '') + '">';
-  out += '<div class="mut">' + (V.format ? h(V.format) + ' · ' : '') + h(st) + (V.round ? ' · Rodada ' + V.round : '') + ' · teto ' + V.cfg.cap + ' pts · ' + V.cfg.min + '–' + V.cfg.max + ' Pokémon</div>';
+  out += '<div class="mut">' + (V.format ? h(V.format) + ' · ' : '') + (V.phase === 'redraft' ? 'Redraft · ' : '') + h(st) + (V.round ? ' · Rodada ' + V.round : '') + (V.phase === 'redraft' ? ' · só os classificados' : ' · teto ' + myLim().cap + ' pts') + ' · ' + myLim().min + '–' + myLim().max + ' Pokémon</div>';
   if (V.current) {
     if (V.me && !mine) V.upcoming.forEach(function (u, i) { if (ahead < 0 && u.coach === V.me.coach) ahead = i; });
     out += '<div class="row" style="gap:12px">' + (ACC[V.current] ? avatarHtml(ACC[V.current].avatar, ACC[V.current].user, 'lg') : '') + '<div class="sp"><div class="big">' + (mine ? '🔥 Sua vez!' : 'Vez de ' + h(V.current)) + '</div>' +
@@ -1737,13 +1832,13 @@ function vDraft() {
       '<button class="b" onclick="cmdGo()">' + (turn ? 'Pickar' : '+ fila') + '</button></div>' + (turn ? '' : '<div style="margin-top:8px">' + roundPicker('vai para a fila da rodada:') + '</div>') + '<div id="cmdList"></div>' + queueSummary() + '</div>';
   }
   if (V.me) {
-    out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + V.cfg.max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
+    out += '<div class="card"><div class="row"><div class="sp"><b>' + h(V.me.coach) + '</b> <button class="g" style="padding:4px 7px" title="Renomear meu time" onclick="renameTeam(\'' + js(V.me.coach) + '\')">✏️</button><div class="mut">' + myRoster().length + '/' + myLim().max + ' Pokémon · ' + V.me.remaining + ' pts restantes</div></div>';
     if (myClosed()) out += '<span class="pill green">time fechado</span>';
     else if (V.current === V.me.coach && V.status === 'running') out += '<span class="pill red">SUA VEZ</span>';
     else if (V.me.canMakeup) out += '<span class="pill yel">' + atrasLabel(V.me.owed || owedN(V.me.coach) || 1) + '</span>';
     out += '</div>';
     if (myClosed()) out += '<p class="mut">Time completo. Veja os outros em <a href="#" onclick="go(\'times\');return false">Times</a>.</p>';
-    else if (myRoster().length >= V.cfg.min && V.status === 'running') out += '<div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Pode seguir pickando até ' + V.cfg.max + ' ou encerrar seu time agora.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div>';
+    else if (myRoster().length >= myLim().min && V.status === 'running') out += '<div class="minok"><span class="sp">Você já tem o mínimo (' + myLim().min + '). Pode seguir pickando até ' + myLim().max + ' ou encerrar seu time agora.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div>';
     else if (myTurn()) out += '<p>Escolha no <a href="#" onclick="go(\'board\');return false">Board</a>. ' + (V.me.canMakeup && V.current !== V.me.coach ? ((V.me.owed || 1) > 1 ? 'Você perdeu ' + V.me.owed + ' vezes e pode compensar agora, um pick de cada vez.' : 'Você perdeu a vez e pode compensar agora.') + (owedRoundsOf(V.me.coach).length ? ' Ou deixe na fila da rodada perdida (R' + owedRoundsOf(V.me.coach).join(', R') + ') que o site compensa sozinho.' : '') : '') + '</p>';
     else out += '<p class="mut">Monte sua <a href="#" onclick="go(\'fila\');return false">fila</a>: quando chegar sua vez, o site escolhe o primeiro dela que estiver livre e couber no seu orçamento. Ninguém vê sua fila.</p>';
     out += '<div style="margin-top:6px">' + myRoster().map(function (p) { return '<span class="chip">' + img(findMon(p.mon)) + h(p.mon) + ' <span class="mut">' + p.pts + '</span></span>'; }).join('') + '</div></div>';
@@ -1902,8 +1997,9 @@ function hostLogin() {
 }
 function pickLine(p) {
   var b = findMon(p.mon) || {};
-  return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">' + pickTag(p) + (p.round ? ' · R' + p.round : '') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') + '</div></div>' +
-    (V.isHost && tab === 'hist' ? '<button class="g" onclick="editPick(' + p.n + ')">✏️</button><button class="g" onclick="movePick(' + p.n + ')">🔀</button><button class="g" onclick="removePick(' + p.n + ')">🗑️</button>' : '') + '</div>';
+  return '<div class="mon">' + img(b) + '<div class="sp"><span class="nm">' + h(p.mon) + '</span> <span class="mut">' + p.pts + ' pts</span><div class="mut">' + pickTag(p) + (p.round ? ' · R' + p.round : '') + ' · ' + h(p.coach) + (p.how === 'fila' ? ' · pela fila' : p.how === 'host' ? ' · pelo host' : p.how === 'import' ? ' · importado' : '') +
+    (p.phase === 'redraft' ? ' · <b>redraft</b>' : '') + (p.out ? ' · <b>' + (p.out.why === 'elim' ? 'voltou ao board (eliminado)' : 'devolvido no redraft') + '</b>' : '') + '</div></div>' +
+    (V.isHost && tab === 'hist' && rdEditable(p) ? '<button class="g" onclick="editPick(' + p.n + ')">✏️</button><button class="g" onclick="movePick(' + p.n + ')">🔀</button><button class="g" onclick="removePick(' + p.n + ')">🗑️</button>' : '') + '</div>';
 }
 var FILT_SET = false;
 function vBoard() {
@@ -1964,7 +2060,7 @@ function vFila() {
   });
   if (onTurnNow() && qDirty) out += '<div class="row wrap" style="margin-top:10px"><button class="b" onclick="saveQ()">Salvar fila e pickar</button><span class="mut">É sua vez: salvar já picka o 1º válido da fila.</span></div></div>';
   else out += '<div class="row wrap qstat" style="margin-top:10px">' + (qDirty ? '<span class="mut">Salvando…</span>' : '<span class="qsaved">✓ Fila da R' + QR + ' salva</span><span class="mut">salva sozinha a cada mudança</span>') + '</div></div>';
-  if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= V.cfg.min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + V.cfg.min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
+  if (V.me && !myClosed() && V.status === 'running' && myRoster().length >= myLim().min) out += '<div class="card"><div class="minok"><span class="sp">Você já tem o mínimo (' + myLim().min + '). Se não quiser mais ninguém, encerre o time e suas vezes serão puladas.</span><button class="g" onclick="closeTeamDlg()">Encerrar meu time</button></div></div>';
   return out;
 }
 // A fila salva sozinha. Só na sua vez ela espera o botão, porque salvar na sua vez já faz o pick.
@@ -1972,7 +2068,7 @@ var QNEW = null, QSAVED = false, QGONE = [], QS = {}, QR = null;
 function qAll() { var a = []; Object.keys(QS).forEach(function (k) { (QS[k] || []).forEach(function (x) { if (!a.some(function (y) { return norm(y) === norm(x); })) a.push(x); }); }); return a; }
 function setQR(r) { QR = String(r); if (!QS[QR]) QS[QR] = []; q = QS[QR]; }
 // Rodadas em que o coach ainda picka: da próxima até o máximo.
-function myRounds() { var a = []; if (!V.me) return a; (V.me.owedRounds || []).slice().sort(function (x, y) { return x - y; }).forEach(function (r) { if (a.indexOf(r) < 0) a.push(r); }); var from = V.me.nextRound || 0, mx = V.cfg.max; if (from) for (var r = from; r <= mx; r++) if (a.indexOf(r) < 0) a.push(r); return a; }
+function myRounds() { var a = []; if (!V.me) return a; (V.me.owedRounds || []).slice().sort(function (x, y) { return x - y; }).forEach(function (r) { if (a.indexOf(r) < 0) a.push(r); }); var from = V.me.nextRound || 0, mx = Math.max(V.cfg.max, myLim().max); if (from) for (var r = from; r <= mx; r++) if (a.indexOf(r) < 0) a.push(r); return a; }
 function isOwedRound(r) { return !!(V.me && (V.me.owedRounds || []).indexOf(Number(r)) >= 0); }
 function roundPicker(label) {
   var rs = myRounds(); if (!rs.length) return '';
@@ -2024,18 +2120,21 @@ function saveQ(added) {
 }
 function doPick(n) { ask({ title: 'Pickar ' + n + '?', ok: 'Pickar' }, function () { call({ action: 'pick', slug: SLUG, mon: n }, function (r) { fx('pick', { mon: n }); toast(r.message); refresh(); }); }); }
 function vTimes() {
-  var out = '<div class="tgrid">';
+  var out = '<div class="tgrid">', mm = rdMM(), groups = mm && mm.rosters && mm.rosters.groups;
   V.coaches.forEach(function (c) {
     var ps = V.picks.filter(function (p) { return p.coach === c.name; });
-    var ac = ACC[c.name], spent = V.cfg.cap - c.remaining;
-    out += '<div class="card' + (c.name === V.current ? ' now' : '') + (c.done ? ' tdone' : '') + '" title="' + (c.done ? h('Time fechado: ' + closedWhy(c)) : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
-      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut tsub"><span>' + c.count + '/' + V.cfg.max + '</span>' + (c.done ? '<span class="pill fin">✓ Fechado</span>' : owedN(c.name) ? '<span class="pill yel" style="margin:0;padding:2px 6px">' + atrasLabel(owedN(c.name)) + '</span>' : '') + (ac ? '<span>·</span><a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
+    // Eliminado no redraft: o time voltou ao board; mostra apagado o time que ele usou na fase de grupos.
+    var el = rdElim(c.name), lm = limOf(c.name);
+    if (el) ps = (groups && groups[c.name]) || [];
+    var ac = ACC[c.name], spent = lm.cap - c.remaining;
+    out += '<div class="card' + (c.name === V.current ? ' now' : '') + (c.done && !el ? ' tdone' : '') + (el ? ' tdim' : '') + '" title="' + (el ? h('Fora do mata-mata: o time voltou ao board') : c.done ? h('Time fechado: ' + closedWhy(c)) : '') + '"><div class="thead">' + (ac ? avatarHtml(ac.avatar, ac.user, 'md') : avatarHtml(null, c.name, 'md')) +
+      '<div class="sp"><b>' + h(c.name) + '</b><div class="mut tsub"><span>' + (el ? ps.length + ' na fase de grupos' : c.count + '/' + lm.max) + '</span>' + (el ? '<span class="pill" style="margin:0;padding:2px 6px">eliminado</span>' : c.done ? '<span class="pill fin">✓ Fechado</span>' : owedN(c.name) ? '<span class="pill yel" style="margin:0;padding:2px 6px">' + atrasLabel(owedN(c.name)) + '</span>' : '') + (ac ? '<span>·</span><a href="?u=' + encodeURIComponent(ac.user) + '">@' + h(ac.user) + '</a>' : '') + '</div></div>' +
       (V.isHost || (V.me && V.me.coach === c.name) ? '<button class="g" style="padding:4px 7px" title="Renomear o time" onclick="renameTeam(\'' + js(c.name) + '\')">✏️</button>' : '') +
-      '<span class="pill" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos">' + c.remaining + ' pts sobrando</span></div>' +
+      (el ? '' : '<span class="pill" title="' + spent + ' de ' + lm.cap + ' pts gastos">' + c.remaining + ' pts sobrando</span>') + '</div>' +
       (ac && ac.showdown && ac.showdown.length ? '<div class="acct">' + ac.showdown.map(function (n) { return sdLink(n, 'x'); }).join('') + '</div>' : '') +
-      '<div class="tbar" title="' + spent + ' de ' + V.cfg.cap + ' pts gastos"><span style="width:' + Math.min(100, Math.round(100 * spent / V.cfg.cap)) + '%"></span></div><div class="roster">';
-    ps.forEach(function (p) { out += '<div class="slot" title="' + h(p.mon + ' · ' + p.pts + ' pts') + '">' + img(findMon(p.mon)) + '<span class="sn">' + h(p.mon) + '</span><span class="sp2">' + p.pts + '</span></div>'; });
-    for (var i = ps.length; i < V.cfg.max; i++) out += '<div class="slot empty"></div>';
+      (el ? '<p class="mut" style="margin:8px 0 0;font-size:12.5px">Fora do mata-mata. Estes Pokémon voltaram ao board no redraft.</p>' : '<div class="tbar" title="' + spent + ' de ' + lm.cap + ' pts gastos"><span style="width:' + (lm.cap ? Math.min(100, Math.round(100 * spent / lm.cap)) : 0) + '%"></span></div>') + '<div class="roster">';
+    ps.forEach(function (p) { out += '<div class="slot' + (p.phase === 'redraft' ? ' rdnew' : '') + '" title="' + h(p.mon + ' · ' + p.pts + ' pts' + (p.phase === 'redraft' ? ' · pego no redraft' : '')) + '">' + img(findMon(p.mon)) + '<span class="sn">' + h(p.mon) + '</span><span class="sp2">' + p.pts + (p.phase === 'redraft' ? ' · novo' : '') + '</span></div>'; });
+    if (!el) for (var i = ps.length; i < lm.max; i++) out += '<div class="slot empty"></div>';
     out += '</div></div>';
   });
   return out + '</div>';
@@ -2126,10 +2225,10 @@ function editPick(n) {
 function moveProblem(p, to) {
   var c = V.coaches.filter(function (x) { return x.name === to; })[0]; if (!c) return 'Time não encontrado.';
   var mine = V.picks.filter(function (x) { return x.coach === to; }), m = findMon(p.mon) || {};
-  if (mine.length >= V.cfg.max) return to + ' já tem ' + V.cfg.max + ' Pokémon.';
+  if (mine.length >= limOf(to).max) return to + ' já tem ' + limOf(to).max + ' Pokémon.';
   if (c.remaining - p.pts < 0) return 'Com ' + p.mon + ' (' + p.pts + ' pts), ' + to + ' passaria do teto (' + c.remaining + ' pts restantes).';
-  var miss = Math.max(0, V.cfg.min - (mine.length + 1)), need = miss * cheapest(null);
-  if (c.remaining - p.pts < need) return 'Com ' + p.mon + ', ' + to + ' ficaria com ' + (c.remaining - p.pts) + ' pts e ainda precisa guardar ' + need + ' pts para chegar a ' + V.cfg.min + ' Pokémon.';
+  var miss = Math.max(0, limOf(to).min - (mine.length + 1)), need = miss * cheapest(null);
+  if (c.remaining - p.pts < need) return 'Com ' + p.mon + ', ' + to + ' ficaria com ' + (c.remaining - p.pts) + ' pts e ainda precisa guardar ' + need + ' pts para chegar a ' + limOf(to).min + ' Pokémon.';
   for (var i = 0; i < mine.length; i++) { var b = findMon(mine[i].mon); if (m.dex && b && b.dex === m.dex) return to + ' já tem ' + mine[i].mon + ', da mesma dex.'; }
   return null;
 }
@@ -2179,7 +2278,7 @@ function cSdId(n) {
 }
 // Pokémon do board para uma espécie do replay: primeiro os picks do coach, depois o board todo; Mega cai no pick base.
 function cBoardMon(coach, species, base) {
-  var ids = [cSdId(species), cSdId(base)].filter(Boolean), picks = V.picks.filter(function (p) { return p.coach === coach; });
+  var ids = [cSdId(species), cSdId(base)].filter(Boolean), picks = rdAllPicks().filter(function (p) { return p.coach === coach; });
   for (var i = 0; i < ids.length; i++) for (var j = 0; j < picks.length; j++) if (cSdId(picks[j].mon) === ids[i]) return findMon(picks[j].mon) || { name: picks[j].mon };
   if (!BOARD) return null;
   for (var k = 0; k < ids.length; k++) { var b = BOARD.filter(function (x) { return cSdId(x.name) === ids[k]; })[0]; if (b) return b; }
@@ -2215,7 +2314,7 @@ function vChave() {
   var subs = [['grupos', 'Fase de Grupos'], ['mm', 'Mata-Mata'], ['stats', 'Estatísticas']];
   var out = '<div class="chsubs" role="tablist">' + subs.map(function (s) { return '<button role="tab" aria-selected="' + (CSUB === s[0]) + '" class="' + (CSUB === s[0] ? 'on' : '') + '" onclick="cGo(\'' + s[0] + '\')">' + h(s[1]) + '</button>'; }).join('') + '</div>';
   if (!V.chave) return out + '<div class="card mut">Esta liga ainda não tem chaveamento.</div>';
-  if (CSUB === 'mm') return out + '<div class="card chsoon"><b>Mata-Mata</b><p class="mut">Em breve. Os 4 primeiros de cada grupo passam para o mata-mata, em melhor de 3.</p></div>';
+  if (CSUB === 'mm') return out + cMM();
   if (CSUB === 'stats') return out + vStats();
   var C = V.chave, done = C.matches.filter(function (m) { return m.winner; }).length, sel = cSel(), mg = cMyGroup();
   out += '<div class="chhd"><span class="mut">' + C.groups.length + ' grupos · passam ' + C.advance + ' de cada · partidas em MD1 · vitória vale ' + C.points.win + ' ponto · ' + done + '/' + C.matches.length + ' partidas jogadas</span></div>';
@@ -2291,7 +2390,7 @@ function cStLoad() {
 // Pick do coach para uma espécie do replay ou da prévia: nome exato nos picks, depois a prévia genérica ("Sneasel", "Urshifu-*")
 // num pick da mesma espécie que ainda não está em uso, depois o board.
 function cMonOf(coach, sp, base, used) {
-  var s0 = String(sp || '').replace(/-\*$/, ''), ids = [cSdId(s0), cSdId(base)].filter(Boolean), picks = V.picks.filter(function (p) { return p.coach === coach; });
+  var s0 = String(sp || '').replace(/-\*$/, ''), ids = [cSdId(s0), cSdId(base)].filter(Boolean), picks = rdAllPicks().filter(function (p) { return p.coach === coach; });
   for (var i = 0; i < ids.length; i++) for (var j = 0; j < picks.length; j++) if (cSdId(picks[j].mon) === ids[i]) return findMon(picks[j].mon) || { name: picks[j].mon };
   var root = norm(s0.split('-')[0]), pk = root && picks.filter(function (p) { return (used || []).indexOf(p.mon) < 0 && cSdId(p.mon).indexOf(root) === 0; })[0];
   if (pk) return findMon(pk.mon) || { name: pk.mon };
@@ -2739,32 +2838,309 @@ function cClear(id) {
   });
 }
 function cMu(a, b) { var w = $('cmdl'); CMDL = null; CF = {}; if (w) { w.classList.remove('on'); w.innerHTML = ''; } MU.a = a; MU.b = b; MU.open = null; go('matchup'); }
+// =============== redraft (entre a fase de grupos e o mata-mata) ===============
+// Estado em V.chave.mm: progress/complete da fase de grupos, ranking, drawBlock (por que ainda não dá para sortear) e redraft.
+// redraft.status: config (só o admin vê) › release (classificados escolhem o que devolver) › picks › done.
+var RD_ORD = { worst: ['Pior colocado primeiro', 'Snake. Quem terminou pior na fase de grupos escolhe primeiro.'], best: ['Melhor colocado primeiro', 'Snake. Quem terminou melhor escolhe primeiro.'],
+  draft: ['Ordem original do draft', 'Snake, na ordem do draft da liga (só os classificados).'], random: ['Aleatória', 'Snake, sorteada na hora em que os picks começam.'] };
+var RDREL = null, RDCFG = null; // janelas abertas: devoluções e regras
+function rdMM() { return V && V.chave && V.chave.mm ? V.chave.mm : null; }
+function rdV() { var mm = rdMM(); return mm ? mm.redraft : null; }
+function rdLive() { var r = rdV(); return r && r.status !== 'config' ? r : null; }
+function rdQual(c) { var r = rdLive(); return !!(c && r && (r.qualified || []).indexOf(c) >= 0); }
+function rdElim(c) { var r = rdLive(); return !!(c && r && (r.eliminated || []).indexOf(c) >= 0); }
+function rdRow(c) { var mm = rdMM(); return mm && mm.ranking ? mm.ranking.rows.filter(function (x) { return x.coach === c; })[0] || null : null; }
+function rdPos(c) { var x = rdRow(c); return x ? x.pos + 'º do grupo ' + x.group : ''; }
+function rdDue(t) { return t ? new Date(t).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/\.,/, ',') : ''; }
+function rdLocal(t) { var d = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function rdPicksOf(c) { return V.picks.filter(function (p) { return p.coach === c; }); }
+// Mesmas contas do servidor (server/redraft.js, budgetOf).
+function rdBudget(cfg, roster, names) {
+  var want = {}; (names || []).forEach(function (n) { want[norm(n)] = 1; });
+  var kept = 0, keptPts = 0, relPts = 0, rel = [];
+  roster.forEach(function (p) { if (want[norm(p.mon)]) { rel.push(p.mon); relPts += p.pts; } else { kept++; keptPts += p.pts; } });
+  var refund = Math.floor(relPts * cfg.refundPct / 100), carry = cfg.carry ? Math.max(0, V.cfg.cap - keptPts - relPts) : 0;
+  return { kept: kept, keptPts: keptPts, released: rel, relPts: relPts, refund: refund, bonus: cfg.bonus, carry: carry, spend: cfg.bonus + refund + carry };
+}
+function rdTimerText(c) {
+  if (!c.timerMin) return 'sem timer';
+  var w = c.winFrom != null && c.winTo != null && c.winFrom !== c.winTo ? ', das ' + c.winFrom + 'h às ' + c.winTo + 'h' : '';
+  return minText(c.timerMin) + ' por vez' + w;
+}
+function rdRules(c) {
+  return [['Pontos extras', '+' + c.bonus + ' pts para cada classificado'], ['Devolução', c.refundPct + '% do custo de volta'],
+    ['Máximo de devoluções', c.maxRelease == null ? 'sem limite' : 'até ' + c.maxRelease], ['Sobra do draft', c.carry ? 'soma no orçamento' : 'não soma'],
+    ['Tamanho do time', c.min + ' a ' + c.max + ' Pokémon'], ['Ordem dos picks', (RD_ORD[c.order] || [c.order])[0] + ' (snake)'],
+    ['Repegar o que devolveu', c.repick ? 'pode' : 'não pode'], ['Timer', 'o mesmo da liga (' + rdTimerText(V.cfg) + ')'], ['Prazo das devoluções', c.releaseUntil ? rdDue(c.releaseUntil) + (c.autoLock ? ' · trava sozinho' : '') : 'até o admin travar']];
+}
+function rdRulesHtml(c) { return '<dl class="rdrules">' + rdRules(c).map(function (x) { return '<div><dt>' + h(x[0]) + '</dt><dd>' + h(x[1]) + '</dd></div>'; }).join('') + '</dl>'; }
+
+// ---------- faixa da fase (abas Draft e Chaveamento) ----------
+function rdBanner() {
+  var r = rdLive(); if (!r || (tab !== 'draft' && tab !== 'chave')) return '';
+  var me = cMe(), q = r.qualified || [], see = tab === 'chave' && CSUB === 'mm' ? '' : '<button class="g" onclick="rdGoMM()">Ver redraft</button>';
+  var box = function (cls, title, sub, btn) { return '<div class="sbn rdb ' + cls + '"><div class="sp"><b>' + title + '</b><div>' + sub + '</div></div>' + (btn || '') + '</div>'; };
+  if (r.status === 'release') {
+    var due = r.cfg.releaseUntil ? 'até ' + h(rdDue(r.cfg.releaseUntil)) : 'até o admin travar', nr = q.filter(function (c) { return r.ready && r.ready[c]; }).length;
+    if (rdQual(me)) {
+      if (!r.releaseOpen) return box('', '🔁 Redraft: prazo das devoluções encerrado', 'Aguardando o admin travar as devoluções e começar os picks.' + (r.mine ? ' Você devolve ' + r.mine.length + '.' : ''), see);
+      return box(r.mine ? '' : 'act', '🔁 Redraft: escolha o que devolver ' + due,
+        r.mine ? '✓ Você já escolheu: ' + (r.mine.length ? 'devolve ' + r.mine.length + ' Pokémon' : 'fica com o time todo') + '. Dá para mudar ' + due + '.' : 'Você passou para o mata-mata. Devolva o que quiser e ganhe ' + r.cfg.bonus + ' pts extras para os picks.',
+        see === '' ? '' : '<button class="' + (r.mine ? 'g' : 'b') + '" onclick="rdRelOpen()">' + (r.mine ? 'Mudar devoluções' : 'Escolher devoluções') + '</button>');
+    }
+    if (rdElim(me)) return box('out', 'Redraft: você ficou fora do mata-mata', 'Seus Pokémon voltaram ao board. Suas estatísticas da fase de grupos continuam valendo.', see);
+    return box('', '🔁 Redraft: os classificados escolhem o que devolver', nr + ' de ' + q.length + ' prontos · ' + (r.cfg.releaseUntil ? 'prazo: ' + h(rdDue(r.cfg.releaseUntil)) : 'até o admin travar'), see);
+  }
+  if (r.status === 'picks') {
+    if (myTurn() && tab === 'draft') return '';
+    var nd = q.filter(function (c) { return r.done && r.done[c]; }).length;
+    var who = V.status === 'paused' ? 'pausado pelo admin' : V.current ? 'vez de ' + h(V.current) : 'fechando';
+    var mine = me && V.current === me && V.status === 'running';
+    return box(mine ? 'act' : '', '🔁 Redraft: picks em andamento — ' + (mine ? 'sua vez!' : who), nd + ' de ' + q.length + ' times fechados.' + (rdElim(me) ? ' Você ficou fora do mata-mata.' : ''),
+      mine && tab !== 'draft' ? '<button class="b" onclick="go(\'draft\')">Pickar agora</button>' : see);
+  }
+  if (r.status === 'done' && (tab === 'chave' || (r.endedAt && V.now - r.endedAt < 3 * 86400000)))
+    return box('ok', '✓ Redraft concluído', 'Os times do mata-mata estão fechados. Próximo passo: o sorteio das chaves.', see);
+  return '';
+}
+function rdGoMM() { CSUB = 'mm'; go('chave'); }
+
+// ---------- aba Mata-Mata ----------
+function cMM() {
+  var mm = rdMM();
+  if (!mm) return '<div class="card chsoon"><b>Mata-Mata</b><p class="mut">Em breve.</p></div>';
+  if (!mm.complete) {
+    var p = mm.progress, pct = Math.round(100 * p.done / Math.max(1, p.total));
+    return '<div class="card chsoon rdlock"><b>Mata-Mata</b><p class="mut">Libera quando a fase de grupos terminar' + (p.total - p.done ? ': falta' + (p.total - p.done > 1 ? 'm ' : ' ') + (p.total - p.done) + ' partida' + (p.total - p.done > 1 ? 's' : '') : '') + '.</p>' +
+      '<div class="rdbar" role="progressbar" aria-label="Partidas da fase de grupos" aria-valuemin="0" aria-valuemax="' + p.total + '" aria-valuenow="' + p.done + '"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="rdbarl"><b>' + p.done + '/' + p.total + '</b><span class="mut">partidas da fase de grupos</span></div>' +
+      '<p class="mut">Passam os ' + V.chave.advance + ' primeiros de cada grupo. Depois vem o redraft (se o admin abrir) e o sorteio das chaves.</p>' + rdSteps() + '</div>';
+  }
+  return rdSteps() + (V.isHost ? rdAdmin() : '') + rdMeCard() + rdTeams() + (rdLive() ? '<div class="card rdcard"><b>Regras do redraft</b>' + rdRulesHtml(rdLive().cfg) + '</div>' : '');
+}
+function rdSteps() {
+  var mm = rdMM(), r = rdV(), st = r ? r.status : null;
+  var rdTxt = !mm.complete ? 'depois dos grupos' : !r ? (mm.drawBlock ? 'aguardando' : 'opcional') : { config: 'configurando', release: 'devoluções', picks: 'picks', done: 'concluído' }[st];
+  var steps = [['Fase de grupos', mm.complete ? 'concluída' : mm.progress.done + '/' + mm.progress.total, mm.complete ? 'ok' : 'on'],
+    ['Redraft', rdTxt, st === 'done' ? 'ok' : st && st !== 'config' ? 'on' : mm.complete && !st ? 'skip' : ''],
+    ['Sorteio das chaves', mm.complete && !mm.drawBlock ? 'liberado' : 'em breve', mm.complete && !mm.drawBlock ? 'on' : ''], ['Mata-mata', 'MD3', '']];
+  return '<ol class="rdsteps" aria-label="Etapas do torneio">' + steps.map(function (s, i) { return '<li class="' + s[2] + '"><span class="n">' + (s[2] === 'ok' ? '✓' : i + 1) + '</span><b>' + h(s[0]) + '</b><small>' + h(s[1]) + '</small></li>'; }).join('') + '</ol>';
+}
+function rdDrawBtn() {
+  var mm = rdMM(), why = mm.drawBlock;
+  return '<div class="rdact"><button class="' + (why ? 'g' : 'b') + ' rdbig" onclick="rdDraw()"' + (why ? ' disabled aria-describedby="rdWhy"' : '') + '>🎲 Sortear Chaves</button>' +
+    (why ? '<p class="mut rdwhy" id="rdWhy">' + h(why) + '</p>' : '<p class="mut rdwhy">O sorteio entra na próxima etapa do site.</p>') + '</div>';
+}
+function rdAdmin() {
+  var r = rdV(), st = r ? r.status : null, out = '<div class="card rdcard rdadm"><div class="rdh"><b>Admin · próximo passo</b>' + (st === 'config' ? '<span class="pill yel">só você vê</span>' : '') + '</div>';
+  if (!st) {
+    out += '<p class="mut">A fase de grupos terminou. Abra um redraft para os classificados antes do mata-mata, ou sorteie as chaves direto.</p><div class="rdtwo">' +
+      '<div class="rdact"><button class="b rdbig" onclick="rdCfgOpen()">🔁 Configurar Redraft</button><p class="mut rdwhy">Os classificados devolvem Pokémon e pickam de novo. Você define as regras antes; nada muda até liberar.</p></div>' + rdDrawBtn() + '</div>';
+  } else if (st === 'config') {
+    out += '<p class="mut">Regras salvas. Os jogadores só veem o redraft quando você liberar.</p>' + rdRulesHtml(r.cfg) +
+      '<div class="rdbtns"><button class="b" onclick="rdOpenDlg()">Liberar redraft</button><button class="g" onclick="rdCfgOpen()">Editar regras</button><button class="g dng" onclick="rdDiscard()">Descartar</button></div>' + rdDrawBtn();
+  } else if (st === 'release') {
+    var q = r.qualified || [], nr = q.filter(function (c) { return r.ready && r.ready[c]; }).length;
+    out += '<p class="mut">' + nr + ' de ' + q.length + ' classificados já escolheram. Quem não escolher fica com o time todo. ' + (r.cfg.releaseUntil ? 'Prazo: ' + h(rdDue(r.cfg.releaseUntil)) + (r.cfg.autoLock ? '. No prazo, as devoluções travam e os picks começam sozinhos; dá para travar antes.' : '.') : 'Sem prazo: vale até você travar.') + '</p>' +
+      '<div class="rdbtns"><button class="b" onclick="rdLockDlg()">Travar devoluções e começar os picks</button><button class="g" onclick="rdCfgOpen()">Editar regras</button><button class="g dng" onclick="rdCancelDlg()">Cancelar redraft</button></div>' + rdDrawBtn();
+  } else if (st === 'picks') {
+    var left = (r.qualified || []).filter(function (c) { return !(r.done && r.done[c]); });
+    out += '<p class="mut">' + (V.status === 'paused' ? '⏸️ Pausado. ' : V.current ? 'Vez de <b>' + h(V.current) + '</b>. ' : '') + left.length + ' time(s) ainda pickando. O redraft fecha sozinho quando todos completarem o time.</p>' +
+      '<div class="rdbtns">' + (V.status === 'paused' ? '<button class="b" onclick="host(\'resume\')">▶️ Retomar</button>' : '<button class="g" onclick="host(\'pause\')">⏸️ Pausar</button>') +
+      (V.current ? '<button class="g" onclick="ask({title:\'Pular ' + js(V.current) + '?\',msg:\'Fica com um pick atrasado para compensar depois.\',ok:\'Pular\'},function(){host(\'skip\')})">⏩ Pular vez</button>' : '') +
+      (left.length ? '<button class="g" onclick="rdEndCoachDlg()">Encerrar time de…</button><button class="g dng" onclick="rdEndAllDlg()">Encerrar redraft agora</button>' : '') + '</div>' +
+      '<p class="mut rdwhy">Registrar pick por alguém, desfazer e passar a vez: aba Admin. Trocar um pick do redraft: aba Histórico.</p>' + rdDrawBtn();
+  } else {
+    out += '<p class="mut">Redraft concluído ' + (r.endedAt ? h(rdDue(r.endedAt)) : '') + '. Os times do mata-mata estão fechados.</p>' + rdDrawBtn();
+  }
+  return out + '</div>';
+}
+function rdMeCard() {
+  var r = rdLive(), me = cMe(), mm = rdMM(); if (!me || !mm.ranking) return '';
+  var row = rdRow(me); if (!row) return '';
+  var q = mm.ranking.qualified.indexOf(me) >= 0;
+  if (!q) return '<div class="card rdcard rdme out"><b>Você ficou fora do mata-mata</b><p>Você terminou em ' + row.pos + 'º no grupo ' + h(row.group) + '. ' +
+    (r ? 'Seus Pokémon voltaram ao board para o redraft dos classificados. Seus jogos e estatísticas da fase de grupos continuam valendo.' : 'Se o admin abrir um redraft, seus Pokémon voltam ao board para os classificados.') + '</p></div>';
+  var out = '<div class="card rdcard rdme"><div class="rdh"><b>Você está no mata-mata</b><span class="pill green">' + h(rdPos(me)) + '</span></div>';
+  if (!r) return out + '<p class="mut">Aguardando o admin: redraft ou sorteio das chaves.</p></div>';
+  if (r.status === 'release') {
+    var b = r.myBudget;
+    out += '<p>' + (r.mine ? (r.mine.length ? 'Você devolve <b>' + r.mine.map(h).join(', ') + '</b>.' : 'Você fica com o time todo.') : 'Você ainda não escolheu o que devolver.') + '</p>' +
+      (b ? '<div class="rdsum"><span><b>' + b.spend + '</b> pts para os picks</span><span class="mut">' + r.cfg.bonus + ' extras' + (b.refund ? ' + ' + b.refund + ' de devolução' : '') + (b.carry ? ' + ' + b.carry + ' de sobra' : '') + ' · fica com ' + b.kept + ' Pokémon</span></div>' : '') +
+      (r.releaseOpen ? '<button class="' + (r.mine ? 'g' : 'b') + '" onclick="rdRelOpen()">' + (r.mine ? 'Mudar devoluções' : 'Escolher devoluções') + '</button>' : '<p class="mut">O prazo acabou. Aguardando o admin travar.</p>');
+  } else if (r.status === 'picks') {
+    var t = teamOf(me), lim = limOf(me);
+    out += '<p>' + (t && t.done ? '✓ Seu time está fechado para o mata-mata.' : V.current === me && V.status === 'running' ? '🔥 É a sua vez no redraft.' : 'Picks do redraft rolando. Monte sua fila para não perder a vez.') + '</p>' +
+      (t ? '<div class="rdsum"><span><b>' + t.remaining + '</b> pts restantes</span><span class="mut">' + t.count + ' de até ' + lim.max + ' Pokémon (mínimo ' + lim.min + ')</span></div>' : '') +
+      (t && !t.done ? '<div class="rdbtns"><button class="b" onclick="go(\'draft\')">Ir para o Draft</button><button class="g" onclick="go(\'fila\')">Minha fila</button></div>' : '');
+  } else out += '<p class="mut">Seu time do mata-mata:</p>' + rdTeamChips(me);
+  return out + '</div>';
+}
+function rdTeamChips(c) { return '<div class="rdchips">' + rdPicksOf(c).map(function (p) { return '<span class="chip' + (p.phase === 'redraft' ? ' rdnew' : '') + '">' + img(findMon(p.mon)) + h(p.mon) + ' <span class="mut">' + p.pts + '</span></span>'; }).join('') + '</div>'; }
+// Classificados (na ordem dos picks, quando ela já existe) e eliminados.
+function rdTeams() {
+  var mm = rdMM(), r = rdLive(), rk = mm.ranking, me = cMe(); if (!rk) return '';
+  var st = r ? r.status : null, list = st === 'picks' || st === 'done' ? r.order : rk.qualified;
+  var gone = {}; (V.gone || []).forEach(function (p) { (gone[p.coach] = gone[p.coach] || []).push(p); });
+  var row = function (c, i) {
+    var x = rdRow(c) || {}, ac = ACC[c], t = teamOf(c), tag = '', sub = '';
+    if (st === 'release') {
+      var rel = V.isHost && r.releases ? r.releases[c] : null;
+      tag = r.ready && r.ready[c] ? '<span class="pill green">✓ pronto</span>' : '<span class="pill">escolhendo</span>';
+      if (rel) sub = rel.length ? 'devolve ' + rel.map(h).join(', ') : 'fica com o time todo';
+      if (V.isHost) tag += '<button class="g sm rdedit" title="Escolher por ' + h(c) + '" onclick="rdRelOpen(\'' + js(c) + '\')">✏️</button>';
+    } else if (st === 'picks' || st === 'done') {
+      var b = r.budget && r.budget[c];
+      tag = st === 'done' || (r.done && r.done[c]) ? '<span class="pill green">✓ fechado</span>' : c === V.current ? '<span class="pill red">na vez</span>' : '<span class="pill">' + (t ? t.remaining + ' pts' : '') + '</span>';
+      var outs = (gone[c] || []).filter(function (p) { return p.out && p.out.why === 'devolvido'; }), inn = rdPicksOf(c).filter(function (p) { return p.phase === 'redraft'; });
+      sub = (b ? 'devolveu ' + b.released.length + ' · ' + b.spend + ' pts' : '') + (t ? ' · ' + t.count + '/' + limOf(c).max : '');
+      if (outs.length || inn.length) sub += '<span class="rdmv">' + outs.map(function (p) { return '<span class="rdo" title="Devolveu ' + h(p.mon) + '">−' + h(p.mon) + '</span>'; }).join('') + inn.map(function (p) { return '<span class="rdi" title="Pegou ' + h(p.mon) + ' no redraft">+' + h(p.mon) + '</span>'; }).join('') + '</span>';
+    }
+    return '<li class="rdr' + (c === me ? ' chme' : '') + (c === V.current && st === 'picks' ? ' now' : '') + '"><span class="rdn">' + (i + 1) + '</span>' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') +
+      '<span class="rdc"><span class="nm">' + h(c) + (c === me ? ' <small>· você</small>' : '') + '</span><small class="mut">' + h(x.pos ? x.pos + 'º ' + x.group + ' · ' + x.pts + ' pts' : '') + '</small>' + (sub ? '<small class="rds">' + sub + '</small>' : '') + '</span><span class="rdt">' + tag + '</span></li>';
+  };
+  var hd = st === 'picks' || st === 'done' ? 'Ordem do redraft' : 'Classificados';
+  var out = '<div class="card rdcard"><div class="rdh"><b>' + hd + ' (' + list.length + ')</b>' + (st === 'picks' || st === 'done' ? '<span class="mut">' + h((RD_ORD[r.cfg.order] || [''])[0]) + ' · snake</span>' : '<span class="mut">posição no grupo › pontos › sets</span>') + '</div><ol class="rdl' + (st ? '' : ' cmp') + '">' + list.map(row).join('') + '</ol></div>';
+  out += '<div class="card rdcard"><div class="rdh"><b>Fora do mata-mata (' + rk.eliminated.length + ')</b></div><p class="mut rdwhy">' + (r ? 'Os Pokémon destes times voltaram ao board. Os jogos e as estatísticas da fase de grupos continuam.' : 'Terminaram do ' + (V.chave.advance + 1) + 'º lugar para baixo no grupo.') + '</p><ul class="rdl cmp elim">' +
+    rk.eliminated.map(function (c) { var x = rdRow(c) || {}, ac = ACC[c]; return '<li class="rdr' + (c === me ? ' chme' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span class="rdc"><span class="nm">' + h(c) + (c === me ? ' <small>· você</small>' : '') + '</span><small class="mut">' + x.pos + 'º ' + h(x.group) + ' · ' + x.pts + ' pts</small></span></li>'; }).join('') + '</ul></div>';
+  return out;
+}
+function rdDraw() { call({ action: 'chaveDraw', slug: SLUG, hostKey: HOST || undefined }, function (x) { toast(x.message, 6000); }); }
+function rdAct(op, args, msg) { call({ action: 'chaveRedraft', slug: SLUG, hostKey: HOST || undefined, op: op, args: args || {} }, function (x) { if (msg) fx('stamp', { text: msg, color: 'var(--green)' }); toast(x.message, 6000); RDCFG = null; rdCfgDraw(); refresh(); }); }
+function rdDiscard() { ask({ title: 'Descartar o redraft?', msg: 'As regras salvas somem. Os jogadores não viram nada.', ok: 'Descartar', danger: true }, function () { rdAct('discard'); }); }
+function rdOpenDlg() {
+  var mm = rdMM();
+  ask({ title: 'Liberar o redraft?', msg: 'Os ' + mm.ranking.eliminated.length + ' times que não passaram perdem o time agora: os Pokémon voltam ao board (os jogos e estatísticas deles ficam). Os ' + mm.ranking.qualified.length + ' classificados passam a escolher o que devolver.\n\nDá para cancelar enquanto os picks não começam.', ok: 'Liberar redraft' }, function () { rdAct('open', null, '🔁 Redraft liberado'); });
+}
+function rdCancelDlg() { ask({ title: 'Cancelar o redraft?', msg: 'Os eliminados recebem os times de volta e as escolhas de devolução somem. As regras continuam salvas para liberar de novo.', ok: 'Cancelar redraft', cancel: 'Voltar', danger: true }, function () { rdAct('cancel'); }); }
+function rdLockDlg() {
+  var r = rdV(), q = r.qualified || [], nr = q.filter(function (c) { return r.ready && r.ready[c]; }).length;
+  ask({ title: 'Travar as devoluções?', msg: nr + ' de ' + q.length + ' escolheram. Quem não escolheu fica com o time todo.\n\nOs Pokémon devolvidos voltam ao board e os picks do redraft começam (' + (RD_ORD[r.cfg.order] || [''])[0].toLowerCase() + '). Depois disso o redraft não volta atrás.', ok: 'Travar e começar' }, function () { rdAct('lock', null, '🏁 Picks do redraft'); });
+}
+function rdEndCoachDlg() {
+  var r = rdV(), left = (r.qualified || []).filter(function (c) { return !(r.done && r.done[c]); });
+  ask({ title: 'Encerrar o time de alguém', msg: 'O time fica como está, mesmo abaixo do mínimo, e as próximas vezes dele são puladas.', select: { label: 'Time', options: left, value: left.indexOf(V.current) >= 0 ? V.current : left[0] }, ok: 'Encerrar time', danger: true }, function (x) { rdAct('endCoach', { coach: x.sel }); });
+}
+function rdEndAllDlg() { ask({ title: 'Encerrar o redraft agora?', msg: 'Todos os times ficam como estão, mesmo abaixo do mínimo, e o redraft é concluído.', word: 'ENCERRAR', ok: 'Encerrar redraft', danger: true }, function () { rdAct('endAll'); }); }
+
+// ---------- janela: devoluções ----------
+function rdRelOpen(coach) {
+  var r = rdV(), c = coach || cMe(); if (!r || !c) return;
+  var cur = coach && r.releases ? r.releases[coach] : r.mine;
+  var sel = {}; (cur || []).forEach(function (n) { sel[norm(n)] = 1; });
+  RDREL = { coach: c, admin: !!coach && coach !== cMe(), sel: sel, back: document.activeElement, err: '' };
+  rdRelDraw(); var x = $('rdrX'); if (x) x.focus();
+}
+function rdRelClose() { var b = RDREL && RDREL.back; RDREL = null; rdRelDraw(); if (b && b.focus && document.body.contains(b)) try { b.focus(); } catch (e) {} }
+function rdRelToggle(k) { if (RDREL.sel[k]) delete RDREL.sel[k]; else RDREL.sel[k] = 1; RDREL.err = ''; rdRelDraw(); }
+function rdRelDraw() {
+  var w = $('rdmdl');
+  if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="rdmdl" class="dlgw" onmousedown="if(event.target===this)rdRelClose()"></div>'); w = $('rdmdl'); }
+  var r = rdV();
+  if (!RDREL || !r || r.status !== 'release') { RDREL = null; w.classList.remove('on'); w.innerHTML = ''; return; }
+  var c = RDREL.coach, ros = rdPicksOf(c), names = ros.filter(function (p) { return RDREL.sel[norm(p.mon)]; }).map(function (p) { return p.mon; }), b = rdBudget(r.cfg, ros, names), cfg = r.cfg;
+  var over = cfg.maxRelease != null && names.length > cfg.maxRelease, big = ros.length - names.length > cfg.max;
+  var sc = w.firstChild ? w.firstChild.scrollTop : 0;
+  var out = '<div class="dlg chmdl rdmdl" role="dialog" aria-modal="true" aria-labelledby="rdrH"><div class="chmh"><div><div class="chr">Redraft · devoluções' + (RDREL.admin ? ' · admin' : '') + '</div><h3 id="rdrH">' + (RDREL.admin ? 'O que ' + h(c) + ' devolve?' : 'O que você devolve?') + '</h3></div><button class="g sm" id="rdrX" aria-label="Fechar" onclick="rdRelClose()">✕</button></div>' +
+    '<div class="rdbud" aria-live="polite"><div class="rdbn"><b>' + b.spend + '</b><span>pts para os picks</span></div><div class="rdbx"><span>' + cfg.bonus + ' extras</span>' + (cfg.refundPct ? '<span>+ ' + b.refund + ' de devolução' + (cfg.refundPct < 100 ? ' (' + cfg.refundPct + '% de ' + b.relPts + ')' : '') + '</span>' : '') + (cfg.carry ? '<span>+ ' + b.carry + ' de sobra do draft</span>' : '') +
+    '<span class="mut">fica com ' + b.kept + ' · time de ' + cfg.min + ' a ' + cfg.max + '</span></div></div>' +
+    '<p class="mut rdhint">Toque nos Pokémon que ' + (RDREL.admin ? h(c) + ' devolve' : 'você quer devolver') + '. ' + (cfg.refundPct === 100 ? 'Cada um devolve o preço inteiro.' : 'Cada um devolve ' + cfg.refundPct + '% do preço.') + (cfg.repick ? '' : ' Quem devolve não pode pegar o mesmo de volta.') + (cfg.maxRelease != null ? ' Até ' + cfg.maxRelease + ' devoluções.' : '') + '</p>' +
+    '<div class="rdpick">' + ros.map(function (p) { var k = norm(p.mon), on = !!RDREL.sel[k]; return '<button type="button" class="rdmon' + (on ? ' on' : '') + '" aria-pressed="' + on + '" onclick="rdRelToggle(\'' + js(k) + '\')">' + img(findMon(p.mon)) + '<span class="nm">' + h(p.mon) + '</span><span class="pt">' + p.pts + ' pts</span><span class="tg">' + (on ? '↩ devolver' : 'fica') + '</span></button>'; }).join('') + '</div>' +
+    (over ? '<p class="rdperr">Dá para devolver no máximo ' + cfg.maxRelease + '.</p>' : big ? '<p class="rdperr">O time do mata-mata vai até ' + cfg.max + ' Pokémon: devolva pelo menos ' + (ros.length - names.length - cfg.max) + '.</p>' : '') +
+    (RDREL.err ? '<p class="rdperr">' + h(RDREL.err) + '</p>' : '') +
+    '<div class="rdbtns"><button class="b" id="rdrOk" onclick="rdRelSave()"' + (over || big ? ' disabled' : '') + '>' + (names.length ? 'Salvar: devolver ' + names.length : 'Salvar: não devolver nada') + '</button><button class="g" onclick="rdRelClose()">Fechar</button></div>' +
+    '<p class="mut rdwhy">' + (cfg.releaseUntil ? 'Dá para mudar até ' + h(rdDue(cfg.releaseUntil)) + ' ou até o admin travar.' : 'Dá para mudar até o admin travar.') + ' Nada sai do time antes disso.</p></div>';
+  w.innerHTML = out; w.classList.add('on'); w.firstChild.scrollTop = sc;
+}
+function rdRelSave() {
+  var c = RDREL.coach, names = rdPicksOf(c).filter(function (p) { return RDREL.sel[norm(p.mon)]; }).map(function (p) { return p.mon; });
+  var ok = function (x) { fx('stamp', { text: '✓ Devoluções salvas', color: 'var(--green)' }); toast(x.message, 6000); rdRelClose(); refresh(); };
+  var fail = function (e) { if (RDREL) { RDREL.err = e.message; rdRelDraw(); } };
+  var b = $('rdrOk'); if (b) { b.disabled = true; b.textContent = 'Salvando…'; }
+  (RDREL.admin ? api({ action: 'chaveRedraft', slug: SLUG, hostKey: HOST || undefined, op: 'release', args: { coach: c, mons: names } }) : api({ action: 'redraftRelease', slug: SLUG, mons: names })).then(ok, fail);
+}
+
+// ---------- janela: regras (admin) ----------
+function rdCfgOpen() {
+  var r = rdV(), c = r && r.cfg ? r.cfg : { bonus: 20, refundPct: 100, maxRelease: null, carry: false, min: V.cfg.min, max: V.cfg.max, order: 'worst', repick: false, releaseUntil: null, autoLock: false };
+  RDCFG = { c: JSON.parse(JSON.stringify(c)), back: document.activeElement, err: '' };
+  rdCfgDraw(); var x = $('rdcX'); if (x) x.focus();
+}
+function rdCfgClose() { var b = RDCFG && RDCFG.back; RDCFG = null; rdCfgDraw(); if (b && b.focus && document.body.contains(b)) try { b.focus(); } catch (e) {} }
+function rdCfgRead() {
+  var v = function (id) { var e = $(id); return e ? e.value.trim() : ''; }, c = RDCFG.c, ord = document.querySelector('input[name="rdOrd"]:checked');
+  c.bonus = v('rdBonus'); c.refundPct = v('rdRef'); c.maxRelease = v('rdMaxR'); c.carry = !!($('rdCarry') && $('rdCarry').checked); c.repick = !!($('rdRepick') && $('rdRepick').checked);
+  c.min = v('rdMin'); c.max = v('rdMax'); c.order = ord ? ord.value : c.order;
+  var due = v('rdDue'); c.releaseUntil = due ? new Date(due).getTime() : null;
+  c.autoLock = !!(c.releaseUntil && $('rdAuto') && $('rdAuto').checked);
+  return c;
+}
+function rdCfgDraw() {
+  var w = $('rdcmdl');
+  if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="rdcmdl" class="dlgw" onmousedown="if(event.target===this)rdCfgClose()"></div>'); w = $('rdcmdl'); }
+  if (!RDCFG || !V || !V.isHost) { RDCFG = null; w.classList.remove('on'); w.innerHTML = ''; return; }
+  var c = RDCFG.c, r = rdV(), num = function (id, label, val, attrs, hint) { return '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" type="number" inputmode="numeric" min="0" value="' + (val == null ? '' : h(val)) + '"' + (attrs || '') + '>' + (hint ? '<p class="mut rdfh">' + hint + '</p>' : ''); };
+  var out = '<div class="dlg chmdl rdmdl" role="dialog" aria-modal="true" aria-labelledby="rdcH"><div class="chmh"><div><div class="chr">Redraft · regras</div><h3 id="rdcH">Configurar redraft</h3></div><button class="g sm" id="rdcX" aria-label="Fechar" onclick="rdCfgClose()">✕</button></div>' +
+    '<p class="mut rdhint">Vale para os ' + ((rdMM().ranking || {}).qualified || []).length + ' classificados. ' + (r && r.status === 'release' ? 'O redraft já está liberado: as mudanças valem na hora para todos.' : 'Nada muda para os jogadores até você tocar em "Liberar redraft".') + '</p>' +
+    '<fieldset class="rdfs"><legend>Pontos</legend>' + num('rdBonus', 'Pontos extras por jogador', c.bonus, ' max="999"') +
+    '<label class="f" for="rdRef">Devolução</label><select id="rdRef">' + [100, 75, 50, 25, 0].map(function (p) { return '<option value="' + p + '"' + (Number(c.refundPct) === p ? ' selected' : '') + '>' + (p ? p + '% do custo de volta' : 'nada de volta') + '</option>'; }).join('') + '</select>' +
+    num('rdMaxR', 'Máximo de devoluções', c.maxRelease, ' max="30" placeholder="sem limite"', 'Vazio = sem limite.') +
+    '<label class="rdck"><input type="checkbox" id="rdCarry"' + (c.carry ? ' checked' : '') + '><span>Somar a sobra de pontos do draft<small class="mut">Quase todo mundo terminou o draft com 0.</small></span></label></fieldset>' +
+    '<fieldset class="rdfs"><legend>Time</legend><div class="rd2">' + '<div>' + num('rdMin', 'Mínimo', c.min, ' max="30"') + '</div><div>' + num('rdMax', 'Máximo', c.max, ' max="30"') + '</div></div>' +
+    '<label class="rdck"><input type="checkbox" id="rdRepick"' + (c.repick ? ' checked' : '') + '><span>Pode repegar um Pokémon que devolveu<small class="mut">Desligado: o que você devolve fica para os outros.</small></span></label></fieldset>' +
+    '<fieldset class="rdfs"><legend>Ordem dos picks</legend><div class="rdord">' + Object.keys(RD_ORD).map(function (k) { return '<label class="rdo1' + (c.order === k ? ' on' : '') + '"><input type="radio" name="rdOrd" value="' + k + '"' + (c.order === k ? ' checked' : '') + ' onchange="rdCfgRead();rdCfgDraw()"><span><b>' + h(RD_ORD[k][0]) + '</b><small class="mut">' + h(RD_ORD[k][1]) + '</small></span></label>'; }).join('') + '</div>' +
+    '<p class="mut rdfh">Colocação: posição no grupo, depois pontos e vitórias em sets entre os grupos.</p></fieldset>' +
+    '<fieldset class="rdfs"><legend>Timer e prazo</legend><p class="mut rdfh">Timer: o mesmo da liga (' + h(rdTimerText(V.cfg)) + ') — mude na aba Admin se precisar.</p>' +
+    '<label class="f" for="rdDue">Prazo das devoluções (opcional)</label><input id="rdDue" type="datetime-local" value="' + (c.releaseUntil ? rdLocal(c.releaseUntil) : '') + '" onchange="rdCfgRead();rdCfgDraw()"><p class="mut rdfh">Vazio = vale até você travar.</p>' +
+    '<label class="rdck' + (c.releaseUntil ? '' : ' off') + '"><input type="checkbox" id="rdAuto"' + (c.autoLock && c.releaseUntil ? ' checked' : '') + (c.releaseUntil ? '' : ' disabled') + '><span>Travar automaticamente no prazo<small class="mut">' + (c.releaseUntil ? 'No prazo, as devoluções travam e os picks começam sozinhos. Você ainda pode travar antes.' : 'Defina um prazo para ligar.') + '</small></span></label></fieldset>' +
+    (RDCFG.err ? '<p class="rdperr">' + h(RDCFG.err) + '</p>' : '') +
+    '<div class="rdbtns"><button class="b" id="rdcOk" onclick="rdCfgSave()">' + (r ? 'Salvar regras' : 'Salvar configuração') + '</button><button class="g" onclick="rdCfgClose()">Cancelar</button></div></div>';
+  var sc = w.firstChild ? w.firstChild.scrollTop : 0;
+  w.innerHTML = out; w.classList.add('on'); w.firstChild.scrollTop = sc;
+}
+function rdCfgSave() {
+  var c = rdCfgRead(), b = $('rdcOk'); if (b) { b.disabled = true; b.textContent = 'Salvando…'; }
+  api({ action: 'chaveRedraft', slug: SLUG, hostKey: HOST || undefined, op: 'save', args: { cfg: c } }).then(function (x) {
+    fx('stamp', { text: '✓ Regras salvas', color: 'var(--green)' }); toast(x.message, 6000); rdCfgClose(); refresh();
+  }, function (e) { if (RDCFG) { RDCFG.err = e.message; rdCfgDraw(); } });
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !DLG) { if (RDREL) { e.preventDefault(); rdRelClose(); } else if (RDCFG) { e.preventDefault(); rdCfgClose(); } } });
 function vHist() {
+  var r = rdLive(), all = rdAllPicks(), red = all.filter(function (p) { return p.phase === 'redraft'; }), orig = all.filter(function (p) { return p.phase !== 'redraft'; });
+  var rdOn = !!(r && (r.status === 'picks' || r.status === 'done'));
   var out = '<div class="card"><div class="row wrap"><div class="seg"><button class="' + (HVIEW === 'grade' ? 'on' : '') + '" onclick="HVIEW=\'grade\';render()">Grade</button><button class="' + (HVIEW === 'lista' ? 'on' : '') + '" onclick="HVIEW=\'lista\';render()">Lista</button></div><span class="sp"></span>' +
-    '<span class="mut">' + V.picks.length + ' picks' + (V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
-    (V.isHost ? '<p class="mut" style="margin:8px 0 0">Admin: ' + (HVIEW === 'grade' ? 'toque num pick para ' : '') + '✏️ trocar o Pokémon, 🔀 passar para outro coach, 🗑️ remover.</p>' : '') + '</div>';
-  if (HVIEW === 'lista' || !V.coaches.length) return out + '<div class="card">' + (V.picks.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>';
-  var order = V.coaches.map(function (c) { return c.name; }), n = order.length, cell = {}, late = [], maxR = 0;
-  V.picks.forEach(function (p) { if (p.round) { cell[p.round + '|' + p.coach] = p; if (p.round > maxR) maxR = p.round; } else late.push(p); });
-  var rounds = V.status === 'finished' ? Math.max(maxR, 1) : Math.min(V.cfg.max, Math.max(maxR, V.round || 1) + 1);
+    '<span class="mut">' + orig.length + ' picks' + (rdOn ? ' · ' + red.length + ' no redraft' : V.round ? ' · rodada ' + V.round : '') + '</span></div>' +
+    (V.isHost ? '<p class="mut" style="margin:8px 0 0">Admin: ' + (HVIEW === 'grade' ? 'toque num pick para ' : '') + '✏️ trocar o Pokémon, 🔀 passar para outro coach, 🗑️ remover.' + (r ? ' Com o redraft liberado, só os picks do redraft mudam.' : '') + '</p>' : '') +
+    (r ? '<p class="mut" style="margin:8px 0 0">Riscados: saíram do time no redraft (devolvidos ou de quem foi eliminado). O histórico do draft fica como foi.</p>' : '') + '</div>';
+  if (HVIEW === 'lista' || !V.coaches.length) return out + '<div class="card">' + (all.slice().reverse().map(pickLine).join('') || '<span class="mut">Nenhum pick ainda.</span>') + '</div>';
+  var late = all.filter(function (p) { return !p.round; });
+  if (rdOn) out += '<div class="hsec"><b>Draft</b><span class="mut">o draft original da liga</span></div>';
+  out += hGrid(orig, rdOrder0(), !rdOn && V.status !== 'finished', Math.max(V.cfg.max, 1));
+  if (rdOn) out += '<div class="hsec"><b>Redraft</b><span class="mut">só os classificados · ' + h((RD_ORD[r.cfg.order] || [''])[0].toLowerCase()) + ' · snake</span></div>' + hGrid(red, r.order, r.status === 'picks', r.cfg.max);
+  if (late.length) out += '<div class="card" style="margin-top:14px"><b>Picks atrasados</b>' + late.map(pickLine).join('') + '</div>';
+  return out;
+}
+// Grade do histórico: uma coluna por coach (na ordem do snake), uma linha por rodada. live: draft rolando (mostra "na vez" e os atrasados).
+function hGrid(picks, order, live, maxRounds) {
+  var n = order.length, cell = {}, maxR = 0;
+  picks.forEach(function (p) { if (p.round) { cell[p.round + '|' + p.coach] = p; if (p.round > maxR) maxR = p.round; } });
+  var rounds = live ? Math.min(maxRounds, Math.max(maxR, V.round || 1) + 1) : Math.max(maxR, 1);
   var g = '<div class="hscroll"><div class="hg" style="grid-template-columns:var(--rw,52px) repeat(' + n + ', 108px)"><div class="hh" style="left:0;z-index:3;box-shadow:2px 0 0 var(--line)">R</div>';
-  order.forEach(function (c) { var ac = ACC[c], tc = teamOf(c); g += '<div class="hh' + (tc && tc.done ? ' fin' : '') + (c === V.current ? ' cur' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span title="' + h(c) + '">' + h(c) + '</span></div>'; });
+  order.forEach(function (c) { var ac = ACC[c], tc = teamOf(c); g += '<div class="hh' + (live && tc && tc.done ? ' fin' : '') + (live && c === V.current ? ' cur' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : c, 'sm') + '<span title="' + h(c) + '">' + h(c) + '</span></div>'; });
   for (var r = 1; r <= rounds; r++) {
     g += '<div class="rl">' + r + '<small>' + (r % 2 ? '→' : '←') + '</small></div>';
     order.forEach(function (c, i) {
       var p = cell[r + '|' + c], slot = (r - 1) * n + (r % 2 ? i : n - 1 - i) + 1;
       if (p) {
-        var b = findMon(p.mon) || {}, sel = V.isHost && HSEL === p.n;
-        g += '<div class="hc pk' + (p.how === 'host' ? ' lt' : '') + '" title="' + h(pickTag(p) + ' · ' + p.mon + ' · ' + p.pts + ' pts · ' + c) + '"' + (V.isHost ? ' onclick="HSEL=HSEL===' + p.n + '?null:' + p.n + ';render()"' : '') + '><span class="no">' + slot + '</span>' + img(b) + '<span class="hn">' + h(p.mon) + '</span><span class="hp">' + p.pts + ' pts</span>' +
+        var b = findMon(p.mon) || {}, ed = V.isHost && rdEditable(p), sel = ed && HSEL === p.n, gone = p.out ? (p.out.why === 'elim' ? 'eliminado' : 'devolvido') : '';
+        g += '<div class="hc pk' + (p.how === 'host' ? ' lt' : '') + (gone ? ' gone' : '') + '" title="' + h(pickTag(p) + ' · ' + p.mon + ' · ' + p.pts + ' pts · ' + c + (gone ? ' · ' + gone + ' no redraft' : '')) + '"' + (ed ? ' onclick="HSEL=HSEL===' + p.n + '?null:' + p.n + ';render()"' : '') + '><span class="no">' + slot + '</span>' + img(b) + '<span class="hn">' + h(p.mon) + '</span><span class="hp">' + p.pts + ' pts</span>' + (gone ? '<span class="hx">' + gone + '</span>' : '') +
           (sel ? '<div class="ha"><button class="g" title="Trocar o Pokémon" onclick="event.stopPropagation();editPick(' + p.n + ')">✏️</button><button class="g" title="Passar para outro coach" onclick="event.stopPropagation();movePick(' + p.n + ')">🔀</button><button class="g" title="Remover o pick" onclick="event.stopPropagation();removePick(' + p.n + ')">🗑️</button></div>' : '') + '</div>';
-      } else if ((V.owed || []).some(function (o) { return o.coach === c && o.round === r; })) g += '<div class="hc owe" title="' + h(c) + ' perdeu esta vez e ainda pode compensar"><span class="no">' + slot + '</span>atrasado</div>';
-      else if (V.status !== 'finished' && r === V.round && c === V.current) g += '<div class="hc now"><span class="no">' + slot + '</span>na vez</div>';
+      } else if (live && (V.owed || []).some(function (o) { return o.coach === c && o.round === r; })) g += '<div class="hc owe" title="' + h(c) + ' perdeu esta vez e ainda pode compensar"><span class="no">' + slot + '</span>atrasado</div>';
+      else if (live && V.status !== 'finished' && r === V.round && c === V.current) g += '<div class="hc now"><span class="no">' + slot + '</span>na vez</div>';
       else g += '<div class="hc empty"><span class="no">' + slot + '</span></div>';
     });
   }
-  out += g + '</div></div>';
-  if (late.length) out += '<div class="card" style="margin-top:14px"><b>Picks atrasados</b>' + late.map(pickLine).join('') + '</div>';
-  return out;
+  return g + '</div></div>';
 }
 function vHost() {
   var opts = V.coaches.map(function (c) { return '<option>' + h(c.name) + '</option>'; }).join('');
