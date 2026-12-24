@@ -175,6 +175,10 @@ const db = {
     const ls = check(await sb.from('leagues').select('id, slug, name').in('id', ids).order('created_at', { ascending: false })) as any[];
     return ls.map((l) => ({ slug: l.slug, name: l.name, coach: (ct.find((r) => r.league_id === l.id && r.user_id === userId) || {}).coach || null, host: hs.some((h) => h.league_id === l.id) }));
   },
+  // Contas do Showdown de cada coach (mesma RPC que a página usa): { coach: { user, avatar, showdown: [...] } }
+  async leagueAccounts(slug: string) {
+    return (check(await sb.rpc('dl_league_accounts', { p_slug: slug })) as Record<string, unknown>) || {};
+  },
   async dueLeagues(now: number) {
     const rows = check(await sb.from('leagues').select('slug, state->deadline').eq('state->>status', 'running').not('state->deadline', 'is', null)) as any[];
     return rows.filter((r) => r.deadline && Number(r.deadline) <= now).map((r) => r.slug);
