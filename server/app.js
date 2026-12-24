@@ -836,6 +836,9 @@ export async function handle(db, body, ctx = {}) {
       return { v: L.version, stats: C.chaveStats(ch) };
     }
 
+    case 'chaveAnalise':
+      return chaveAnalise(db, body, ctx, now);
+
     case 'chaveClear': {
       const L = await db.getLeague(body.slug);
       if (!L) throw new HttpError(404, 'Liga não encontrada.');
@@ -875,6 +878,34 @@ function chaveView(L) {
     groups: ch.groups.map((g) => ({ name: g.name, players: g.players, table: C.standings(ch, g.name) })),
     matches: ch.matches.map((m) => ({ ...m, games: (m.games || []).map((g) => ({ ...g, stats: C.viewStats(g.stats) })) })),
   };
+}
+// Análise completa de um jogo (botão "Ver análise completa"): lê de novo o replay já salvo na partida e devolve o resultado
+// inteiro do parseReplay. Não grava nada; o link vem sempre do estado (o cliente só diz partida e jogo).
+// Cache em memória por id do replay, ~10 min, para não buscar no Showdown a cada clique.
+const ANALISE = new Map(), ANALISE_TTL = 10 * 60 * 1000, ANALISE_MAX = 200;
+export function clearAnaliseCache() { ANALISE.clear(); }
+async function chaveAnalise(db, body, ctx, now) {
+  const L = await db.getLeague(body.slug);
+  if (!L) throw new HttpError(404, 'Liga não encontrada.');
+  const ch = C.chaveOf(L.slug, L.state);
+  if (!ch) throw bad('Esta liga não tem chaveamento.');
+  const m = ch.matches.find((x) => x.id === String(body.match || ''));
+  if (!m) throw bad('Partida não encontrada.');
+  const gi = Math.max(0, Math.floor(Number(body.game) || 0)), g = (m.games || [])[gi];
+  if (!g || !g.url) throw bad('Esta partida ainda não tem replay.');
+  const nu = normalizeReplayUrl(g.url);
+  if (!nu.ok) throw bad('O link salvo nesta partida não é um replay válido.');
+  const t = Number(now) || Date.now();
+  let hit = ANALISE.get(nu.id), cached = true;
+  if (!hit || t - hit.at > ANALISE_TTL) {
+    cached = false;
+    const res = await fetchReplay('https://replay.pokemonshowdown.com/' + nu.id, ctx.fetchImpl || fetch);
+    if (!res || !res.ok) throw new HttpError(502, 'Não consegui abrir o replay no Showdown agora (' + String((res && res.error) || 'sem resposta').replace(/\.$/, '') + '). Tente de novo em alguns minutos.');
+    for (const [k, v] of ANALISE) if (t - v.at > ANALISE_TTL || ANALISE.size >= ANALISE_MAX) ANALISE.delete(k);
+    hit = { at: t, r: res };
+    ANALISE.set(nu.id, hit);
+  }
+  return { match: m.id, game: gi, a: m.a, b: m.b, w: g.w || null, aSide: g.aSide || null, url: g.url, cached, result: hit.r };
 }
 // Partida dentro do estado (cria state.chave a partir do seed na primeira gravação).
 function chaveMatch(slug, s, id) {
