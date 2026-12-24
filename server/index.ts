@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { handle, HttpError } from 'https://cdn.jsdelivr.net/gh/kaikyuji/tierlist-draft@70151f14835cc2946783dca1c517f7d726ecee18/server/app.js';
+import { handle, HttpError } from 'https://cdn.jsdelivr.net/gh/kaikyuji/tierlist-draft@cac7e96ba513274a04073ef6c66127b01909b378/server/app.js';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const secretKeys = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); } catch { return {}; } })();
