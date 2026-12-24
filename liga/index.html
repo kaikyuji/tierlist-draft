@@ -781,6 +781,7 @@
   .rd2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; } .rd3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
   .rdck { display:flex; gap:10px; align-items:flex-start; margin:12px 0 0; font-size:14px; font-weight:600; cursor:pointer; } .rdck input { margin-top:3px; width:18px; height:18px; flex:0 0 auto; }
   .rdck span, .rdo1 span { display:flex; flex-direction:column; gap:2px; } .rdck small, .rdo1 small { font-weight:400; font-size:12px; }
+  .rdck.off { opacity:.55; cursor:not-allowed; }
   .rdord { display:grid; gap:6px; margin-top:8px; }
   .rdo1 { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border:1.5px solid var(--line); background:var(--field); cursor:pointer; font-size:14px; } .rdo1 input { margin-top:3px; }
   .rdo1.on { border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink); }
@@ -2863,14 +2864,14 @@ function rdBudget(cfg, roster, names) {
 }
 function rdTimerText(c) {
   if (!c.timerMin) return 'sem timer';
-  var w = c.winFrom != null && c.winTo != null && c.winFrom !== c.winTo ? ', só das ' + c.winFrom + 'h às ' + c.winTo + 'h' : '';
+  var w = c.winFrom != null && c.winTo != null && c.winFrom !== c.winTo ? ', das ' + c.winFrom + 'h às ' + c.winTo + 'h' : '';
   return minText(c.timerMin) + ' por vez' + w;
 }
 function rdRules(c) {
   return [['Pontos extras', '+' + c.bonus + ' pts para cada classificado'], ['Devolução', c.refundPct + '% do custo de volta'],
     ['Máximo de devoluções', c.maxRelease == null ? 'sem limite' : 'até ' + c.maxRelease], ['Sobra do draft', c.carry ? 'soma no orçamento' : 'não soma'],
     ['Tamanho do time', c.min + ' a ' + c.max + ' Pokémon'], ['Ordem dos picks', (RD_ORD[c.order] || [c.order])[0] + ' (snake)'],
-    ['Repegar o que devolveu', c.repick ? 'pode' : 'não pode'], ['Timer', rdTimerText(c)], ['Prazo das devoluções', c.releaseUntil ? rdDue(c.releaseUntil) : 'até o admin travar']];
+    ['Repegar o que devolveu', c.repick ? 'pode' : 'não pode'], ['Timer', 'o mesmo da liga (' + rdTimerText(V.cfg) + ')'], ['Prazo das devoluções', c.releaseUntil ? rdDue(c.releaseUntil) + (c.autoLock ? ' · trava sozinho' : '') : 'até o admin travar']];
 }
 function rdRulesHtml(c) { return '<dl class="rdrules">' + rdRules(c).map(function (x) { return '<div><dt>' + h(x[0]) + '</dt><dd>' + h(x[1]) + '</dd></div>'; }).join('') + '</dl>'; }
 
@@ -2940,7 +2941,7 @@ function rdAdmin() {
       '<div class="rdbtns"><button class="b" onclick="rdOpenDlg()">Liberar redraft</button><button class="g" onclick="rdCfgOpen()">Editar regras</button><button class="g dng" onclick="rdDiscard()">Descartar</button></div>' + rdDrawBtn();
   } else if (st === 'release') {
     var q = r.qualified || [], nr = q.filter(function (c) { return r.ready && r.ready[c]; }).length;
-    out += '<p class="mut">' + nr + ' de ' + q.length + ' classificados já escolheram. Quem não escolher fica com o time todo. ' + (r.cfg.releaseUntil ? 'Prazo: ' + h(rdDue(r.cfg.releaseUntil)) + '.' : 'Sem prazo: vale até você travar.') + '</p>' +
+    out += '<p class="mut">' + nr + ' de ' + q.length + ' classificados já escolheram. Quem não escolher fica com o time todo. ' + (r.cfg.releaseUntil ? 'Prazo: ' + h(rdDue(r.cfg.releaseUntil)) + (r.cfg.autoLock ? '. No prazo, as devoluções travam e os picks começam sozinhos; dá para travar antes.' : '.') : 'Sem prazo: vale até você travar.') + '</p>' +
       '<div class="rdbtns"><button class="b" onclick="rdLockDlg()">Travar devoluções e começar os picks</button><button class="g" onclick="rdCfgOpen()">Editar regras</button><button class="g dng" onclick="rdCancelDlg()">Cancelar redraft</button></div>' + rdDrawBtn();
   } else if (st === 'picks') {
     var left = (r.qualified || []).filter(function (c) { return !(r.done && r.done[c]); });
@@ -3061,7 +3062,7 @@ function rdRelSave() {
 
 // ---------- janela: regras (admin) ----------
 function rdCfgOpen() {
-  var r = rdV(), c = r && r.cfg ? r.cfg : { bonus: 20, refundPct: 100, maxRelease: null, carry: false, min: V.cfg.min, max: V.cfg.max, order: 'worst', repick: false, timerMin: V.cfg.timerMin || 0, winFrom: V.cfg.winFrom, winTo: V.cfg.winTo, releaseUntil: null };
+  var r = rdV(), c = r && r.cfg ? r.cfg : { bonus: 20, refundPct: 100, maxRelease: null, carry: false, min: V.cfg.min, max: V.cfg.max, order: 'worst', repick: false, releaseUntil: null, autoLock: false };
   RDCFG = { c: JSON.parse(JSON.stringify(c)), back: document.activeElement, err: '' };
   rdCfgDraw(); var x = $('rdcX'); if (x) x.focus();
 }
@@ -3069,8 +3070,9 @@ function rdCfgClose() { var b = RDCFG && RDCFG.back; RDCFG = null; rdCfgDraw(); 
 function rdCfgRead() {
   var v = function (id) { var e = $(id); return e ? e.value.trim() : ''; }, c = RDCFG.c, ord = document.querySelector('input[name="rdOrd"]:checked');
   c.bonus = v('rdBonus'); c.refundPct = v('rdRef'); c.maxRelease = v('rdMaxR'); c.carry = !!($('rdCarry') && $('rdCarry').checked); c.repick = !!($('rdRepick') && $('rdRepick').checked);
-  c.min = v('rdMin'); c.max = v('rdMax'); c.order = ord ? ord.value : c.order; c.timerMin = v('rdTm'); c.winFrom = v('rdW1'); c.winTo = v('rdW2');
+  c.min = v('rdMin'); c.max = v('rdMax'); c.order = ord ? ord.value : c.order;
   var due = v('rdDue'); c.releaseUntil = due ? new Date(due).getTime() : null;
+  c.autoLock = !!(c.releaseUntil && $('rdAuto') && $('rdAuto').checked);
   return c;
 }
 function rdCfgDraw() {
@@ -3088,9 +3090,9 @@ function rdCfgDraw() {
     '<label class="rdck"><input type="checkbox" id="rdRepick"' + (c.repick ? ' checked' : '') + '><span>Pode repegar um Pokémon que devolveu<small class="mut">Desligado: o que você devolve fica para os outros.</small></span></label></fieldset>' +
     '<fieldset class="rdfs"><legend>Ordem dos picks</legend><div class="rdord">' + Object.keys(RD_ORD).map(function (k) { return '<label class="rdo1' + (c.order === k ? ' on' : '') + '"><input type="radio" name="rdOrd" value="' + k + '"' + (c.order === k ? ' checked' : '') + ' onchange="rdCfgRead();rdCfgDraw()"><span><b>' + h(RD_ORD[k][0]) + '</b><small class="mut">' + h(RD_ORD[k][1]) + '</small></span></label>'; }).join('') + '</div>' +
     '<p class="mut rdfh">Colocação: posição no grupo, depois pontos e vitórias em sets entre os grupos.</p></fieldset>' +
-    '<fieldset class="rdfs"><legend>Timer e prazo</legend><div class="rd3"><div>' + num('rdTm', 'Timer (min)', c.timerMin, ' max="10080"') + '</div><div>' + num('rdW1', 'Das (h)', c.winFrom, ' max="24" placeholder="—"') + '</div><div>' + num('rdW2', 'Até (h)', c.winTo, ' max="24" placeholder="—"') + '</div></div>' +
-    '<p class="mut rdfh">0 = sem timer. Faixa vazia = o timer corre o dia todo. Começa igual ao timer da liga.</p>' +
-    '<label class="f" for="rdDue">Prazo das devoluções (opcional)</label><input id="rdDue" type="datetime-local" value="' + (c.releaseUntil ? rdLocal(c.releaseUntil) : '') + '"><p class="mut rdfh">Vazio = vale até você travar.</p></fieldset>' +
+    '<fieldset class="rdfs"><legend>Timer e prazo</legend><p class="mut rdfh">Timer: o mesmo da liga (' + h(rdTimerText(V.cfg)) + ') — mude na aba Admin se precisar.</p>' +
+    '<label class="f" for="rdDue">Prazo das devoluções (opcional)</label><input id="rdDue" type="datetime-local" value="' + (c.releaseUntil ? rdLocal(c.releaseUntil) : '') + '" onchange="rdCfgRead();rdCfgDraw()"><p class="mut rdfh">Vazio = vale até você travar.</p>' +
+    '<label class="rdck' + (c.releaseUntil ? '' : ' off') + '"><input type="checkbox" id="rdAuto"' + (c.autoLock && c.releaseUntil ? ' checked' : '') + (c.releaseUntil ? '' : ' disabled') + '><span>Travar automaticamente no prazo<small class="mut">' + (c.releaseUntil ? 'No prazo, as devoluções travam e os picks começam sozinhos. Você ainda pode travar antes.' : 'Defina um prazo para ligar.') + '</small></span></label></fieldset>' +
     (RDCFG.err ? '<p class="rdperr">' + h(RDCFG.err) + '</p>' : '') +
     '<div class="rdbtns"><button class="b" id="rdcOk" onclick="rdCfgSave()">' + (r ? 'Salvar regras' : 'Salvar configuração') + '</button><button class="g" onclick="rdCfgClose()">Cancelar</button></div></div>';
   var sc = w.firstChild ? w.firstChild.scrollTop : 0;

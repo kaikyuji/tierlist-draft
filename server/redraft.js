@@ -20,8 +20,7 @@ export function defaultCfg(leagueCfg) {
     bonus: 20, refundPct: 100, maxRelease: null, carry: false,
     min: L.min != null ? L.min : 8, max: L.max != null ? L.max : 12,
     order: 'worst', repick: false,
-    timerMin: L.timerMin || 0, winFrom: L.winFrom != null ? L.winFrom : null, winTo: L.winTo != null ? L.winTo : null,
-    releaseUntil: null,
+    releaseUntil: null, autoLock: false,
   };
 }
 
@@ -43,12 +42,14 @@ export function cleanCfg(src, prev, leagueCfg) {
   if (!blank(o.max)) c.max = int(o.max, 1, 30, 'Tamanho máximo do time');
   if (c.min > c.max) throw new Error('O tamanho mínimo do time não pode passar do máximo.');
   if (!blank(o.order)) { if (!ORDERS[o.order]) throw new Error('Ordem dos picks inválida.'); c.order = o.order; }
-  if (!blank(o.timerMin)) c.timerMin = int(o.timerMin, 0, 10080, 'Timer (min)');
-  for (const k of ['winFrom', 'winTo']) if (k in o) c[k] = blank(o[k]) ? null : int(o[k], 0, 24, 'Faixa do timer');
+  // O timer do redraft é o da liga (aba Admin); nada de timer próprio.
+  delete c.timerMin; delete c.winFrom; delete c.winTo;
   if ('releaseUntil' in o) {
     if (blank(o.releaseUntil)) c.releaseUntil = null;
     else { const t = Number(o.releaseUntil); if (!(t > 0)) throw new Error('Prazo das devoluções inválido.'); c.releaseUntil = Math.floor(t); }
   }
+  if ('autoLock' in o) c.autoLock = !!o.autoLock;
+  if (!c.releaseUntil) c.autoLock = false; // travar no prazo só existe com prazo
   return c;
 }
 
@@ -190,8 +191,6 @@ export function lock(d, queues, touched, by, now, rnd) {
   s.skipped = []; s.finished = [];
   delete s.pausedLeft;
   d._taken = null; d._cheap = {};
-  d.cfg.timerMin = R.timerMin;
-  if (R.winFrom != null && R.winTo != null) { d.cfg.winFrom = R.winFrom; d.cfg.winTo = R.winTo; } else { delete d.cfg.winFrom; delete d.cfg.winTo; }
   for (const c of s.order) { queues[c] = { rounds: {} }; touched.add(c); }
   s.status = 'running'; s.turn = -1;
   d.advance(now);
@@ -220,6 +219,13 @@ export function close(d, by, now) {
   rd.status = 'done'; rd.endedAt = now; rd.endedBy = by;
   delete s.phase;
   log(rd, by, 'done', { picks: s.picks.filter((p) => p.phase === 'redraft').length }, now);
+}
+// "Travar automaticamente no prazo": chamado pelo view e pelo tick (cron). Idempotente: só age uma vez, na etapa de devoluções.
+export function lockDue(rd, now) { return !!(rd && rd.status === 'release' && rd.cfg && rd.cfg.autoLock && rd.cfg.releaseUntil && now >= rd.cfg.releaseUntil); }
+export function autoLock(d, queues, touched, now, rnd) {
+  const rd = d.s.chave && d.s.chave.redraft;
+  if (!lockDue(rd, now)) return null;
+  return lock(d, queues, touched, 'sistema', now, rnd);
 }
 export function autoClose(d, now) {
   const rd = d.s.chave && d.s.chave.redraft;

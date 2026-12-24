@@ -40,6 +40,11 @@ function memDb() {
     async touchVisitor() {},
     async claimByUser() { return null; },
     async leagueAccounts() { return {}; },
+    // Igual ao server/index.ts: vez vencida no draft rodando, ou prazo das devoluções vencido com "travar no prazo".
+    async dueLeagues(now) {
+      return leagues.filter((l) => (l.state.status === 'running' && l.state.deadline && l.state.deadline <= now) ||
+        (l.state.chave && l.state.chave.redraft && l.state.chave.redraft.status === 'release' && l.state.chave.redraft.cfg.autoLock && l.state.chave.redraft.cfg.releaseUntil <= now)).map((l) => l.slug);
+    },
   };
 }
 
@@ -50,7 +55,7 @@ async function setup(o = {}) {
   let t = 1700000000000;
   const ctx = () => ({ now: (t += 1000), allowAnonCreate: true, random: o.random });
   const rosters = Object.fromEntries(COACHES.map((c, i) => [c, rosterOf(i)]));
-  const r = await handle(db, { action: 'create', name: 'Liga', coaches: COACHES, items: ITEMS, rosters, cfg: { cap: 110, min: 8, max: 12, timerMin: 0 } }, ctx());
+  const r = await handle(db, { action: 'create', name: 'Liga', coaches: COACHES, items: ITEMS, rosters, cfg: { cap: 110, min: 8, max: 12, timerMin: 0, ...(o.cfg || {}) } }, ctx());
   db.leagues[0].slug = SLUG;
   // Como na liga de verdade: o draft terminou (todos fecharam o time com 10).
   Object.assign(db.leagues[0].state, { status: 'finished', deadline: null, finished: COACHES.slice() });
@@ -62,7 +67,7 @@ async function setup(o = {}) {
   const view = (who) => call(who, { action: 'view' });
   const rd = (op, args, who = 'chefe') => call(who, { action: 'chaveRedraft', op, args });
   await view(); // grava state.chave
-  return { db, r, sess, call, view, rd, ctx, st: () => db.leagues[0].state };
+  return { db, r, sess, call, view, rd, ctx, st: () => db.leagues[0].state, now: () => t, jump: (ms) => { t += ms; } };
 }
 // Resultados: em cada grupo o seed menor vence (Skyver é 1º do D; Breno, 6º, fica de fora).
 function fillGroups(db, upTo = 60) {
@@ -114,10 +119,11 @@ test('configuração: padrões da liga, edição antes de liberar, só admin, jo
   await assert.rejects(T.call(null, { action: 'chaveRedraft', op: 'save', args: { cfg: {} } }), (e) => e.status === 403);
   await T.rd('save', { cfg: {} });
   let cfg = T.st().chave.redraft.cfg;
-  assert.deepEqual(cfg, { bonus: 20, refundPct: 100, maxRelease: null, carry: false, min: 8, max: 12, order: 'worst', repick: false, timerMin: 0, winFrom: null, winTo: null, releaseUntil: null });
+  assert.deepEqual(cfg, { bonus: 20, refundPct: 100, maxRelease: null, carry: false, min: 8, max: 12, order: 'worst', repick: false, releaseUntil: null, autoLock: false });
   await T.rd('save', { cfg: { refundPct: 50, maxRelease: 3, order: 'random', carry: true, timerMin: 60 } });
+  assert.ok(!('timerMin' in T.st().chave.redraft.cfg), 'redraft não tem timer próprio');
   cfg = T.st().chave.redraft.cfg;
-  assert.deepEqual([cfg.bonus, cfg.refundPct, cfg.maxRelease, cfg.order, cfg.carry, cfg.timerMin], [20, 50, 3, 'random', true, 60]);
+  assert.deepEqual([cfg.bonus, cfg.refundPct, cfg.maxRelease, cfg.order, cfg.carry], [20, 50, 3, 'random', true]);
   await T.rd('save', { cfg: { maxRelease: '' } });
   assert.equal(T.st().chave.redraft.cfg.maxRelease, null);
   await assert.rejects(T.rd('save', { cfg: { min: 13, max: 12 } }), /mínimo do time não pode passar do máximo/);
@@ -329,4 +335,78 @@ test('outra liga: nada de redraft, motor do draft igual', async () => {
   await handle(T.db, { action: 'host', slug: o.slug, hostKey: o.hostKey, op: 'undo' }, { now: 9 });
   assert.equal(L.state.picks.length, 0);
   assert.equal(L.state.chave, undefined); assert.equal(L.state.limits, undefined);
+});
+
+test('travar automaticamente no prazo: só com prazo, uma vez só, pelo view ou pelo tick, e o admin ainda trava antes', async () => {
+  const T = await setup();
+  fillGroups(T.db);
+  await T.rd('save', { cfg: { autoLock: true } });
+  assert.equal(T.st().chave.redraft.cfg.autoLock, false, 'sem prazo não liga');
+  const due = T.now() + 3600000;
+  await T.rd('save', { cfg: { releaseUntil: due, autoLock: true } });
+  assert.equal(T.st().chave.redraft.cfg.autoLock, true);
+  await T.rd('open');
+  const sky = T.st().picks.filter((p) => p.coach === 'Skyver');
+  await T.call('skyver', { action: 'redraftRelease', mons: [sky[0].mon] });
+  // Antes do prazo: nada acontece.
+  await T.view('fulano');
+  assert.equal(T.st().chave.redraft.status, 'release');
+  assert.deepEqual(await T.db.dueLeagues(T.now()), []);
+  // Passou o prazo: o primeiro view trava, registrado como 'sistema'.
+  T.jump(3600000);
+  assert.deepEqual(await T.db.dueLeagues(T.now()), [SLUG]);
+  const v = await T.view(null);
+  const s = T.st();
+  assert.equal(s.chave.redraft.status, 'picks');
+  assert.equal(s.chave.redraft.lockedBy, 'sistema');
+  assert.equal(s.chave.redraft.log.filter((x) => x.what === 'lock').length, 1);
+  assert.equal(v.status, 'running');
+  assert.deepEqual(s.picks.filter((p) => p.out && p.out.why === 'devolvido').map((p) => p.mon), [sky[0].mon]);
+  // De novo (view e tick): não trava duas vezes.
+  const ver = T.db.leagues[0].version;
+  await T.view(null);
+  await T.call(null, { action: 'tick' });
+  assert.equal(T.st().chave.redraft.log.filter((x) => x.what === 'lock').length, 1);
+  assert.equal(T.db.leagues[0].version, ver, 'nada gravado de novo');
+});
+
+test('travar no prazo pelo cron (tick); admin pode travar antes do prazo', async () => {
+  const T = await setup();
+  fillGroups(T.db);
+  await T.rd('save', { cfg: { releaseUntil: T.now() + 60000, autoLock: true } });
+  await T.rd('open');
+  T.jump(120000);
+  const r = await T.call(null, { action: 'tick' });
+  assert.equal(r.ticked, 1);
+  assert.equal(T.st().chave.redraft.status, 'picks');
+  assert.equal(T.st().chave.redraft.lockedBy, 'sistema');
+  // Outra liga: o admin trava antes do prazo, e o prazo depois não faz nada.
+  const U = await setup();
+  fillGroups(U.db);
+  await U.rd('save', { cfg: { releaseUntil: U.now() + 60000, autoLock: true } });
+  await U.rd('open');
+  await U.rd('lock');
+  assert.equal(U.st().chave.redraft.lockedBy, 'chefe');
+  U.jump(120000);
+  assert.deepEqual(await U.db.dueLeagues(U.now()), []);
+  await U.view(null);
+  assert.equal(U.st().chave.redraft.log.filter((x) => x.what === 'lock').length, 1);
+});
+
+test('timer: o redraft usa o timer da liga como está, e o admin muda pela config de sempre', async () => {
+  const T = await setup({ cfg: { timerMin: 180, winFrom: 8, winTo: 24 } });
+  fillGroups(T.db);
+  await T.rd('save', { cfg: { timerMin: 30, winFrom: '', winTo: '' } });
+  const rc = T.st().chave.redraft.cfg;
+  assert.ok(!('timerMin' in rc) && !('winFrom' in rc) && !('winTo' in rc), 'campos de timer ignorados');
+  await T.rd('open'); await T.rd('lock');
+  const lc = () => T.db.leagues[0].cfg;
+  assert.deepEqual([lc().timerMin, lc().winFrom, lc().winTo], [180, 8, 24], 'travar não mexe no timer');
+  assert.ok(T.st().deadline > T.now(), 'a vez do redraft tem o prazo do timer da liga');
+  // O admin muda o timer na config de sempre, no meio do redraft.
+  await T.call('chefe', { action: 'host', op: 'config', args: { timerMin: 60, winFrom: 0, winTo: 0 } });
+  assert.equal(lc().timerMin, 60);
+  await T.rd('endAll');
+  assert.equal(T.st().chave.redraft.status, 'done');
+  assert.equal(lc().timerMin, 60, 'fechar o redraft não mexe no timer');
 });

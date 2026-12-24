@@ -361,8 +361,8 @@ export async function handle(db, body, ctx = {}) {
     case 'view': {
       let L = await db.getLeague(body.slug);
       if (!L) throw new HttpError(404, 'Liga não encontrada.');
-      if (L.state.status === 'running' && L.state.deadline && now >= L.state.deadline) {
-        await tickLeague(db, L.slug, now);
+      if ((L.state.status === 'running' && L.state.deadline && now >= L.state.deadline) || RD.lockDue(L.state.chave && L.state.chave.redraft, now)) {
+        try { await tickLeague(db, L.slug, now, ctx); } catch (e) { /* trava automática que não deu (ex.: escolha inválida): o admin trava na mão */ }
         L = await db.getLeague(body.slug);
       }
       // Chaveamento: na primeira visita depois do deploy, grava os grupos do seed em state.chave (uma vez só; mutate é versionado,
@@ -895,7 +895,7 @@ export async function handle(db, body, ctx = {}) {
 
     case 'tick': {
       const due = await db.dueLeagues(now);
-      for (const slug of due) await tickLeague(db, slug, now).catch(() => {});
+      for (const slug of due) await tickLeague(db, slug, now, ctx).catch(() => {});
       return { ticked: due.length };
     }
 
@@ -904,8 +904,10 @@ export async function handle(db, body, ctx = {}) {
   }
 }
 
-async function tickLeague(db, slug, now) {
-  return mutate(db, slug, (d) => {
+async function tickLeague(db, slug, now, ctx) {
+  return mutate(db, slug, (d, queues, touched) => {
+    // Redraft com "travar no prazo": passou o prazo das devoluções, trava e começa os picks (registrado como 'sistema').
+    if (d.s.chave && RD.autoLock(d, queues, touched, now, ctx && ctx.random)) return 'tick';
     if (d.s.status === 'running' && d.s.deadline && now >= d.s.deadline) d.skipCurrent(now);
     return 'tick';
   }, now);
