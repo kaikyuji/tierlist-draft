@@ -827,6 +827,15 @@ export async function handle(db, body, ctx = {}) {
     case 'chaveResult':
       return chaveResult(db, body, ctx, now);
 
+    // Aba Estatísticas: público como o view, e só é pedido quando a aba abre (não pesa no poll da liga).
+    case 'chaveStats': {
+      const L = await db.getLeague(body.slug);
+      if (!L) throw new HttpError(404, 'Liga não encontrada.');
+      const ch = C.chaveOf(L.slug, L.state);
+      if (!ch) throw bad('Esta liga não tem chaveamento.');
+      return { v: L.version, stats: C.chaveStats(ch) };
+    }
+
     case 'chaveClear': {
       const L = await db.getLeague(body.slug);
       if (!L) throw new HttpError(404, 'Liga não encontrada.');

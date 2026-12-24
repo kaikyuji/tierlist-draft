@@ -251,3 +251,35 @@ test('prévia: quem não entrou na batalha, sem duplicar Mega nem forma revelada
   assert.deepEqual(C.unusedOf(undefined, mons), []);
   assert.deepEqual(C.unusedOf(['Rotom-Wash', 'Rotom-Heat'], [{ species: 'Rotom-Heat', base: 'Rotom-Heat' }]), ['Rotom-Wash']);
 });
+
+test('estatísticas: soma por Pokémon e por jogo, conta quem não entrou à parte', async () => {
+  const { send, store, db } = await setup();
+  let s = (await handle(db, { action: 'chaveStats', slug: SLUG }, {})).stats;
+  assert.deepEqual([s.n, s.mons.length, s.games.length], [0, 0, 0]);
+  store['gen9nationaldexdraft-1'] = fixture('BrenoSD', 'skyver_sd', 'skyver_sd');
+  db.accounts = { Breno: { showdown: ['brenosd'] }, Skyver: { showdown: ['skyversd'] } };
+  await send('skyver', { match: 'D1', url: URL1, winner: 'Skyver' });
+  s = (await handle(db, { action: 'chaveStats', slug: SLUG }, {})).stats;
+  assert.equal(s.n, 1);
+  // Campos zerados não vêm no JSON.
+  const mon = (c, sp) => { const r = s.mons.find((x) => x.coach === c && x.sp === sp); return r && { g: 0, w: 0, k: 0, d: 0, ne: 0, ...r }; };
+  assert.deepEqual([mon('Skyver', 'Dragonite').g, mon('Skyver', 'Dragonite').k, mon('Skyver', 'Dragonite').d, mon('Skyver', 'Dragonite').w], [1, 2, 0, 1]);
+  assert.deepEqual([mon('Skyver', 'Pikachu').k, mon('Skyver', 'Pikachu').d], [0, 1]);
+  assert.deepEqual([mon('Breno', 'Garchomp').k, mon('Breno', 'Garchomp').d, mon('Breno', 'Garchomp').w], [1, 1, 0]);
+  const u = mon('Skyver', 'Urshifu');
+  assert.deepEqual([u.g, u.ne, u.log], [0, 1, [['D1', 0, 0, 1, 1]]]);
+  const g = s.games[0], sk = g.s.find((x) => x.c === 'Skyver'), br = g.s.find((x) => x.c === 'Breno');
+  assert.deepEqual([g.m, g.grp, sk.w, sk.kf, sk.ks, sk.k, sk.kM[0], br.kf, br.ks], ['D1', 'D', 1, 2, 1, 2, 'Dragonite', 1, 2]);
+  // Replay sem lado ligado (ou sem estatísticas) fica de fora.
+  const d2 = db.leagues[0].state.chave.matches.find((x) => x.id === 'D2');
+  await send('hostKey', { match: 'D2', url: 'https://replay.pokemonshowdown.com/gen9nationaldexdraft-404', winner: d2.a });
+  assert.equal(db.leagues[0].state.chave.matches.find((x) => x.id === 'D2').winner, d2.a);
+  assert.equal((await handle(db, { action: 'chaveStats', slug: SLUG }, {})).stats.n, 1);
+});
+
+test('estatísticas: Mega soma no Pokémon base', () => {
+  const st = (sp, k) => ({ sides: { p1: { mons: [{ species: sp, base: 'Staraptor', kills: k, fainted: false }], unused: [] }, p2: { mons: [{ species: 'Pikachu', base: 'Pikachu', kills: 0, fainted: true }], unused: [] } }, turns: 9 });
+  const ch = { matches: [{ id: 'A1', group: 'A', a: 'X', b: 'Y', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor-Mega', 2) }] }, { id: 'A2', group: 'A', a: 'X', b: 'Z', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor', 1) }] }] };
+  const r = C.chaveStats(ch).mons.filter((x) => x.coach === 'X');
+  assert.equal(r.length, 1); assert.deepEqual([r[0].sp, r[0].base, r[0].g, r[0].k], ['Staraptor-Mega', 'Staraptor', 2, 3]);
+});
