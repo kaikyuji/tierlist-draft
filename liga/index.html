@@ -537,6 +537,28 @@
   .chk .chpt { width:100%; max-width:54px; } .chk .nm { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:600; }
   .chk .kd { font:400 10.5px/1 var(--mono); color:var(--muted); } .chk .kd b { color:var(--ink); } .chk.f .nm { color:var(--muted); text-decoration:line-through; } .chk.ne .nm { color:var(--muted); } .chk.ne .kd { font-style:italic; }
   @media (min-width:641px) { .chtmg { grid-template-columns:repeat(6, minmax(0, 1fr)); } .chteams { gap:12px; } }
+  /* v6: cabeçalho da janela da partida em versus */
+  .chvh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .chvs { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:start; gap:8px; margin-top:4px; padding:14px 10px 12px; border:1px solid var(--line); background:var(--field); }
+  .chvp { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; text-align:center; }
+  .chvp .uav.vs { --s:64px; border:1.5px solid var(--ink); margin-bottom:5px; }
+  .chvp .nm { max-width:100%; font:800 17px/1.15 var(--hd); letter-spacing:-.01em; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .chvp .sub { max-width:100%; font:400 11px/1.3 var(--mono); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chvp .sub.cp { white-space:normal; } .chvp .sub.cp > span { display:inline-block; white-space:nowrap; }
+  @media (min-width:641px) { .chvp .sub.cp .rec::before { content:"· "; } }
+  @media (max-width:640px) { .chvp .sub.cp > span { display:block; } }
+  .chvs + .chgm, .chvs + p.chgm { margin-top:12px; }
+  .chvy { font:700 9.5px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--green); }
+  .chvb { margin-top:4px; padding:4px 7px; font:700 10px/1 var(--mono); letter-spacing:.07em; text-transform:uppercase; background:var(--green); color:#fff; }
+  .chvp.w .uav.vs { border-color:var(--green); box-shadow:0 0 0 2px var(--green); } .chvp.w .nm { color:var(--green); }
+  .chvp.l .uav.vs { filter:grayscale(.7); opacity:.6; border-color:var(--line); } .chvp.l .nm { color:var(--muted); }
+  .chvc { display:flex; flex-direction:column; align-items:center; gap:8px; padding-top:14px; }
+  .chvc .pill { margin:0; white-space:nowrap; }
+  .chvsx { font:800 26px/1 var(--hd); color:var(--faint); letter-spacing:.02em; }
+  .chvsc { display:flex; align-items:baseline; gap:6px; font:800 34px/1 var(--hd); letter-spacing:-.02em; } .chvsc i { font-style:normal; color:var(--faint); font-weight:600; }
+  .chvsc .w { color:var(--green); } .chvsc .l { color:var(--muted); }
+  @media (min-width:641px) { .chvs { padding:18px 16px 16px; gap:14px; } .chvp .uav.vs { --s:84px; } .chvp .nm { font-size:20px; } .chvsc { font-size:42px; } .chvsx { font-size:32px; } .chvc { padding-top:20px; } }
+  @media (max-width:380px) { .chvp .uav.vs { --s:56px; } .chvp .nm { font-size:15.5px; } .chvsc { font-size:30px; } }
   /* v5: análise completa do replay (painel acima da janela da partida) */
   #ramdl { z-index:50; padding:2vh 16px; align-items:center; }
   .radlg { width:min(1100px, 100%); max-height:96vh; overflow-y:auto; padding:0; background:var(--paper); }
@@ -2639,13 +2661,24 @@ function cKos(g, side) {
 }
 function cMdlBody(m) {
   var me = cMe(), w = m.winner, gs = m.games || [];
-  var side = function (x) {
-    var ac = ACC[x];
-    return '<div class="chsr' + (w ? (x === w ? ' w' : ' l') : '') + (x === me ? ' chme' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : x, 'sm') + '<b>' + h(x) + '</b><span class="sp"></span>' + (w ? '<span class="chsp">' + (x === w ? 'V' : 'D') + '</span>' : '') + '</div>';
+  // Cabeçalho em versus: [coach A] [VS ou placar] [coach B], com avatar grande, nick do Showdown e campanha no grupo.
+  var row = function (x) { var g = V.chave.groups.filter(function (q) { return q.name === m.group; })[0]; return g ? g.table.filter(function (r) { return r.coach === x; })[0] : null; };
+  var nick = function (x) {
+    var ac = ACC[x]; if (ac && ac.showdown && ac.showdown.length) return ac.showdown[0];
+    var g = gs[0]; if (g && g.aSide && g.stats && g.stats.players) { var i = (x === m.a ? g.aSide : g.aSide === 'p1' ? 'p2' : 'p1') === 'p1' ? 0 : 1; return g.stats.players[i] || ''; }
+    return '';
   };
-  var out = '<div class="chmh"><div><div class="chr">Grupo ' + h(m.group) + ' · Rodada ' + m.round + ' · #' + m.n + ' · MD' + (m.bo || 1) + '</div><h3 id="cmdlH">' + h(m.a + ' × ' + m.b) + '</h3></div><button class="g sm" id="cmdlX" aria-label="Fechar" onclick="cMClose()">✕</button></div>' +
-    '<div class="chsc">' + side(m.a) + side(m.b) + '</div>' +
-    '<div class="row wrap chst2"><span class="pill' + (w ? ' green' : ' yel') + '">' + (w ? 'Finalizada' : 'Aguardando resultado') + '</span>' + (w ? '<span><b>' + h(w) + '</b> venceu</span>' : '') + '</div>';
+  var won = function (x) { return gs.filter(function (g) { return g.w === x; }).length; };
+  var side = function (x) {
+    var ac = ACC[x], r = row(x), nk = nick(x), st = w ? (x === w ? ' w' : ' l') : '';
+    return '<div class="chvp' + st + (x === me ? ' chme' : '') + '">' + avatarHtml(ac && ac.avatar, ac ? ac.user : x, 'vs') + '<b class="nm" title="' + h(x) + '">' + h(x) + '</b>' +
+      (nk ? '<span class="sub" title="Conta no Showdown">' + h(nk) + '</span>' : '') +
+      (r ? '<span class="sub cp"><span>' + r.pos + 'º no grupo</span> <span class="rec" title="Vitórias e derrotas">' + r.w + '-' + r.l + (r.t ? '-' + r.t : '') + '</span></span>' : '') +
+      (x === me ? '<span class="chvy">você</span>' : '') + (w && x === w ? '<span class="chvb">Venceu</span>' : '') + '</div>';
+  };
+  var center = gs.length ? '<div class="chvsc' + (w ? ' fin' : '') + '"><span class="' + (w === m.a ? 'w' : w ? 'l' : '') + '">' + won(m.a) + '</span><i>–</i><span class="' + (w === m.b ? 'w' : w ? 'l' : '') + '">' + won(m.b) + '</span></div>' : '<div class="chvsx">VS</div>';
+  var out = '<div class="chmh"><div><div class="chr">Grupo ' + h(m.group) + ' · Rodada ' + m.round + ' · #' + m.n + ' · MD' + (m.bo || 1) + '</div><h3 id="cmdlH" class="chvh">' + h(m.a + ' × ' + m.b) + '</h3></div><button class="g sm" id="cmdlX" aria-label="Fechar" onclick="cMClose()">✕</button></div>' +
+    '<div class="chvs' + (w ? ' fin' : '') + '">' + side(m.a) + '<div class="chvc">' + center + '<span class="pill' + (w ? ' green' : ' yel') + '">' + (w ? 'Finalizada' : (m.bo || 1) > 1 && gs.length ? 'Em andamento' : 'Aguardando') + '</span></div>' + side(m.b) + '</div>';
   gs.forEach(function (g, i) {
     var ka = cKos(g, 'a'), kb = cKos(g, 'b');
     out += '<div class="chgm">' + (gs.length > 1 ? '<b>Jogo ' + (i + 1) + ':</b> ' + h(g.w) + ' venceu · ' : '') +
