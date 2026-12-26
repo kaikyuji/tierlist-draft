@@ -727,6 +727,29 @@
   .chpl2 button:hover { border-color:var(--ink2); } .chpl2 .nm { flex:1 1 auto; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .chpl2 .go { color:var(--muted); }
   .chpl2 i { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; font:700 10px/1 var(--mono); font-style:normal; color:#fff; }
   .chpl2 i.w { background:var(--green); } .chpl2 i.l { background:var(--accent); }
+  /* Rankings da aba Estatísticas: seletor, mínimo de jogos, pódio, posição com empate e melhor jogo. */
+  .chjump.chvw { margin:0 0 6px; }
+  .chvwx { margin:0 0 10px; font-size:12px; line-height:1.4; max-width:90ch; }
+  .chmg { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 6px; font:700 10.5px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .chmg .chjump { margin:0; gap:4px; } .chmg .chjump button { min-width:40px; min-height:34px; padding:6px 10px; }
+  .chpod { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:10px 0 2px; }
+  .chpod button { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; padding:10px 8px 9px; background:var(--field); color:var(--ink); border:1px solid var(--line); border-top:3px solid var(--ink2); text-align:center; cursor:pointer; font:500 13px/1.2 var(--tx); }
+  .chpod button.p1 { border-top-color:var(--gold); background:color-mix(in srgb, var(--gold) 8%, var(--field)); }
+  .chpod button:hover { border-color:var(--ink2); } .chpod button.p1:hover { border-top-color:var(--gold); } .chpod button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .chpod button.chme { box-shadow:inset 0 0 0 1.5px var(--green); }
+  .chpod .chpp { position:absolute; top:6px; left:8px; font:800 14px/1 var(--mono); color:var(--muted); } .chpod .p1 .chpp { color:var(--gold); }
+  .chpod .chpv { font:800 22px/1.05 var(--hd); letter-spacing:-.01em; margin-top:2px; }
+  .chpod .chpnm { max-width:100%; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chpod small { max-width:100%; font:400 10.5px/1.25 var(--mono); color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chpod small.chps { white-space:normal; }
+  table.chst th.on { color:var(--ink); } table.chst th.on .lf, table.chst th.on .sh { border-bottom:2px solid var(--accent); padding-bottom:1px; }
+  table.chst td.on { color:var(--ink); background:color-mix(in srgb, var(--ink) 5%, transparent); }
+  table.chst td.chpos { font-weight:800; color:var(--ink2); } table.chst td.chpos .tie { color:var(--muted); font-weight:400; }
+  table.chst td.chbg { padding:2px 4px; }
+  td.chbg button { all:unset; box-sizing:border-box; display:inline-flex; flex-direction:column; align-items:center; gap:2px; min-height:34px; justify-content:center; padding:2px 6px; cursor:pointer; border:1px solid var(--line); background:var(--field); }
+  td.chbg button:hover { border-color:var(--ink2); } td.chbg button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  td.chbg small { font:400 9.5px/1 var(--mono); color:var(--muted); } td.chbg .sh { display:none; }
+  .chsnone { margin:10px 0 2px; font-size:13px; }
   @media (max-width:640px) {
     .chsc2 { padding:10px; }
     .chjump.chstj { grid-template-columns:1.6fr repeat(calc(var(--n) - 1), 1fr); }
@@ -740,10 +763,15 @@
     .chuls { grid-template-columns:1fr 1fr; gap:8px 10px; }
     .chul li button { min-height:36px; gap:6px; font-size:12px; } .chul .v { font-size:13px; } .chul .v small { display:none; } .chul .chsx.sm { width:22px; }
     .chnums { grid-template-columns:repeat(5, minmax(0, 1fr)); } .chnums b { font-size:14px; }
+    table.chstm.chstr td:first-child, table.chstm.chstr th:first-child { display:table-cell; padding-left:0; }
+    td.chbg .lf { display:none; } td.chbg .sh { display:inline; } td.chbg button { padding:2px 4px; }
+    .chpod { gap:5px; } .chpod button { padding:8px 4px 7px; } .chpod .chsx.big { width:40px; } .chpod .chpv { font-size:18px; } .chpod .chpp { top:5px; left:5px; font-size:12px; }
+    .chpod .chpnm { font-size:12px; } .chpod small { font-size:9.5px; }
   }
   @media (max-width:640px) {
     button.chm.pend { grid-template-columns:24px minmax(0,1fr) 42px minmax(0,1fr) 10px; gap:5px; font-size:12.5px; }
     .chjump { display:grid; grid-template-columns:1.6fr repeat(4, 1fr); gap:5px; } .chjump button { padding:8px 4px; font-size:12px; } .chjump .lf { display:none; } .chjump .sh { display:inline; }
+    .chjump.chvw { grid-template-columns:repeat(4, 1fr); } .chmg .chjump { display:flex; } .chmg .chjump button { min-width:42px; }
     .chpts { grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; }
   }
   @media (min-width:641px) {
@@ -2283,8 +2311,10 @@ var CSUB = (/^(grupos|mm|stats)$/.test(P.get('c') || '') ? P.get('c') : 'grupos'
 var CG = (P.get('g') || '').toLowerCase() || null, CR = {}; // CG: grupo escolhido ('a'..'d' | 'todos'; null = padrão); CR: rodada escolhida por grupo
 // &r=N: rodada escolhida pela URL (vale para os grupos em que o jogador ainda não trocou de rodada). CPX: 'Grupo|coach' com as partidas abertas.
 var CRU = parseInt(P.get('r'), 10) || null, CRW = CRU, CPX = null;
+// Estatísticas: &v=kos|dano|vit escolhe o ranking (sem &v = Geral, a tabela completa); &mg=1|3|5 é o mínimo de jogos do ranking de % de vitória (padrão 2).
+var CV = /^(kos|dano|vit)$/.test(P.get('v') || '') ? P.get('v') : 'geral', CMG_OPTS = [1, 2, 3, 5], CMG = CMG_OPTS.indexOf(Number(P.get('mg'))) >= 0 ? Number(P.get('mg')) : 2;
 function cUrl() {
-  try { if (SLUG && tab === 'chave') history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + '&t=chave' + (CSUB !== 'grupos' ? '&c=' + CSUB : '') + (CG ? '&g=' + CG : '') + (CSUB === 'grupos' && CRW ? '&r=' + CRW : '') + (CMDL ? '&m=' + encodeURIComponent(CMDL) : '') + (CMDL && RA ? '&an=1' + (RA.gi ? '&j=' + RA.gi : '') : '')); } catch (e) {}
+  try { if (SLUG && tab === 'chave') history.replaceState(null, '', '?l=' + encodeURIComponent(SLUG) + '&t=chave' + (CSUB !== 'grupos' ? '&c=' + CSUB : '') + (CG ? '&g=' + CG : '') + (CSUB === 'stats' && CV !== 'geral' ? '&v=' + CV + (CV === 'vit' && CMG !== 2 ? '&mg=' + CMG : '') : '') + (CSUB === 'grupos' && CRW ? '&r=' + CRW : '') + (CMDL ? '&m=' + encodeURIComponent(CMDL) : '') + (CMDL && RA ? '&an=1' + (RA.gi ? '&j=' + RA.gi : '') : '')); } catch (e) {}
 }
 function cGo(sub) { CSUB = sub; cUrl(); render(); }
 function cMe() { return V.me ? V.me.coach : null; }
@@ -2479,8 +2509,8 @@ function cStRows(d) {
   var by = {}, out = [];
   d.mons.forEach(function (r) {
     var mon = r.g ? cBoardMon(r.coach, r.sp, r.base) : cMonOf(r.coach, r.sp, r.base), name = mon ? mon.name : r.base || r.sp, key = r.coach + '|' + name, x = by[key];
-    if (!x) { x = by[key] = { key: key, coach: r.coach, grp: cGrpOf(r.coach), name: name, mon: mon, species: r.sp, g: 0, w: 0, k: 0, d: 0, dmg: 0, mvp: 0, pv: 0, sr: 0, spk: 0, web: 0, tsp: 0, rm: 0, st: 0, ne: 0, log: [] }; out.push(x); }
-    ['g', 'w', 'k', 'd', 'dmg', 'mvp', 'pv', 'sr', 'spk', 'web', 'tsp', 'rm', 'st', 'ne'].forEach(function (f) { x[f] += r[f] || 0; });
+    if (!x) { x = by[key] = { key: key, coach: r.coach, grp: cGrpOf(r.coach), name: name, mon: mon, species: r.sp, g: 0, w: 0, k: 0, d: 0, dmg: 0, ind: 0, pk: 0, mvp: 0, pv: 0, sr: 0, spk: 0, web: 0, tsp: 0, rm: 0, st: 0, ne: 0, log: [] }; out.push(x); }
+    ['g', 'w', 'k', 'd', 'dmg', 'ind', 'pk', 'mvp', 'pv', 'sr', 'spk', 'web', 'tsp', 'rm', 'st', 'ne'].forEach(function (f) { x[f] += r[f] || 0; });
     if (r.g && (!x.gsp || /-Mega|-Primal/.test(r.sp))) { x.species = r.sp; x.gsp = 1; }
     x.log = x.log.concat(r.log);
   });
@@ -2513,7 +2543,95 @@ function vStats() {
   var games = d.games.filter(function (g) { return g.s.some(function (s) { return cStIn(sel, s.c, g.grp); }); });
   if (!games.length) return out + '<div class="card chsempty"><b>Nada por aqui ainda</b><p class="mut">Nenhuma partida com replay ' + (sel === 'meu' ? 'do seu time' : 'no grupo ' + sel.toUpperCase()) + ' até agora. Assim que um replay for enviado, os números aparecem aqui.</p></div>';
   out += '<p class="mut chhint">Baseado em ' + games.length + ' partida' + (games.length === 1 ? '' : 's') + ' com replay' + (sel === 'todos' ? '' : sel === 'meu' ? ' do seu time' : ' do grupo ' + sel.toUpperCase()) + '. Toque num Pokémon para ver partida por partida.</p>';
-  return out + cStMons(rows) + cStRecs(games, sel) + cStPlayers(games, sel) + cStUtil(rows);
+  // rich: o servidor já manda dano indireto e dano por jogo (dt/it nos jogos). split: todos os jogos do filtro separam KOs diretos e passivos.
+  var X = { v: CV, sel: sel, games: games, rich: d.games.some(function (g) { return g.s.some(function (s) { return s.dt != null; }); }), split: games.every(function (g) { return g.pk; }) };
+  return out + cStViews(X) + (CV === 'geral' ? cStMons(rows) : cStRank(rows, X)) + cStRecs(games, sel) + cStPlayers(games, sel, X) + cStUtil(rows);
+}
+// ---------- rankings (Geral, Mais KOs, Maior dano, % de vitória) ----------
+// O ranking escolhido vale para as duas tabelas: Pokémon e Jogadores. Geral é a tabela completa de antes, ordenável pelos títulos.
+var CST_VIEWS = [['geral', 'Geral', 'Geral'], ['kos', 'Mais KOs', 'KOs'], ['dano', 'Maior dano', 'Dano'], ['vit', '% de vitória', '% Vit.']];
+function cPickV(v) { CV = v; CSALL = false; cUrl(); render(); }
+function cPickMG(n) { CMG = n; CSALL = false; cUrl(); render(); }
+function cStViews(X) {
+  var out = '<div class="chjump chvw" role="tablist" aria-label="Ranking">' + CST_VIEWS.map(function (x) {
+    return '<button role="tab" aria-selected="' + (CV === x[0]) + '" class="' + (CV === x[0] ? 'on' : '') + '" onclick="cPickV(\'' + x[0] + '\')"><span class="lf">' + h(x[1]) + '</span><span class="sh">' + h(x[2]) + '</span></button>';
+  }).join('') + '</div>';
+  if (CV === 'vit') out += '<div class="chmg"><span id="chmgL">Mínimo de jogos</span><div class="chjump chmgb" role="group" aria-labelledby="chmgL">' + CMG_OPTS.map(function (n) {
+    return '<button type="button" aria-pressed="' + (CMG === n) + '" class="' + (CMG === n ? 'on' : '') + '" onclick="cPickMG(' + n + ')">' + n + '</button>';
+  }).join('') + '</div></div>';
+  var tx = {
+    kos: 'KOs somados nas partidas com replay. KOs/jogo = KOs ÷ jogos em que entrou. Empate em KOs divide a posição; entre os empatados aparece antes quem tem mais KOs por jogo.' +
+      (X.split ? ' Passivos = KOs por hazards, status e outros danos indiretos, contados para quem causou.' : ''),
+    dano: X.rich ? 'Dano total causado, somando o % de HP tirado de cada alvo (100% = um Pokémon inteiro). Total = direto (golpes) + indireto (hazards, status, Leech Seed e afins, contado para quem causou).'
+      : 'Dano direto (golpes) somado, em % de HP tirado de cada alvo (100% = um Pokémon inteiro).',
+    vit: '% de vitória = vitórias do time nos jogos em que o Pokémon (ou o coach) jogou ÷ jogos. Só entra quem tem pelo menos ' + CMG + ' jogo' + (CMG === 1 ? '' : 's') + '. Desempate: mais jogos, depois mais KOs.'
+  }[CV];
+  return out + (tx ? '<p class="mut chvwx">' + h(tx) + '</p>' : '');
+}
+// Posições com empate: a linha divide a posição com a de cima quando same(acima, ela).
+function cRankPos(rows, same) { var p = 0; return rows.map(function (r, i) { if (!i || !same(rows[i - 1], r)) p = i + 1; return p; }); }
+function cNum(x, dec) { return (Math.round(x * Math.pow(10, dec)) / Math.pow(10, dec)).toFixed(dec).replace('.', ','); }
+function cHp(x) { return Math.round(x) + '%'; }
+// Melhor jogo de um Pokémon pelo log [partida, KOs, desmaiou, venceu, não entrou, dano direto, dano indireto]: o primeiro com o maior f > 0.
+function cBestGame(r, f) { var b = null; r.log.forEach(function (x) { if (x[4]) return; var v = f(x); if (v > 0 && (!b || v > b.v)) b = { v: v, m: x[0] }; }); return b; }
+function cBestTd(r, b, val) {
+  if (!b) return '<td>–</td>';
+  var m = cMatch(b.m), o = m ? (m.a === r.coach ? m.b : m.a) : '', lab = m ? 'R' + m.round + ' · vs ' + o : b.m;
+  return '<td class="chbg"><button type="button" onclick="event.stopPropagation();cMOpen(\'' + js(b.m) + '\')" onkeydown="event.stopPropagation()" title="' + h('Abrir a partida: ' + cMLabel(b.m)) + '"><b>' + val + '</b><small><span class="lf">' + h(lab) + '</span><span class="sh">' + h(m ? 'R' + m.round : '') + '</span> ›</small></button></td>';
+}
+function cStRank(rows, X) {
+  var me = cMe(), v = X.v, tot = function (r) { return r.dmg + (X.rich ? r.ind : 0); };
+  rows = rows.filter(function (r) { return r.g > 0; });
+  var all = rows.length, cut0 = 0, C, cmp, same, pod;
+  if (v === 'kos') {
+    cmp = function (a, b) { return b.k - a.k || b.k / b.g - a.k / a.g || cKdrV(b.k, b.d) - cKdrV(a.k, a.d) || a.name.localeCompare(b.name); };
+    same = function (a, b) { return a.k === b.k; };
+    C = [['KOs', 'KOs', 'KOs feitos', function (r) { return '<b>' + r.k + '</b>'; }, 1], ['Jogos', 'J', 'Jogos em que entrou', function (r) { return r.g; }],
+      ['KOs/jogo', 'K/J', 'KOs ÷ jogos', function (r) { return cNum(r.k / r.g, 2); }], ['KDR', 'KDR', 'KOs ÷ desmaios', function (r) { return cKdr(r.k, r.d); }],
+      ['Melhor jogo', 'Melhor', 'Mais KOs numa partida (toque para abrir)', function (r) { return cBestGame(r, function (x) { return x[1]; }); }, 0, 1]];
+    if (X.split) C.push(['Diretos', 'Dir.', 'KOs com golpe', function (r) { return r.k - r.pk; }], ['Passivos', 'Pas.', 'KOs por hazards, status e outros danos indiretos', function (r) { return r.pk || '–'; }]);
+    pod = function (r) { return [r.k + ' KO' + (r.k === 1 ? '' : 's'), r.g + ' jogo' + (r.g === 1 ? '' : 's') + ' · ' + cNum(r.k / r.g, 2) + ' por jogo']; };
+  } else if (v === 'dano') {
+    cmp = function (a, b) { return Math.round(tot(b)) - Math.round(tot(a)) || tot(b) / b.g - tot(a) / a.g || b.k - a.k || a.name.localeCompare(b.name); };
+    same = function (a, b) { return Math.round(tot(a)) === Math.round(tot(b)); };
+    C = [[X.rich ? 'Dano total' : 'Dano direto', 'Dano', X.rich ? 'Direto + indireto, em % de HP' : 'Dano direto somado, em % de HP', function (r) { return '<b>' + cHp(tot(r)) + '</b>'; }, 1], ['Jogos', 'J', 'Jogos em que entrou', function (r) { return r.g; }],
+      ['Dano/jogo', 'D/J', 'Dano ÷ jogos', function (r) { return cHp(tot(r) / r.g); }]];
+    if (X.rich) C.push(['Melhor jogo', 'Melhor', 'Mais dano numa partida (toque para abrir)', function (r) { return cBestGame(r, function (x) { return (x[5] || 0) + (x[6] || 0); }); }, 0, 2],
+      ['Direto', 'Dir.', 'Dano com golpes', function (r) { return cHp(r.dmg); }], ['Indireto', 'Ind.', 'Hazards, status, Leech Seed e afins', function (r) { return r.ind ? cHp(r.ind) : '–'; }]);
+    pod = function (r) { return [cHp(tot(r)), r.g + ' jogo' + (r.g === 1 ? '' : 's') + ' · ' + cHp(tot(r) / r.g) + ' por jogo']; };
+  } else {
+    rows = rows.filter(function (r) { return r.g >= CMG; }); cut0 = all - rows.length;
+    cmp = function (a, b) { return b.w / b.g - a.w / a.g || b.g - a.g || b.k - a.k || a.name.localeCompare(b.name); };
+    same = function (a, b) { return a.w * b.g === b.w * a.g && a.g === b.g && a.k === b.k; };
+    C = [['% vitória', '%V', 'Vitórias ÷ jogos', function (r) { return '<b>' + cPct(r.w, r.g) + '</b>'; }, 1], ['V-D', 'V-D', 'Vitórias e derrotas do time nos jogos em que entrou', function (r) { return r.w + '-' + (r.g - r.w); }],
+      ['Jogos', 'J', 'Jogos em que entrou', function (r) { return r.g; }], ['KOs', 'KOs', 'KOs feitos (segundo desempate)', function (r) { return r.k; }]];
+    pod = function (r) { return [cPct(r.w, r.g), r.w + '-' + (r.g - r.w) + ' · ' + r.k + ' KO' + (r.k === 1 ? '' : 's')]; };
+  }
+  rows.sort(cmp);
+  var pos = cRankPos(rows, same), total = rows.length, cut = !CSALL && total > CSTOP + 3, shown = cut ? rows.slice(0, CSTOP) : rows;
+  var head = '<div class="chgh"><b class="chgt">Pokémon</b><span class="mut">' + total + ' no ranking</span></div>';
+  if (!total) return '<div class="card chsc2">' + head + '<p class="mut chsnone">' + (v === 'vit' && all ? 'Nenhum Pokémon com ' + CMG + ' jogos ou mais ainda. Diminua o mínimo de jogos acima.' : 'Ninguém entrou em batalha ainda.') + '</p></div>';
+  var podium = '<div class="chpod">' + rows.slice(0, 3).map(function (r, i) {
+    var p = pod(r);
+    return '<button type="button" class="p' + pos[i] + (r.coach === me ? ' chme' : '') + '" onclick="cPOpen(\'' + js(r.key) + '\')"><span class="chpp">' + pos[i] + 'º</span>' + cStPort(r, 'big') +
+      '<span class="chpv">' + h(p[0]) + '</span><span class="chpnm">' + h(r.name) + '</span><small>' + h(r.coach) + '</small><small class="chps">' + h(p[1]) + '</small></button>';
+  }).join('') + '</div>';
+  var th = function (c) { return '<th title="' + h(c[2]) + '"' + (c[4] ? ' class="on" aria-sort="descending"' : '') + '><span class="lf">' + h(c[0]) + '</span><span class="sh">' + h(c[1]) + '</span></th>'; };
+  return '<div class="card chsc2">' + head + podium +
+    '<div class="chtwx"><div class="chtw"><table class="chst chstm chstr"><thead><tr><th>#</th><th class="nm">Pokémon</th>' + C.map(th).join('') + '</tr></thead><tbody>' +
+    shown.map(function (r, i) {
+      return '<tr class="chpr' + (r.coach === me ? ' chme' : '') + '" tabindex="0" onclick="cPOpen(\'' + js(r.key) + '\')" onkeydown="if(event.key===\'Enter\')cPOpen(\'' + js(r.key) + '\')"><td class="chpos">' + (i && pos[i] === pos[i - 1] ? '<span class="tie" title="Empate">' + pos[i] + '</span>' : pos[i]) + '</td>' +
+        '<td class="nm"><span class="chpn2">' + cStPort(r) + '<span><b>' + h(r.name) + '</b><small>' + h(r.coach) + '</small></span></span></td>' +
+        C.map(function (c) {
+          var x = c[3](r);
+          if (c[5]) return cBestTd(r, x, x ? (c[5] === 2 ? cHp(x.v) : x.v) : '');
+          return '<td' + (c[4] ? ' class="on"' : '') + '>' + x + '</td>';
+        }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div></div>' + OVFHINT +
+    (cut || CSALL && total > CSTOP + 3 ? '<button class="g chmore" onclick="CSALL=' + (cut ? 'true' : 'false') + ';render()">' + (cut ? 'Ver todos os ' + total + ' Pokémon' : 'Mostrar só os ' + CSTOP + ' primeiros') + '</button>' : '') +
+    (v === 'vit' && cut0 ? '<p class="mut chleg">' + cut0 + ' Pokémon com menos de ' + CMG + ' jogo' + (CMG === 1 ? '' : 's') + ' ' + (cut0 === 1 ? 'ficou' : 'ficaram') + ' de fora.</p>' : '') +
+    (v === 'kos' && !X.split && X.rich && V.isHost ? '<p class="mut chleg">Para separar KOs diretos e passivos, use <b>Reprocessar replays</b> acima: os replays enviados antes desta versão ainda não têm essa informação.</p>' : '') +
+    '</div>';
 }
 // Admin: reprocessar replays. Lê de novo todos os replays salvos (no servidor, em lotes) e troca só as estatísticas.
 var CRP = { busy: false, prog: '', res: null, err: null };
@@ -2569,22 +2687,37 @@ function cStMons(rows) {
     (cut || CSALL && total > CSTOP + 3 ? '<button class="g chmore" onclick="CSALL=' + (cut ? 'true' : 'false') + ';render()">' + (cut ? 'Ver todos os ' + total + ' Pokémon' : 'Mostrar só os ' + CSTOP + ' primeiros') + '</button>' : '') +
     '<p class="mut chleg">KDR = KOs ÷ desmaios. <b>∞</b> = fez KOs e nunca desmaiou. Jogos contam só quando o Pokémon entrou na batalha; ter ido para a prévia e não entrar aparece como "não entrou". Dano em % de HP. Megas contam no Pokémon do draft.</p></div>';
 }
-function cStPlayers(games, sel) {
-  var by = {}, me = cMe();
+function cStPlayers(games, sel, X) {
+  var by = {}, me = cMe(), v = X ? X.v : 'geral';
   games.forEach(function (g) { g.s.forEach(function (s) {
     if (!cStIn(sel, s.c, g.grp)) return;
-    var x = by[s.c] || (by[s.c] = { c: s.c, grp: g.grp, g: 0, w: 0, kf: 0, ks: 0 });
-    x.g++; x.w += s.w; x.kf += s.kf; x.ks += s.ks;
+    var x = by[s.c] || (by[s.c] = { c: s.c, grp: g.grp, g: 0, w: 0, kf: 0, ks: 0, dm: 0 });
+    x.g++; x.w += s.w; x.kf += s.kf; x.ks += s.ks; x.dm += (s.dt || 0) + (s.it || 0);
   }); });
-  var rs = Object.keys(by).map(function (c) { return by[c]; }).sort(function (a, b) { return (b.kf - b.ks) - (a.kf - a.ks) || b.kf - a.kf || b.w - a.w || a.c.localeCompare(b.c); });
-  var th = function (full, short, tip) { return '<th title="' + h(tip || full) + '"><span class="lf">' + h(full) + '</span><span class="sh">' + h(short) + '</span></th>'; };
-  return '<div class="card chsc2"><div class="chgh"><b class="chgt">Jogadores</b><span class="mut">' + rs.length + ' com replay</span></div><div class="chtwx"><div class="chtw"><table class="chst"><thead><tr><th class="nm">Coach</th>' +
-    th('Grupo', 'G') + th('Jogos', 'J') + th('V-D', 'V-D', 'Vitórias e derrotas') + th('KOs feitos', 'KOs') + th('KOs sofridos', 'Sofr.') + th('Saldo', 'Saldo', 'KOs feitos − KOs sofridos') + th('KDR', 'KDR', 'KOs feitos ÷ KOs sofridos') + '</tr></thead><tbody>' +
-    rs.map(function (r) {
+  var rs = Object.keys(by).map(function (c) { return by[c]; }), all = rs.length, out0 = 0, same = null, on = null, note = '';
+  // Geral: por saldo, como antes. Nos rankings, a coluna do ranking fica marcada e a posição aparece (empate divide).
+  if (v === 'dano' && !(X && X.rich)) v = 'geral';
+  if (v === 'kos') { rs.sort(function (a, b) { return b.kf - a.kf || b.kf / b.g - a.kf / a.g || (b.kf - b.ks) - (a.kf - a.ks) || a.c.localeCompare(b.c); }); same = function (a, b) { return a.kf === b.kf; }; on = 'kf'; note = 'por KOs feitos'; }
+  else if (v === 'dano') { rs.sort(function (a, b) { return Math.round(b.dm) - Math.round(a.dm) || b.kf - a.kf || a.c.localeCompare(b.c); }); same = function (a, b) { return Math.round(a.dm) === Math.round(b.dm); }; on = 'dm'; note = 'por dano total do time'; }
+  else if (v === 'vit') {
+    rs = rs.filter(function (r) { return r.g >= CMG; }); out0 = all - rs.length;
+    rs.sort(function (a, b) { return b.w / b.g - a.w / a.g || b.g - a.g || b.kf - a.kf || a.c.localeCompare(b.c); }); same = function (a, b) { return a.w * b.g === b.w * a.g && a.g === b.g && a.kf === b.kf; }; on = 'wr'; note = 'por % de vitória';
+  } else rs.sort(function (a, b) { return (b.kf - b.ks) - (a.kf - a.ks) || b.kf - a.kf || b.w - a.w || a.c.localeCompare(b.c); });
+  var pos = same ? cRankPos(rs, same) : null;
+  var th = function (full, short, tip, k) { return '<th title="' + h(tip || full) + '"' + (k && k === on ? ' class="on" aria-sort="descending"' : '') + '><span class="lf">' + h(full) + '</span><span class="sh">' + h(short) + '</span></th>'; };
+  var td = function (k, x, cls) { return '<td class="' + (cls || '') + (k === on ? ' on' : '') + '">' + x + '</td>'; };
+  return '<div class="card chsc2"><div class="chgh"><b class="chgt">Jogadores</b><span class="mut">' + rs.length + ' com replay' + (note ? ' · ' + note : '') + '</span></div><div class="chtwx"><div class="chtw"><table class="chst' + (pos ? ' chstp' : '') + '"><thead><tr>' + (pos ? '<th>#</th>' : '') + '<th class="nm">Coach</th>' +
+    th('Grupo', 'G') + th('Jogos', 'J') + (v === 'vit' ? th('% vitória', '%V', 'Vitórias ÷ jogos', 'wr') : '') + th('V-D', 'V-D', 'Vitórias e derrotas') + th('KOs feitos', 'KOs', '', 'kf') + th('KOs sofridos', 'Sofr.') + th('Saldo', 'Saldo', 'KOs feitos − KOs sofridos') + th('KDR', 'KDR', 'KOs feitos ÷ KOs sofridos') +
+    (v === 'dano' ? th('Dano total', 'Dano', 'Dano direto + indireto do time, em % de HP', 'dm') + th('Dano/jogo', 'D/J', 'Dano do time ÷ jogos') : '') + '</tr></thead><tbody>' +
+    rs.map(function (r, i) {
       var ac = ACC[r.c], sd = r.kf - r.ks;
-      return '<tr class="' + (r.c === me ? 'chme' : '') + '"><td class="nm"><span class="chn">' + avatarHtml(ac && ac.avatar, ac ? ac.user : r.c, 'xs') + '<span>' + h(r.c) + '</span></span></td><td>' + h(r.grp) + '</td><td>' + r.g + '</td><td>' + r.w + '-' + (r.g - r.w) + '</td><td><b>' + r.kf + '</b></td><td>' + r.ks + '</td>' +
-        '<td class="' + (sd > 0 ? 'pos' : sd < 0 ? 'neg' : '') + '">' + (sd > 0 ? '+' : '') + sd + '</td><td>' + cKdr(r.kf, r.ks) + '</td></tr>';
-    }).join('') + '</tbody></table></div></div>' + OVFHINT + '</div>';
+      return '<tr class="' + (r.c === me ? 'chme' : '') + '">' + (pos ? '<td class="chpos">' + (i && pos[i] === pos[i - 1] ? '<span class="tie" title="Empate">' + pos[i] + '</span>' : pos[i]) + '</td>' : '') +
+        '<td class="nm"><span class="chn">' + avatarHtml(ac && ac.avatar, ac ? ac.user : r.c, 'xs') + '<span>' + h(r.c) + '</span></span></td><td>' + h(r.grp) + '</td><td>' + r.g + '</td>' +
+        (v === 'vit' ? td('wr', '<b>' + cPct(r.w, r.g) + '</b>') : '') + '<td>' + r.w + '-' + (r.g - r.w) + '</td>' + td('kf', '<b>' + r.kf + '</b>') + '<td>' + r.ks + '</td>' +
+        '<td class="' + (sd > 0 ? 'pos' : sd < 0 ? 'neg' : '') + '">' + (sd > 0 ? '+' : '') + sd + '</td><td>' + cKdr(r.kf, r.ks) + '</td>' +
+        (v === 'dano' ? td('dm', '<b>' + cHp(r.dm) + '</b>') + '<td>' + cHp(r.dm / r.g) + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div></div>' + OVFHINT +
+    (out0 ? '<p class="mut chleg">' + out0 + ' coach' + (out0 === 1 ? '' : 'es') + ' com menos de ' + CMG + ' jogo' + (CMG === 1 ? '' : 's') + (out0 === 1 ? ' ficou' : ' ficaram') + ' de fora.</p>' : '') + '</div>';
 }
 function cStRecs(games, sel) {
   var best = function (f) { var b = null; games.forEach(function (g) { g.s.forEach(function (s, i) { if (!cStIn(sel, s.c, g.grp)) return; var v = f(s, g); if (v > 0 && (!b || v > b.v)) b = { v: v, g: g, s: s, o: g.s[1 - i] }; }); }); return b; };
