@@ -70,6 +70,7 @@
 //   - turnsActive (turnos começados em campo), longestStint (maior sequência), switchesIn, lead, movesUsed { golpe: n },
 //     uniqueMoves, megaEvolved/megaTurn, tera, item (primeiro item revelado; itemGone se foi consumido/perdido),
 //     ability (revelada), hpLeft, deaths, koTurn, killedBy, victims, score (MVP), spriteId.
+//   - passiveKills: quantas das kills vieram de dano passivo (cause 'passive': hazard, status, Leech Seed, Rocky Helmet...).
 //   - MVP: score = 3 × kills + (damageDealt + indirectDamage) / 50 + 1 se não caiu. Empate: mais kills, depois mais dano.
 // POR LADO (sides.pX.totals): switches (voluntárias), pivots, replacements (após KO), dragged, hazardsSet, hazardsRemoved,
 //   hazardTurns { nome: turnos que ficou do lado }, hazardDamageTaken, damageDealt, indirectDamage, damageTaken, healing,
@@ -660,9 +661,9 @@ function parseInner(data) {
   if (!momentum.length || momentum[0].turn !== 0) momentum.unshift({ turn: 0, p1: teamSize('p1'), p2: teamSize('p2') });
 
   // Derivados por Pokémon.
-  for (const s of ['p1', 'p2']) for (const m of mons[s]) { m.victims = []; m.killedBy = null; m.koTurn = null; }
+  for (const s of ['p1', 'p2']) for (const m of mons[s]) { m.victims = []; m.killedBy = null; m.koTurn = null; m.passiveKills = 0; }
   for (const e of events) {
-    if (e.killerMon) e.killerMon.victims.push(e.victimMon);
+    if (e.killerMon) { e.killerMon.victims.push(e.victimMon); if (e.cause === 'passive') e.killerMon.passiveKills++; }
     e.victimMon.killedBy = e.killerMon; e.victimMon.koTurn = e.turn;
   }
   const sp = (m) => (m ? m.species : null);
@@ -699,7 +700,7 @@ function parseInner(data) {
       preview: preview[s].length ? preview[s].slice() : undefined,
       mons: seen.map((m) => ({
         nick: m.nick, species: m.species, base: baseOf(m.species), spriteId: spriteId(m.species),
-        kills: m.kills, fainted: m.fainted, deaths: m.fainted ? 1 : 0, koTurn: m.koTurn, killedBy: sp(m.killedBy),
+        kills: m.kills, passiveKills: m.passiveKills, fainted: m.fainted, deaths: m.fainted ? 1 : 0, koTurn: m.koTurn, killedBy: sp(m.killedBy),
         victims: m.victims.map(sp), lead: m.lead, switchesIn: m.switchIns, turnsActive: m.turnsActive, longestStint: m.longestStint,
         movesUsed: { ...m.moves }, uniqueMoves: Object.keys(m.moves),
         damageDealt: r1(m.damageDealt), indirectDamage: r1(m.indirectDamage),

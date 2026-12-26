@@ -270,6 +270,11 @@ test('estatísticas: soma por Pokémon e por jogo, conta quem não entrou à par
   assert.deepEqual([u.g, u.ne, u.log], [0, 1, [['D1', 0, 0, 1, 1]]]);
   const g = s.games[0], sk = g.s.find((x) => x.c === 'Skyver'), br = g.s.find((x) => x.c === 'Breno');
   assert.deepEqual([g.m, g.grp, sk.w, sk.kf, sk.ks, sk.k, sk.kM[0], br.kf, br.ks], ['D1', 'D', 1, 2, 1, 2, 'Dragonite', 1, 2]);
+  // Replay lido com o parser atual: separa KOs diretos e passivos, e o log traz o dano do jogo.
+  assert.equal(g.pk, 1);
+  const dn = mon('Skyver', 'Dragonite');
+  assert.equal(dn.log[0].length, 7); assert.deepEqual(dn.log[0].slice(0, 5), ['D1', 2, 0, 1, 0]);
+  assert.equal(typeof sk.dt, 'number'); assert.equal(typeof sk.it, 'number');
   // Replay sem lado ligado (ou sem estatísticas) fica de fora.
   const d2 = db.leagues[0].state.chave.matches.find((x) => x.id === 'D2');
   await send('hostKey', { match: 'D2', url: 'https://replay.pokemonshowdown.com/gen9nationaldexdraft-404', winner: d2.a });
@@ -282,6 +287,24 @@ test('estatísticas: Mega soma no Pokémon base', () => {
   const ch = { matches: [{ id: 'A1', group: 'A', a: 'X', b: 'Y', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor-Mega', 2) }] }, { id: 'A2', group: 'A', a: 'X', b: 'Z', games: [{ w: 'X', aSide: 'p1', stats: st('Staraptor', 1) }] }] };
   const r = C.chaveStats(ch).mons.filter((x) => x.coach === 'X');
   assert.equal(r.length, 1); assert.deepEqual([r[0].sp, r[0].base, r[0].g, r[0].k], ['Staraptor-Mega', 'Staraptor', 2, 3]);
+});
+
+test('estatísticas: dano indireto, KOs passivos e dano por jogo; jogo antigo sem passiveKills não marca pk', () => {
+  const mon = (sp, k, o) => ({ species: sp, base: sp, kills: k, fainted: false, damageDealt: 50.25, indirectDamage: 12.5, ...o });
+  const st = (o) => ({ sides: { p1: { mons: [mon('Glimmora', 2, o)], unused: [] }, p2: { mons: [{ species: 'Pikachu', base: 'Pikachu', kills: 0, fainted: true }], unused: [] } }, turns: 9 });
+  const ch = { matches: [
+    { id: 'A1', group: 'A', a: 'X', b: 'Y', games: [{ w: 'X', aSide: 'p1', stats: st({ passiveKills: 1 }) }] },
+    { id: 'A2', group: 'A', a: 'X', b: 'Z', games: [{ w: 'Z', aSide: 'p1', stats: st({ damageDealt: 80 }) }] },
+  ] };
+  const S = C.chaveStats(ch), r = S.mons.find((x) => x.coach === 'X');
+  assert.deepEqual([r.g, r.k, r.pk, r.dmg, r.ind], [2, 4, 1, 130.3, 25]);
+  assert.deepEqual(r.log, [['A1', 2, 0, 1, 0, 50.3, 12.5], ['A2', 2, 0, 0, 0, 80, 12.5]]);
+  // pk só quando todos os Pokémon dos dois lados têm passiveKills (o Pikachu não tem: jogo antigo).
+  assert.deepEqual(S.games.map((g) => g.pk), [undefined, undefined]);
+  ch.matches[0].games[0].stats.sides.p2.mons[0].passiveKills = 0;
+  assert.deepEqual(C.chaveStats(ch).games.map((g) => g.pk), [1, undefined]);
+  const sx = S.games[0].s[0];
+  assert.deepEqual([sx.c, sx.dt, sx.it], ['X', 50.3, 12.5]);
 });
 
 test('análise completa: usa só o link salvo, não grava nada, trata partida sem replay e guarda em cache', async () => {

@@ -111,7 +111,7 @@ export function toID(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9
 // e guardamos o mínimo para as estatísticas (KDR) depois.
 // O que fica gravado por jogo (estado da liga): o necessário para KDR e estatísticas por Pokémon, sem o log nem a linha do tempo.
 // Um jogo fica em ~4-6 KB (o resultado completo do parseReplay passa de 15 KB).
-const MON_KEYS = ['species', 'base', 'kills', 'deaths', 'koTurn', 'killedBy', 'victims', 'lead', 'switchesIn', 'turnsActive', 'pivots', 'hazardsSet', 'hazardsRemoved',
+const MON_KEYS = ['species', 'base', 'kills', 'passiveKills', 'deaths', 'koTurn', 'killedBy', 'victims', 'lead', 'switchesIn', 'turnsActive', 'pivots', 'hazardsSet', 'hazardsRemoved',
   'damageDealt', 'indirectDamage', 'healing', 'crits', 'megaEvolved', 'tera', 'item', 'ability', 'hpLeft', 'score', 'mvp'];
 export function slimReplay(r) {
   const mon = (m) => {
@@ -152,8 +152,12 @@ export function viewStats(st) {
 // ---------- estatísticas do chaveamento (aba Estatísticas) ----------
 // Soma os jogos da fase de grupos que têm replay lido e lado ligado ao coach. A página recebe:
 //  n: jogos contados;
-//  mons: uma linha por coach + espécie base (a Mega soma no base), com totais e o log [partida, KOs, desmaiou, venceu, não entrou];
+//  mons: uma linha por coach + espécie base (a Mega soma no base), com totais e o log [partida, KOs, desmaiou, venceu, não entrou,
+//    dano direto, dano indireto] (os dois últimos só quando entrou);
 //  games: um resumo curto por jogo, para a página montar Jogadores e Recordes com o filtro de grupo/time.
+//    pk: 1 quando o jogo separa KOs diretos e passivos (gravado depois do campo passiveKills; antes disso, só reprocessando).
+// ind (dano indireto), pk (KOs passivos), dt/it (dano direto/indireto do time) e as duas casas novas do log vieram depois:
+// a página trata a falta deles como dado ausente.
 // Os nomes do draft (portraits, "Sneasel" -> Hisuian Sneasel) a página resolve com os picks, como nos portraits da partida.
 const HZ = { 'Stealth Rock': 'sr', Spikes: 'spk', 'Sticky Web': 'web', 'Toxic Spikes': 'tsp' };
 export function chaveStats(chave) {
@@ -161,27 +165,29 @@ export function chaveStats(chave) {
   const sum = (o) => Object.values(o || {}).reduce((a, x) => a + (Number(x) || 0), 0);
   const row = (coach, key, sp, base) => {
     const k = coach + '|' + key;
-    if (!rows.has(k)) rows.set(k, { coach, sp, base, g: 0, w: 0, k: 0, d: 0, dmg: 0, mvp: 0, pv: 0, sr: 0, spk: 0, web: 0, tsp: 0, rm: 0, st: 0, ne: 0, log: [] });
+    if (!rows.has(k)) rows.set(k, { coach, sp, base, g: 0, w: 0, k: 0, d: 0, dmg: 0, ind: 0, pk: 0, mvp: 0, pv: 0, sr: 0, spk: 0, web: 0, tsp: 0, rm: 0, st: 0, ne: 0, log: [] });
     return rows.get(k);
   };
   const top = (ms, f) => { let b = null; for (const x of ms) if ((Number(f(x)) || 0) > 0 && (!b || f(x) > f(b))) b = x; return b; };
   const ref = (x) => (x ? [x.species, x.base || x.species] : null);
+  const r1 = (x) => Math.round((Number(x) || 0) * 10) / 10;
   for (const m of (chave && chave.matches) || []) {
     if (!m.group) continue;
     for (const g of m.games || []) {
       const st = g.stats;
       if (!st || !st.sides || !g.aSide || !st.sides.p1 || !st.sides.p2) continue;
       const sA = g.aSide, sB = sA === 'p1' ? 'p2' : 'p1', sides = [];
+      const split = [sA, sB].every((s) => (st.sides[s].mons || []).every((x) => typeof x.passiveKills === 'number'));
       for (const [coach, s] of [[m.a, sA], [m.b, sB]]) {
         const sd = st.sides[s], ms = sd.mons || [], won = g.w === coach ? 1 : 0;
         for (const x of ms) {
           const r = row(coach, toID(x.base || x.species), x.species, x.base || x.species);
           if (/-Mega|-Primal/.test(x.species || '')) r.sp = x.species;
           const hs = x.hazardsSet || {};
-          r.g++; r.w += won; r.k += x.kills || 0; r.d += x.fainted ? 1 : 0; r.dmg += x.damageDealt || 0; r.mvp += x.mvp ? 1 : 0; r.pv += x.pivots || 0;
+          r.g++; r.w += won; r.k += x.kills || 0; r.d += x.fainted ? 1 : 0; r.dmg += x.damageDealt || 0; r.ind += x.indirectDamage || 0; r.pk += x.passiveKills || 0; r.mvp += x.mvp ? 1 : 0; r.pv += x.pivots || 0;
           for (const h in HZ) r[HZ[h]] += hs[h] || 0;
           r.rm += sum(x.hazardsRemoved); r.st += x.statusN || 0;
-          r.log.push([m.id, x.kills || 0, x.fainted ? 1 : 0, won, 0]);
+          r.log.push([m.id, x.kills || 0, x.fainted ? 1 : 0, won, 0, r1(x.damageDealt), r1(x.indirectDamage)]);
         }
         for (const p of sd.unused || []) {
           const sp = String(p).replace(/-\*$/, ''), r = row(coach, toID(sp), sp, sp);
@@ -190,16 +196,17 @@ export function chaveStats(chave) {
         const tk = top(ms, (x) => x.kills), td = top(ms, (x) => x.damageDealt), th = top(ms, (x) => x.hazDmg), tp = top(ms, (x) => x.pivots);
         sides.push({ c: coach, w: won, kf: ms.reduce((a, x) => a + (x.kills || 0), 0), ks: ms.filter((x) => x.fainted).length, n: ms.length + (sd.unused || []).length,
           k: tk ? tk.kills : 0, kM: ref(tk), dmg: td ? td.damageDealt : 0, dM: ref(td),
+          dt: r1(ms.reduce((a, x) => a + (x.damageDealt || 0), 0)), it: r1(ms.reduce((a, x) => a + (x.indirectDamage || 0), 0)),
           haz: (sd.totals && sd.totals.hazardDamageTaken) || 0, hM: ref(th), pv: (sd.totals && sd.totals.pivots) || 0, pM: ref(tp) });
       }
       const bh = st.biggestHit, coachOf = (side) => (side === sA ? m.a : side === sB ? m.b : null);
       const mv = st.mvp && coachOf(st.mvp.side) ? { c: coachOf(st.mvp.side), M: [st.mvp.species, st.mvp.species] } : null;
-      games.push({ m: m.id, grp: m.group, t: st.turns || 0, mvp: mv, s: sides,
+      games.push({ m: m.id, grp: m.group, t: st.turns || 0, mvp: mv, s: sides, ...(split ? { pk: 1 } : {}),
         hit: bh && coachOf(bh.side) ? { c: coachOf(bh.side), M: [bh.attacker, bh.attacker], n: bh.damage || 0, mv: bh.move || '', v: bh.victim || '', ko: !!bh.ko } : null });
     }
   }
   // Campos zerados saem (a página lê como 0): a aba inteira fica em poucos KB mesmo com a fase de grupos completa.
-  const mons = [...rows.values()].map((r) => { const o = {}; for (const k in r) if (r[k] !== 0 && !(k === 'base' && r.base === r.sp)) o[k] = r[k]; return o; });
+  const mons = [...rows.values()].map((r) => { const o = {}; for (const k in r) if (r[k] !== 0 && !(k === 'base' && r.base === r.sp)) o[k] = k === 'dmg' || k === 'ind' ? r1(r[k]) : r[k]; return o; });
   return { n: games.length, mons, games };
 }
 // rep: saída de parseReplay ({ players: [p1, p2], winner: nome|null, ... }).

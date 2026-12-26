@@ -119,6 +119,7 @@ test('hazard e status sem autor no log contam para o ativo do oponente (cause pa
   ]));
   assert.deepEqual(r.sides.p1.kills, { Glimmora: 1, Dondozo: 1 });
   assert.deepEqual(r.events.map((e) => e.cause), ['passive', 'passive']);
+  assert.deepEqual(r.sides.p1.mons.map((m) => [m.species, m.kills, m.passiveKills]), [['Glimmora', 1, 1], ['Dondozo', 1, 1]]);
 });
 
 test('kill por hazard vai para quem colocou, mesmo já caído (via no evento)', () => {
@@ -135,6 +136,7 @@ test('kill por hazard vai para quem colocou, mesmo já caído (via no evento)', 
   assert.deepEqual(ev, { turn: 2, side: 'p2', victim: 'Lilligant-Hisui', killer: 'Landorus-Therian', cause: 'passive', via: 'Stealth Rock' });
   assert.equal(r.sides.p2.mons.find((m) => m.species === 'Lilligant-Hisui').killedBy, 'Landorus-Therian');
   assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Landorus-Therian').victims, ['Lilligant-Hisui']);
+  assert.deepEqual(r.sides.p1.mons.map((m) => [m.species, m.passiveKills]), [['Landorus-Therian', 1], ['Machamp', 0]]);
   assert.equal(r.sides.p1.mons.find((m) => m.species === 'Machamp').kills, 0);
   assert.equal(r.timeline.find((e) => e.type === 'ko' && e.species === 'Lilligant-Hisui').by, 'Landorus-Therian');
 });
@@ -215,6 +217,8 @@ test('log real C5 (gen9championsnationaldex-2734801908): Stealth Rock do Landoru
   assert.deepEqual(k('p1'), { Meowstic: 0, 'Landorus-Therian': 1, Greninja: 2, 'Slowking-Galar': 1, Machamp: 2 });
   assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Machamp').victims, ['Iron Treads', 'Gouging Fire']);
   assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Landorus-Therian').victims, ['Lilligant-Hisui']);
+  // KOs passivos: o da Stealth Rock (Landorus) e o do veneno (Slowking); os do Greninja e do Machamp foram golpes.
+  assert.deepEqual(Object.fromEntries(r.sides.p1.mons.map((m) => [m.species, m.passiveKills])), { Meowstic: 0, 'Landorus-Therian': 1, Greninja: 0, 'Slowking-Galar': 1, Machamp: 0 });
   assert.equal(r.sides.p2.mons.find((m) => m.species === 'Sableye').killedBy, 'Slowking-Galar');
   assert.equal(r.sides.p2.totals.deaths, 6);
   assert.equal(r.sides.p1.totals.kos, 6);
