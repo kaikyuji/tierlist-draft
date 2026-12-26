@@ -23,12 +23,20 @@
 //     O campo `mons` traz também `base` (sem Mega) para casar com o draft. A prévia (`preview`) mostra a espécie base.
 //
 // REGRA DE KILL:
-//   - Todo |faint| dá 1 kill ao Pokémon ativo do lado oposto naquele momento (o que estava no campo quando o faint saiu
-//     no log). Isso vale para golpe direto, hazards, veneno/queimadura, clima, Destiny Bond, Perish Song.
+//   - Golpe direto: o |faint| dá 1 kill ao Pokémon ativo do lado oposto naquele momento (o que estava no campo quando o
+//     faint saiu no log). Também Destiny Bond (o usuário, mesmo já caído, ainda está no slot) e Perish Song.
+//   - Dano passivo (o -damage que zerou o HP tem [from] de hazard, status, clima, Leech Seed etc.): a kill vai para quem
+//     causou o dano, mesmo que ele já tenha caído ou saído do campo:
+//       hazard (Stealth Rock, Spikes, G-Max Steelsurge) -> quem colocou; psn/tox/brn -> quem deu o status (Toxic Spikes ->
+//       quem colocou); Leech Seed, Salt Cure, Curse, Nightmare e armadilhas (Bind, Wrap, Fire Spin, Whirlpool, Sand Tomb,
+//       Infestation, Magma Storm) -> quem usou; Rocky Helmet, Rough Skin, Iron Barbs (e outros com [of] do oponente) -> o
+//       dono; clima -> quem trouxe o clima. Sem autor conhecido do outro lado (hazard sem setter no log, Toxic Orb, clima
+//       do próprio time), vale a regra do ativo oposto.
 //   - Self-KO (Explosion, Self-Destruct, Misty Explosion, Memento, Final Gambit, Healing Wish, Lunar Dance, recoil, Life Orb):
-//     também conta como kill do ativo do oponente (o morto "perdeu" para quem estava na frente). O campo `cause` em
-//     `events` marca 'self' para quem quiser tratar diferente.
-//   - KO simultâneo: cada faint é atribuído ao ativo oposto, mesmo que ele também tenha caído na mesma sequência
+//     conta como kill do ativo do oponente (o morto "perdeu" para quem estava na frente).
+//   - `cause` em `events` (e na timeline): 'direct', 'passive' ou 'self'; `via` diz a fonte do passivo ('Stealth Rock',
+//     'psn', 'Leech Seed', 'Rocky Helmet'...).
+//   - KO simultâneo: cada faint é atribuído pela regra acima, mesmo que o killer também tenha caído na mesma sequência
 //     (ex.: Explosion que derruba o alvo: o alvo dá kill para quem explodiu e quem explodiu dá kill para o alvo).
 //   - Doubles (robustez): se houver mais de um ativo oposto, ganha quem usou o último golpe que mirou a vítima; sem isso,
 //     o último oponente que usou golpe; sem isso, o primeiro ativo.
@@ -129,7 +137,7 @@ const SELF_KO_MOVES = new Set([
   'explosion', 'selfdestruct', 'mistyexplosion', 'memento', 'finalgambit', 'healingwish', 'lunardance',
   'mindblown', 'steelbeam', 'chloroblast',
 ]);
-const PASSIVE_FROM = /\[from\]\s*(?:item:\s*)?(Stealth Rock|Spikes|G-Max|psn|tox|brn|Sandstorm|Hail|Leech Seed|Curse|Nightmare|Salt Cure|Bind|Wrap|Fire Spin|Whirlpool|Sand Tomb|Infestation|Magma Storm|Bad Dreams|Rocky Helmet|Rough Skin|Iron Barbs|Perish|Sticky Barb|Black Sludge|Toxic Orb|Flame Orb|Spiky Shield|Aftermath|Liquid Ooze|Solar Power|Dry Skin)/i;
+const PASSIVE_FROM = /\[from\]\s*(?:(?:item|move|ability):\s*)?(Stealth Rock|Spikes|G-Max|psn|tox|brn|Sandstorm|Hail|Leech Seed|Curse|Nightmare|Salt Cure|Bind|Wrap|Fire Spin|Whirlpool|Sand Tomb|Infestation|Magma Storm|Bad Dreams|Rocky Helmet|Rough Skin|Iron Barbs|Perish|Sticky Barb|Black Sludge|Toxic Orb|Flame Orb|Spiky Shield|Aftermath|Liquid Ooze|Solar Power|Dry Skin)/i;
 const SELF_FROM = /\[from\]\s*(?:item:\s*)?(Recoil|Life Orb|Mind Blown|Steel Beam|Chloroblast|Struggle)/i;
 
 const PIVOT_MOVES = new Set(['uturn', 'voltswitch', 'flipturn', 'teleport', 'partingshot', 'chillyreception', 'shedtail', 'batonpass']);
@@ -140,6 +148,9 @@ const RECOIL_FROM = new Set(['recoil', 'mindblown', 'steelbeam', 'chloroblast', 
 const STATUS_DMG = new Set(['psn', 'tox', 'brn']);
 const WEATHER_DMG = new Set(['sandstorm', 'hail']);
 const SELF_FROM_ID = new Set(['confusion']);
+// Dano por turno que vem de um efeito posto por alguém (volátil no alvo): o autor fica guardado na vítima até ela sair.
+const SEED_LIKE = new Set(['leechseed', 'saltcure', 'curse', 'nightmare']);
+const BIND_MOVES = new Set(['bind', 'wrap', 'firespin', 'whirlpool', 'sandtomb', 'infestation', 'magmastorm', 'clamp', 'snaptrap', 'thundercage']);
 
 function fail(error) { return { ok: false, error }; }
 
@@ -188,6 +199,7 @@ function newMon(side, nick, species) {
     status: null, statusBy: null, boosts: 0, boostStats: {}, protects: 0, pivots: 0,
     hazardsSet: {}, hazardsRemoved: {}, fieldSet: {}, megaEvolved: false, megaTurn: null, tera: null,
     item: null, itemGone: false, ability: null, lastMoveId: null, lastMoveTurn: -1, pivotUsed: false,
+    passiveBy: {},
   };
 }
 
@@ -212,6 +224,7 @@ function parseInner(data) {
   const lastMove = {};                       // 'p1a' -> { move, target, turn }
   const lastMoverOfSide = { p1: null, p2: null };
   const lastDamageFrom = {};                 // 'p1a' -> texto do [from] do último -damage
+  const koSrc = {};                          // 'p1a' -> { from, credit, via } do -damage que zerou o HP (para a regra de kill)
   const events = [];
   const timeline = [];
   const hazards = { p1: {}, p2: {} };        // lado -> { 'Stealth Rock': { layers, setter } }
@@ -319,7 +332,10 @@ function parseInner(data) {
         stint[slot] = [];
         delete lastMove[slot];
         delete lastDamageFrom[slot];
+        delete koSrc[slot];
         delete critPending[slot];
+        if (prev && prev !== m) prev.passiveBy = {};
+        m.passiveBy = {};
         break;
       }
       case 'replace': { // Illusion quebrada: quem estava no campo era outro Pokémon.
@@ -401,6 +417,8 @@ function parseInner(data) {
         if (delta <= 0) break;
         const fromId = toID(stripMove(t.from));
         const ofMon = t.of ? monOf(t.of) : null;
+        const foe = (x) => (x && x !== victim && x.side !== victim.side ? x : null);
+        let credit = null; // quem causou um dano passivo (para a kill, se este dano zerar o HP)
         if (!t.from || (type === '-sethp')) {
           if (cur && cur.mon && cur.side !== victim.side) {
             takeDamage(victim, delta, 'direct', cur.mon);
@@ -411,13 +429,21 @@ function parseInner(data) {
           delete critPending[slot];
         } else if (HAZARD_DMG.has(fromId)) {
           const h = hazards[victim.side][fromId === 'steelsurge' ? 'G-Max Steelsurge' : HAZARDS[fromId]];
+          credit = foe(h && h.setter);
           takeDamage(victim, delta, 'hazards', h ? h.setter : null);
-        } else if (STATUS_DMG.has(fromId)) takeDamage(victim, delta, 'status', victim.statusBy);
-        else if (WEATHER_DMG.has(fromId)) takeDamage(victim, delta, 'weather', weatherSetter);
+        } else if (STATUS_DMG.has(fromId)) { credit = foe(victim.statusBy); takeDamage(victim, delta, 'status', victim.statusBy); }
+        else if (WEATHER_DMG.has(fromId)) { credit = foe(weatherSetter); takeDamage(victim, delta, 'weather', weatherSetter); }
         else if (RECOIL_FROM.has(fromId)) takeDamage(victim, delta, 'recoil', null);
-        else if (/^item:/i.test(t.from)) takeDamage(victim, delta, 'item', ofMon && ofMon !== victim ? ofMon : null);
+        else if (/^item:/i.test(t.from)) { credit = foe(ofMon); takeDamage(victim, delta, 'item', credit); }
         else if (SELF_FROM_ID.has(fromId)) takeDamage(victim, delta, 'self', null);
-        else takeDamage(victim, delta, 'other', ofMon && ofMon !== victim ? ofMon : null);
+        else {
+          // Leech Seed/Salt Cure/Curse/Nightmare/armadilhas: o autor guardado quando o efeito começou; senão o [of] do log.
+          const key = BIND_MOVES.has(fromId) || t.flags.partiallytrapped ? 'bind' : fromId;
+          credit = foe(victim.passiveBy[key]) || foe(ofMon);
+          takeDamage(victim, delta, 'other', credit);
+        }
+        if (hp === 0) koSrc[slot] = { from: p.slice(4).join('|'), credit, via: t.from ? stripMove(t.from) : null };
+        else delete koSrc[slot];
         break;
       }
       case '-heal': {
@@ -563,6 +589,13 @@ function parseInner(data) {
         const m = monOf(p[2]);
         const t = tagsOf(p.slice(3));
         noteFrom(type, m, t);
+        // Autor de Leech Seed/Salt Cure/Curse/Nightmare (-start) e das armadilhas (-activate|move: Bind|[of] autor).
+        if (m && (type === '-start' || type === '-activate')) {
+          const eid = toID(stripMove(p[3]));
+          const key = SEED_LIKE.has(eid) ? eid : (BIND_MOVES.has(eid) && type === '-activate') ? 'bind' : null;
+          const by = key && ((t.of && monOf(t.of)) || (cur && cur.mon) || null);
+          if (by && by.side !== m.side) m.passiveBy[key] = by;
+        }
         if (type === '-activate' && m) {
           if (/^ability:/i.test(p[3])) setAbility(m, stripMove(p[3]));
           else if (/^item:/i.test(p[3])) setItem(m, stripMove(p[3]));
@@ -575,13 +608,21 @@ function parseInner(data) {
         const slot = id.side + id.pos;
         const victim = active[slot] || byNick[id.side][id.nick] || monFor(id.side, id.nick, '');
         const other = opp(id.side);
-        const killerSlot = pickKiller(other, slot, active, lastMove, lastMoverOfSide);
-        const killer = killerSlot ? active[killerSlot] : null;
-        const cause = causeOf(slot, lastMove, lastDamageFrom, turns);
+        const cause = causeOf(slot, lastMove, lastDamageFrom, koSrc, turns);
+        const src = koSrc[slot];
+        // Dano passivo com autor conhecido do outro lado: a kill é dele (mesmo fora de campo ou já caído).
+        let killerSlot = null, killer = null;
+        if (cause === 'passive' && src && src.credit && src.credit.side === other) {
+          killer = src.credit;
+          killerSlot = Object.keys(active).find((k) => active[k] === killer) || null;
+        } else {
+          killerSlot = pickKiller(other, slot, active, lastMove, lastMoverOfSide);
+          killer = killerSlot ? active[killerSlot] : null;
+        }
         if (victim.hp > 0) { victim.taken[cause === 'self' ? 'self' : 'other'] += victim.hp; victim.hp = 0; }
         victim.fainted = true;
-        const ev = { turn: turns, side: id.side, victimMon: victim, killerMon: killer, cause };
-        if (killer) { killer.kills++; (stint[killerSlot] = stint[killerSlot] || []).push(ev); }
+        const ev = { turn: turns, side: id.side, victimMon: victim, killerMon: killer, cause, via: cause !== 'direct' && src ? src.via : null };
+        if (killer) { killer.kills++; if (killerSlot) (stint[killerSlot] = stint[killerSlot] || []).push(ev); }
         events.push(ev);
         timeline.push({ turn: turns, type: 'ko', side: id.side, mon: victim, ev });
         break;
@@ -735,14 +776,14 @@ function parseInner(data) {
     sides,
     events: events.map((e) => ({
       turn: e.turn, side: e.side, victim: e.victimMon.species,
-      killer: e.killerMon ? e.killerMon.species : null, cause: e.cause,
+      killer: e.killerMon ? e.killerMon.species : null, cause: e.cause, ...(e.via ? { via: e.via } : {}),
     })),
     momentum,
     firstBlood, biggestHit, longestStay,
     mvp: mvpMon ? { side: mvpMon.side, species: mvpMon.species, score: scoreOf(mvpMon) } : null,
     timeline: timeline.map((e) => {
       const o = { turn: e.turn, type: e.type, side: e.side, species: sp(e.mon) };
-      if (e.type === 'ko') { o.by = sp(e.ev.killerMon); o.bySide = e.ev.killerMon ? e.ev.killerMon.side : null; o.cause = e.ev.cause; }
+      if (e.type === 'ko') { o.by = sp(e.ev.killerMon); o.bySide = e.ev.killerMon ? e.ev.killerMon.side : null; o.cause = e.ev.cause; if (e.ev.via) o.via = e.ev.via; }
       if (e.target) { o.target = sp(e.target); o.targetSide = e.target.side; }
       if (e.by) { o.by = sp(e.by); o.bySide = e.by.side; }
       if (e.detail) o.detail = e.detail;
@@ -765,10 +806,11 @@ function pickKiller(opp, victimSlot, active, lastMove, lastMoverOfSide) {
   return cands.sort()[0];
 }
 
-function causeOf(slot, lastMove, lastDamageFrom, turn) {
+function causeOf(slot, lastMove, lastDamageFrom, koSrc, turn) {
   const lm = lastMove[slot];
   if (lm && lm.turn === turn && SELF_KO_MOVES.has(lm.move)) return 'self';
-  const from = lastDamageFrom[slot] || '';
+  // O -damage que zerou o HP manda; sem ele (Destiny Bond, Perish Song, Memento...) vale o último dano registrado.
+  const from = koSrc[slot] ? koSrc[slot].from : (lastDamageFrom[slot] || '');
   if (SELF_FROM.test(from)) return 'self';
   if (PASSIVE_FROM.test(from)) return 'passive';
   return 'direct';
