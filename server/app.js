@@ -854,6 +854,10 @@ export async function handle(db, body, ctx = {}) {
     case 'chaveAnalise':
       return chaveAnalise(db, body, ctx, now);
 
+    // Reprocessar replays (admin): lê de novo os replays salvos e troca só as estatísticas. Em lotes: body.start = de onde seguir.
+    case 'chaveReprocess':
+      return chaveReprocess(db, body, ctx, now);
+
     // Redraft (admin): body.op = save | discard | open | cancel | release (por um jogador) | lock | endCoach | endAll.
     case 'chaveRedraft':
       return chaveRedraft(db, body, ctx, now);
@@ -1019,6 +1023,84 @@ async function chaveResult(db, body, ctx, now) {
     else if (side.warn) msg += ' Aviso: ' + side.warn;
     return msg;
   }, now);
+}
+
+// Reprocessar replays: busca de novo cada replay salvo (um por vez), roda o parseReplay atual e grava só stats/statsErr/warn
+// (e o lado de cada coach se ainda não tinha). Vencedor, placar, quem passou: nada disso muda. Lotes de até REPROC_MAX jogos
+// ou REPROC_MS por chamada; a resposta traz `next` quando ainda falta, e a página chama de novo a partir dali.
+const REPROC_MAX = 12, REPROC_MS = 45000;
+async function chaveReprocess(db, body, ctx, now) {
+  const L = await db.getLeague(body.slug);
+  if (!L) throw new HttpError(404, 'Liga não encontrada.');
+  if (!(await hostOk(db, L, body))) throw new HttpError(403, 'Só o admin da liga pode reprocessar os replays.');
+  const ch = C.chaveOf(L.slug, L.state);
+  if (!ch) throw bad('Esta liga não tem chaveamento.');
+  const jobs = [];
+  for (const m of ch.matches || []) (m.games || []).forEach((g, gi) => { if (g && g.url) jobs.push({ m, gi, g }); });
+  const start = Math.max(0, Math.floor(Number(body.start) || 0));
+  let acc = {};
+  try { acc = (db.leagueAccounts ? await db.leagueAccounts(L.slug) : null) || {}; } catch (e) { acc = {}; }
+  const sd = (c) => (acc[c] && acc[c].showdown) || [];
+  const t0 = Date.now(), done = [];
+  let i = start;
+  for (; i < jobs.length && done.length < REPROC_MAX && (Date.now() - t0 < REPROC_MS || !done.length); i++) {
+    const { m, gi, g } = jobs[i];
+    const label = m.id + (m.games.length > 1 ? ' J' + (gi + 1) : '');
+    try {
+      const nu = normalizeReplayUrl(g.url);
+      if (!nu.ok) throw new Error(nu.error);
+      const res = await fetchReplay('https://replay.pokemonshowdown.com/' + nu.id, ctx.fetchImpl || fetch);
+      if (!res || !res.ok) throw new Error((res && res.error) || 'o Showdown não devolveu um replay válido');
+      const rep = C.slimReplay(res), side = C.sidesOf(rep, m, g.w, sd(m.a), sd(m.b));
+      done.push({ id: m.id, gi, rid: g.rid, url: g.url, label, a: m.a, b: m.b, stats: rep, side });
+    } catch (e) {
+      done.push({ id: m.id, gi, rid: g.rid, url: g.url, label, a: m.a, b: m.b, err: String((e && e.message) || e).slice(0, 200) });
+    }
+  }
+  const next = i < jobs.length ? i : null;
+  const sum = { total: jobs.length, ok: 0, failed: [], changes: [], skipped: 0 };
+  // KOs por Pokémon de um jogo, por coach: { 'Ennd|Machamp': 3 }.
+  const kosOf = (st, aSide, m) => {
+    const o = {};
+    if (!st || !st.sides) return o;
+    for (const s of ['p1', 'p2']) {
+      const who = aSide ? (s === aSide ? m.a : m.b) : (st.sides[s] && st.sides[s].player) || s;
+      for (const x of (st.sides[s] && st.sides[s].mons) || []) o[who + '|' + x.species] = (o[who + '|' + x.species] || 0) + (x.kills || 0);
+    }
+    return o;
+  };
+  let res = { message: 'Nenhum replay salvo para reprocessar.' };
+  if (done.length) {
+    res = await mutate(db, body.slug, (d) => {
+      sum.ok = 0; sum.failed = []; sum.changes = []; sum.skipped = 0;
+      const chs = d.s.chave;
+      for (const x of done) {
+        const m = chs && chs.matches.find((y) => y.id === x.id), g = m && m.games && m.games[x.gi];
+        // A partida mudou desde a busca (resultado apagado ou trocado): deixa como está.
+        if (!g || g.url !== x.url) { sum.skipped++; continue; }
+        if (x.err) {
+          if (!g.stats) g.statsErr = x.err;
+          sum.failed.push({ match: x.id, label: x.label, a: x.a, b: x.b, error: x.err });
+          continue;
+        }
+        const before = kosOf(g.stats, g.aSide, m);
+        g.stats = x.stats; g.statsErr = null;
+        if (!g.aSide && x.side.aSide) { g.aSide = x.side.aSide; g.sideBy = x.side.by; g.warn = x.side.warn; }
+        else if (g.aSide === x.side.aSide) g.warn = x.side.warn;
+        const after = kosOf(g.stats, g.aSide, m), diff = [];
+        for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+          if ((before[k] || 0) !== (after[k] || 0)) diff.push({ coach: k.split('|')[0], species: k.split('|').slice(1).join('|'), from: before[k] || 0, to: after[k] || 0 });
+        }
+        if (diff.length) sum.changes.push({ match: x.id, label: x.label, a: x.a, b: x.b, kos: diff });
+        sum.ok++;
+      }
+      const upto = next == null ? jobs.length : next;
+      return 'Replays reprocessados (' + upto + '/' + jobs.length + '): ' + sum.ok + ' ok' + (sum.failed.length ? ', ' + sum.failed.length + ' com erro (estatísticas antigas mantidas)' : '') +
+        (sum.changes.length ? ', KOs mudaram em ' + sum.changes.length + ' jogo(s)' : ', nenhum KO mudou') + (sum.skipped ? ', ' + sum.skipped + ' pulado(s) porque o resultado mudou no meio' : '') + '.';
+    }, now);
+    clearAnaliseCache();
+  }
+  return { ...res, ...sum, start, next };
 }
 
 // ---------- redraft (entre a fase de grupos e o mata-mata; regras em server/redraft.js) ----------

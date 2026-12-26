@@ -315,3 +315,48 @@ test('análise completa: usa só o link salvo, não grava nada, trata partida se
   await assert.rejects(ana({ match: 'D1' }), (e) => e.status === 502 && /Não consegui abrir o replay no Showdown agora/.test(e.message));
   assert.equal(db.leagues[0].version, v0);
 });
+
+test('reprocessar replays: só admin, troca só as estatísticas, erro mantém as antigas, outra liga intacta', async () => {
+  clearAnaliseCache();
+  const { send, store, db, r, sess, ctx } = await setup();
+  const o = await handle(db, { action: 'create', name: 'Outra', coaches: ['X', 'Y'], items: [{ name: 'Pikachu', pts: 1 }] }, ctx());
+  const other0 = JSON.stringify(db.leagues.find((l) => l.slug === o.slug));
+  store['gen9nationaldexdraft-1'] = fixture('BrenoSD', 'skyver_sd', 'skyver_sd');
+  store['gen9nationaldexdraft-2'] = fixture('BrenoSD', 'skyver_sd', 'skyver_sd');
+  db.accounts = { Breno: { showdown: ['brenosd'] }, Skyver: { showdown: ['skyversd'] } };
+  await send('skyver', { match: 'D1', url: URL1, winner: 'Skyver' });
+  const d2 = db.leagues[0].state.chave.matches.find((x) => x.id === 'D2');
+  await send('hostKey', { match: 'D2', url: 'https://replay.pokemonshowdown.com/gen9nationaldexdraft-2', winner: d2.a });
+  // Simula estatísticas antigas (parser velho): Garchomp com 0 KOs e um aviso velho.
+  const st = db.leagues[0].state.chave, g1 = st.matches.find((x) => x.id === 'D1').games[0];
+  g1.stats.sides.p1.mons.find((x) => x.species === 'Garchomp').kills = 0; g1.warn = 'velho';
+  const keep = (s) => s.matches.map((m) => [m.id, m.winner, m.at, m.by, (m.games || []).map((g) => [g.w, g.url, g.rid, g.by, g.at, g.aSide])]);
+  const before = JSON.stringify(keep(db.leagues[0].state.chave)), statsD2 = JSON.stringify(st.matches.find((x) => x.id === 'D2').games[0].stats);
+  // O replay do D2 sumiu do Showdown: erro, estatísticas antigas ficam.
+  delete store['gen9nationaldexdraft-2'];
+  const rp = (who, o2 = {}) => handle(db, { action: 'chaveReprocess', slug: SLUG, ...(who === 'hostKey' ? { hostKey: r.hostKey } : who ? { session: sess[who] } : {}), ...o2 }, ctx());
+  await assert.rejects(rp(null), (e) => e.status === 403);
+  await assert.rejects(rp('skyver'), (e) => e.status === 403);
+  await assert.rejects(rp('fulano'), (e) => e.status === 403);
+  const v0 = db.leagues[0].version;
+  const res = await rp('chefe');
+  assert.equal(db.leagues[0].version, v0 + 1);
+  assert.deepEqual([res.total, res.ok, res.failed.length, res.next], [2, 1, 1, null]);
+  assert.equal(res.failed[0].match, 'D2');
+  assert.deepEqual(res.changes, [{ match: 'D1', label: 'D1', a: 'Breno', b: 'Skyver', kos: [{ coach: 'Breno', species: 'Garchomp', from: 0, to: 1 }] }]);
+  assert.match(res.message, /1 ok, 1 com erro/);
+  const s2 = db.leagues[0].state.chave;
+  assert.equal(JSON.stringify(keep(s2)), before, 'vencedor, links e lados não mudam');
+  const n1 = s2.matches.find((x) => x.id === 'D1').games[0];
+  assert.equal(n1.stats.sides.p1.mons.find((x) => x.species === 'Garchomp').kills, 1);
+  assert.equal(n1.warn, null); assert.equal(n1.statsErr, null);
+  assert.equal(JSON.stringify(s2.matches.find((x) => x.id === 'D2').games[0].stats), statsD2);
+  // Pela chave de admin também; em lotes com start.
+  const again = await rp('hostKey', { start: 1 });
+  assert.deepEqual([again.start, again.ok, again.failed.length, again.changes.length], [1, 0, 1, 0]);
+  assert.equal(JSON.stringify(db.leagues.find((l) => l.slug === o.slug)), other0, 'outra liga intacta');
+  // Liga sem jogos: nada a fazer, nada gravado.
+  const vo = db.leagues.find((l) => l.slug === o.slug).version;
+  await assert.rejects(handle(db, { action: 'chaveReprocess', slug: o.slug, hostKey: o.hostKey }, ctx()), (e) => e.status === 400);
+  assert.equal(db.leagues.find((l) => l.slug === o.slug).version, vo);
+});
