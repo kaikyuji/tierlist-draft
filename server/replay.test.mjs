@@ -2,6 +2,7 @@
 // Tudo offline: os logs são montados à mão (e um log real recortado de gen9championsnationaldex-2733854935).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseReplay, fetchReplay, normalizeReplayUrl, speciesOf, baseOf, spriteId } from './replay.js';
 
 const rep = (lines, extra = {}) => ({ id: 'gen9championsnationaldex-1', formatid: 'gen9championsnationaldex', log: lines.join('\n'), ...extra });
@@ -106,7 +107,7 @@ test('self-KO por Life Orb / recoil conta para o ativo do oponente', () => {
   assert.equal(r.winnerSide, 'p2');
 });
 
-test('hazards e status contam para o ativo do oponente (cause passive)', () => {
+test('hazard e status sem autor no log contam para o ativo do oponente (cause passive)', () => {
   const r = parseReplay(rep([...HEAD,
     '|switch|p1a: Glimmora|Glimmora, F|100/100', '|switch|p2a: Volcarona|Volcarona, M|10/100', '|turn|1',
     '|switch|p2a: Volcarona|Volcarona, M|10/100',
@@ -118,6 +119,106 @@ test('hazards e status contam para o ativo do oponente (cause passive)', () => {
   ]));
   assert.deepEqual(r.sides.p1.kills, { Glimmora: 1, Dondozo: 1 });
   assert.deepEqual(r.events.map((e) => e.cause), ['passive', 'passive']);
+});
+
+test('kill por hazard vai para quem colocou, mesmo já caído (via no evento)', () => {
+  const r = parseReplay(rep([...HEAD,
+    '|switch|p1a: Lando|Landorus-Therian, M|100/100', '|switch|p2a: Tornadus|Tornadus, M|100/100', '|turn|1',
+    '|move|p1a: Lando|Stealth Rock|p2a: Tornadus', '|-sidestart|p2: Bruno|move: Stealth Rock',
+    '|move|p2a: Tornadus|Bleakwind Storm|p1a: Lando', '|-damage|p1a: Lando|0 fnt', '|faint|p1a: Lando',
+    '|switch|p1a: Machamp|Machamp, M|100/100', '|turn|2',
+    '|switch|p2a: Lilligant|Lilligant-Hisui, F|4/100', '|-damage|p2a: Lilligant|0 fnt|[from] Stealth Rock', '|faint|p2a: Lilligant',
+    '|switch|p2a: Tornadus|Tornadus, M|100/100', '|turn|3', '|win|Ana',
+  ]));
+  assert.deepEqual(r.sides.p1.kills, { 'Landorus-Therian': 1 });
+  const ev = r.events.find((e) => e.victim === 'Lilligant-Hisui');
+  assert.deepEqual(ev, { turn: 2, side: 'p2', victim: 'Lilligant-Hisui', killer: 'Landorus-Therian', cause: 'passive', via: 'Stealth Rock' });
+  assert.equal(r.sides.p2.mons.find((m) => m.species === 'Lilligant-Hisui').killedBy, 'Landorus-Therian');
+  assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Landorus-Therian').victims, ['Lilligant-Hisui']);
+  assert.equal(r.sides.p1.mons.find((m) => m.species === 'Machamp').kills, 0);
+  assert.equal(r.timeline.find((e) => e.type === 'ko' && e.species === 'Lilligant-Hisui').by, 'Landorus-Therian');
+});
+
+test('kill por veneno/queimadura vai para quem deu o status, mesmo fora de campo; Toxic Spikes para quem colocou', () => {
+  const r = parseReplay(rep([...HEAD,
+    '|switch|p1a: Pex|Toxapex, F|100/100', '|switch|p2a: Gliscor|Gliscor, M|100/100', '|turn|1',
+    '|move|p1a: Pex|Toxic|p2a: Gliscor', '|-status|p2a: Gliscor|tox',
+    '|move|p1a: Pex|Toxic Spikes|p2a: Gliscor', '|-sidestart|p2: Bruno|move: Toxic Spikes', '|turn|2',
+    '|switch|p1a: Dozo|Dondozo, M|100/100',
+    '|-damage|p2a: Gliscor|0 fnt|[from] tox', '|faint|p2a: Gliscor',
+    '|switch|p2a: Volc|Volcarona, M|100/100', '|-status|p2a: Volc|psn', '|turn|3',
+    '|-damage|p2a: Volc|0 fnt|[from] psn', '|faint|p2a: Volc',
+    '|win|Ana',
+  ]));
+  assert.deepEqual(r.sides.p1.kills, { Toxapex: 2 });
+  assert.deepEqual(r.events.map((e) => [e.killer, e.cause, e.via]), [['Toxapex', 'passive', 'tox'], ['Toxapex', 'passive', 'psn']]);
+});
+
+test('Leech Seed, Salt Cure e armadilha: kill para quem usou, mesmo que tenha saído', () => {
+  const r = parseReplay(rep([...HEAD, '|poke|p1|Ferrothorn|',
+    '|switch|p1a: Ferro|Ferrothorn, M|100/100', '|switch|p2a: Kart|Kartana|20/100', '|turn|1',
+    '|move|p1a: Ferro|Leech Seed|p2a: Kart', '|-start|p2a: Kart|move: Leech Seed', '|turn|2',
+    '|switch|p1a: Gar|Garganacl, M|100/100',
+    '|-damage|p2a: Kart|0 fnt|[from] Leech Seed|[of] p1a: Gar', '|faint|p2a: Kart',
+    '|switch|p2a: Zap|Zapdos|30/100', '|turn|3',
+    '|move|p1a: Gar|Salt Cure|p2a: Zap', '|-damage|p2a: Zap|20/100', '|-start|p2a: Zap|Salt Cure', '|turn|4',
+    '|switch|p1a: Ferro|Ferrothorn, M|100/100',
+    '|-damage|p2a: Zap|0 fnt|[from] Salt Cure', '|faint|p2a: Zap',
+    '|switch|p2a: Corv|Corviknight, M|10/100', '|turn|5',
+    '|switch|p1a: Heat|Heatran, M|100/100', '|move|p1a: Heat|Magma Storm|p2a: Corv', '|-damage|p2a: Corv|5/100',
+    '|-activate|p2a: Corv|move: Magma Storm|[of] p1a: Heat', '|turn|6',
+    '|switch|p1a: Ferro|Ferrothorn, M|100/100',
+    '|-damage|p2a: Corv|0 fnt|[from] move: Magma Storm|[partiallytrapped]', '|faint|p2a: Corv',
+    '|win|Ana',
+  ]));
+  assert.deepEqual(r.sides.p1.kills, { Ferrothorn: 1, Garganacl: 1, Heatran: 1 });
+  assert.deepEqual(r.events.map((e) => e.via), ['Leech Seed', 'Salt Cure', 'Magma Storm']);
+});
+
+test('Rocky Helmet e Rough Skin: kill para o dono; Life Orb continua self-KO do ativo oposto', () => {
+  const r = parseReplay(rep([...HEAD,
+    '|switch|p1a: Chomp|Garchomp, M|100/100', '|switch|p2a: Weavile|Weavile, M|5/100', '|turn|1',
+    '|move|p2a: Weavile|Triple Axel|p1a: Chomp', '|-damage|p1a: Chomp|80/100',
+    '|-damage|p2a: Weavile|0 fnt|[from] ability: Rough Skin|[of] p1a: Chomp', '|faint|p2a: Weavile',
+    '|switch|p2a: Kart|Kartana|10/100', '|turn|2',
+    '|switch|p1a: Skarm|Skarmory, F|100/100',
+    '|move|p2a: Kart|Leaf Blade|p1a: Skarm', '|-damage|p1a: Skarm|90/100',
+    '|-damage|p2a: Kart|0 fnt|[from] item: Rocky Helmet|[of] p1a: Skarm', '|faint|p2a: Kart',
+    '|switch|p2a: Pult|Dragapult, F|5/100', '|turn|3',
+    '|move|p2a: Pult|Shadow Ball|p1a: Skarm', '|-damage|p1a: Skarm|70/100',
+    '|-damage|p2a: Pult|0 fnt|[from] item: Life Orb', '|faint|p2a: Pult',
+    '|win|Ana',
+  ]));
+  assert.deepEqual(r.sides.p1.kills, { Garchomp: 1, Skarmory: 2 });
+  assert.deepEqual(r.events.map((e) => [e.victim, e.killer, e.cause]), [['Weavile', 'Garchomp', 'passive'], ['Kartana', 'Skarmory', 'passive'], ['Dragapult', 'Skarmory', 'self']]);
+});
+
+test('clima: kill para quem trouxe o clima; clima do próprio time cai na regra do ativo oposto', () => {
+  const r = parseReplay(rep([...HEAD,
+    '|switch|p1a: Ttar|Tyranitar, M|100/100', '|-weather|Sandstorm|[from] ability: Sand Stream|[of] p1a: Ttar',
+    '|switch|p2a: Volc|Volcarona, M|5/100', '|turn|1',
+    '|switch|p1a: Corv|Corviknight, M|100/100',
+    '|-weather|Sandstorm|[upkeep]', '|-damage|p2a: Volc|0 fnt|[from] Sandstorm', '|faint|p2a: Volc',
+    '|switch|p2a: Hippo|Hippowdon, M|100/100', '|-weather|Sandstorm|[from] ability: Sand Stream|[of] p2a: Hippo', '|turn|2',
+    '|switch|p2a: Lele|Tapu Lele|3/100',
+    '|-weather|Sandstorm|[upkeep]', '|-damage|p2a: Lele|0 fnt|[from] Sandstorm', '|faint|p2a: Lele',
+    '|win|Ana',
+  ]));
+  assert.deepEqual(r.sides.p1.kills, { Tyranitar: 1, Corviknight: 1 });
+});
+
+test('log real C5 (gen9championsnationaldex-2734801908): Stealth Rock do Landorus e veneno do Slowking', () => {
+  const r = parseReplay(JSON.parse(readFileSync(new URL('./fixtures/gen9championsnationaldex-2734801908.json', import.meta.url), 'utf8')));
+  assert.equal(r.ok, true);
+  assert.equal(r.winner, 'ennd13');
+  const k = (s) => Object.fromEntries(r.sides[s].mons.map((m) => [m.species, m.kills]));
+  assert.deepEqual(k('p1'), { Meowstic: 0, 'Landorus-Therian': 1, Greninja: 2, 'Slowking-Galar': 1, Machamp: 2 });
+  assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Machamp').victims, ['Iron Treads', 'Gouging Fire']);
+  assert.deepEqual(r.sides.p1.mons.find((m) => m.species === 'Landorus-Therian').victims, ['Lilligant-Hisui']);
+  assert.equal(r.sides.p2.mons.find((m) => m.species === 'Sableye').killedBy, 'Slowking-Galar');
+  assert.equal(r.sides.p2.totals.deaths, 6);
+  assert.equal(r.sides.p1.totals.kos, 6);
+  assert.equal(r.mvp.species, 'Greninja');
 });
 
 test('Destiny Bond: o atacante que cai dá kill para quem usou Destiny Bond (já caído)', () => {
